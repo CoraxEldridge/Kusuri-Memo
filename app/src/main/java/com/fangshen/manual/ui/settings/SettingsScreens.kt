@@ -1,6 +1,9 @@
 package com.fangshen.manual.ui.settings
 
 import android.app.Application
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -54,8 +57,11 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
+import com.fangshen.manual.alarm.AlarmScheduler
 import com.fangshen.manual.FangShenApplication
 import com.fangshen.manual.core.formatEventTime
+import com.fangshen.manual.data.decodeImportJson
+import com.fangshen.manual.data.describeImportData
 import com.fangshen.manual.data.entity.EntryEntity
 import com.fangshen.manual.ui.components.ConfirmDialog
 import com.fangshen.manual.ui.components.EmptyState
@@ -541,6 +547,10 @@ private fun AddDisorderDialog(
         },
     )
 }
+
+/** 已解析、等待用户确认的导入备份。 */
+data class ImportCandidate(val rawJson: String, val summary: String)
+
 class DataManagementViewModel(
     application: Application,
 ) : AndroidViewModel(application) {
@@ -553,6 +563,43 @@ class DataManagementViewModel(
     /** 写出导出到外部私有目录 export/ 并返回文件 */
     suspend fun exportFile(): File = withContext(Dispatchers.IO) {
         getApplication<FangShenApplication>().jsonDataStore.writeExportCopy()
+    }
+
+    /** 解析 JSON 备份文本并生成导入预览，此时不会改动现有数据。 */
+    suspend fun readImportText(raw: String): ImportCandidate = withContext(Dispatchers.IO) {
+        parseImport(raw)
+    }
+
+    /** 从系统文件选择器返回的 URI 读取 JSON 备份。 */
+    suspend fun readImportFile(uri: Uri): ImportCandidate = withContext(Dispatchers.IO) {
+        val context = getApplication<FangShenApplication>()
+        val raw = try {
+            context.contentResolver.openInputStream(uri)
+                ?.bufferedReader(Charsets.UTF_8)
+                ?.use { it.readText() }
+        } catch (e: Exception) {
+            throw IllegalArgumentException("无法读取所选文件：${e.message ?: "读取失败"}")
+        } ?: throw IllegalArgumentException("无法读取所选文件")
+        parseImport(raw)
+    }
+
+    private fun parseImport(raw: String): ImportCandidate {
+        if (raw.length > MAX_IMPORT_CHARS) throw IllegalArgumentException("备份文件过大，无法导入")
+        val data = decodeImportJson(raw)
+        return ImportCandidate(raw, describeImportData(data))
+    }
+
+    /** 确认后执行导入：替换当前本地数据，并刷新引擎与日程提醒。 */
+    suspend fun importData(raw: String): String = withContext(Dispatchers.IO) {
+        val app = getApplication<FangShenApplication>()
+        val oldSchedules = app.jsonDataStore.snapshot().entries.filter {
+            it.type == "SCHEDULE" && it.notify
+        }
+        val data = app.jsonDataStore.importJsonString(raw)
+        app.contentRepository.applyCustom()
+        oldSchedules.forEach { AlarmScheduler.cancel(app, it.id) }
+        AlarmScheduler.rescheduleAll(app, data.entries)
+        "导入成功：${describeImportData(data)}"
     }
 
     fun clearAllEntries(onDone: () -> Unit) {
@@ -573,6 +620,8 @@ class DataManagementViewModel(
     }
 
     companion object {
+        private const val MAX_IMPORT_CHARS = 20_000_000
+
         fun provideFactory(app: Application): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T = DataManagementViewModel(app) as T
@@ -588,9 +637,19 @@ fun DataManagementScreen(
 ) {
     var clearEntries by remember { mutableStateOf(false) }
     var clearAll by remember { mutableStateOf(false) }
-    var exportTip by remember { mutableStateOf<String?>(null) }
+    var dataMessage by remember { mutableStateOf<String?>(null) }
+    var pendingImport by remember { mutableStateOf<ImportCandidate?>(null) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val importPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            scope.launch {
+                runCatching { viewModel.readImportFile(uri) }
+                    .onSuccess { pendingImport = it }
+                    .onFailure { dataMessage = it.message ?: "读取备份文件失败" }
+            }
+        }
+    }
 
     SimpleScaffold(title = "数据管理", onBack = onBack) {
         Column(
@@ -601,6 +660,42 @@ fun DataManagementScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            if (dataMessage != null) {
+                Card(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = dataMessage!!,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(16.dp),
+                    )
+                }
+            }
+            DataCard(
+                title = "导入数据（JSON）",
+                description = "选择此前用「导出并分享」保存的 JSON 备份。导入前会先预览内容并确认。" +
+                    "只恢复导出的台账、个人画像、自定义内容与设置。",
+                buttonText = "选择备份文件",
+                onClick = { importPicker.launch(arrayOf("*/*")) },
+            )
+            DataCard(
+                title = "从剪贴板导入",
+                description = "读取此前用「复制到剪切板」导出的 JSON 文本，同样会先预览并确认。",
+                buttonText = "读取剪贴板",
+                onClick = {
+                    scope.launch {
+                        val raw = runCatching {
+                            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                            clipboard.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString()
+                        }.getOrNull()
+                        if (raw.isNullOrBlank()) {
+                            dataMessage = "剪贴板里没有可导入的文本"
+                        } else {
+                            runCatching { viewModel.readImportText(raw) }
+                                .onSuccess { pendingImport = it }
+                                .onFailure { dataMessage = it.message ?: "剪贴板内容不是有效的备份" }
+                        }
+                    }
+                },
+            )
             DataCard(
                 title = "导出数据（JSON）",
                 description = "把服药记录、个人画像与自定义药物导出为 JSON 文件，" +
@@ -617,7 +712,7 @@ fun DataManagementScreen(
                             )
                         }.getOrNull()
                         if (uri == null) {
-                            exportTip = "导出失败：无法生成分享链接"
+                            dataMessage = "导出失败：无法生成分享链接"
                             return@launch
                         }
                         val intent = Intent(Intent.ACTION_SEND).apply {
@@ -628,7 +723,7 @@ fun DataManagementScreen(
                         }
                         runCatching {
                             context.startActivity(Intent.createChooser(intent, "分享数据"))
-                        }.onFailure { exportTip = "导出成功，但没有可用分享应用" }
+                        }.onFailure { dataMessage = "导出成功，但没有可用分享应用" }
                     }
                 },
             )
@@ -644,19 +739,10 @@ fun DataManagementScreen(
                         clipboard.setPrimaryClip(
                             ClipData.newPlainText("芳沈手册数据", json),
                         )
-                        exportTip = "已复制 " + json.length + " 字符到剪切板"
+                        dataMessage = "已复制 " + json.length + " 字符到剪切板"
                     }
                 },
             )
-            if (exportTip != null) {
-                Card(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        text = exportTip!!,
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(16.dp),
-                    )
-                }
-            }
             DataCard(
                 title = "清空台账记录",
                 description = "删除全部服药、笔记、照片、语音、文件与日程条目。药物目录与自定义药物保留。",
@@ -694,6 +780,39 @@ fun DataManagementScreen(
                 viewModel.clearAllUserData(onDone = {})
             },
             onDismiss = { clearAll = false },
+        )
+    }
+
+    pendingImport?.let { candidate ->
+        AlertDialog(
+            onDismissRequest = { pendingImport = null },
+            title = { Text("确认导入数据") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("备份包含：${candidate.summary}")
+                    Text(
+                        "导入会替换当前的台账、个人画像、自定义药物、自定义预警/效应/联用、自建文档与设置，且不可撤销。" +
+                            "建议先导出当前数据备份。",
+                    )
+                    Text(
+                        "导出文件不包含处方、报告以及照片、语音、文件附件本身；本次导入不会修改现有处方与报告文件。",
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingImport = null
+                    scope.launch {
+                        runCatching { viewModel.importData(candidate.rawJson) }
+                            .onSuccess { dataMessage = it }
+                            .onFailure { dataMessage = "导入失败：${it.message ?: "未知错误"}" }
+                    }
+                }) { Text("导入并替换") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingImport = null }) { Text("取消") }
+            },
         )
     }
 }

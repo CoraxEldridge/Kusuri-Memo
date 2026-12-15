@@ -56,11 +56,14 @@ data class JsonData(
  * JSON 数据存储：单一文件 [FILE_NAME]，位于 getExternalFilesDir/fangshen/。
  * 读写均在调用方协程中完成；[state] 变更即通知所有观察者。
  */
-class JsonDataStore(context: Context) {
-
-    private val dir = (context.getExternalFilesDir(null) ?: context.filesDir)
-        .let { File(it, "fangshen") }
-        .apply { mkdirs() }
+class JsonDataStore internal constructor(
+    private val dir: File,
+) {
+    constructor(context: Context) : this(
+        (context.getExternalFilesDir(null) ?: context.filesDir)
+            .let { File(it, "fangshen") }
+            .apply { mkdirs() },
+    )
 
     private val file = File(dir, FILE_NAME)
 
@@ -90,6 +93,17 @@ class JsonDataStore(context: Context) {
         } else {
             tmp.delete()
         }
+    }
+
+    /**
+     * 导入一份由本应用「导出数据」生成的 JSON，替换当前本地数据。
+     * 解析与校验在写入前完成，文件无效时不会改动现有数据。
+     */
+    fun importJsonString(raw: String): JsonData {
+        val data = decodeImportJson(raw)
+        save(data)
+        check(_state.value == data) { "导入失败：无法写入本地数据" }
+        return data
     }
 
     /** 整份数据的 JSON 文本（含导出元信息，用于分享与复制） */
@@ -137,34 +151,6 @@ class JsonDataStore(context: Context) {
         save(JsonData(entries = entries, profile = profile, drugs = drugs))
     }
 
-    private fun parseJson(root: JSONObject): JsonData = JsonData(
-        entries = root.optJSONArray("entries")?.let { arr ->
-            List(arr.length()) { i -> parseEntry(arr.getJSONObject(i)) }
-        } ?: emptyList(),
-        profile = root.optJSONArray("profile")?.let { arr ->
-            List(arr.length()) { i -> parseProfile(arr.getJSONObject(i)) }
-        } ?: emptyList(),
-        drugs = root.optJSONArray("customDrugs")?.let { arr ->
-            List(arr.length()) { i -> parseDrug(arr.getJSONObject(i)) }
-        } ?: emptyList(),
-        alerts = root.optJSONArray("alerts")?.let { arr ->
-            List(arr.length()) { i -> parseAlert(arr.getJSONObject(i)) }
-        } ?: emptyList(),
-        customEffects = root.optJSONArray("customEffects")?.let { arr ->
-            List(arr.length()) { i -> parseCustomEffect(arr.getJSONObject(i)) }
-        } ?: emptyList(),
-        customPacks = root.optJSONArray("customPacks")?.let { arr ->
-            List(arr.length()) { i -> parseCustomPack(arr.getJSONObject(i)) }
-        } ?: emptyList(),
-        customInteractions = root.optJSONArray("customInteractions")?.let { arr ->
-            List(arr.length()) { i -> parseCustomInteraction(arr.getJSONObject(i)) }
-        } ?: emptyList(),
-        customDocs = root.optJSONArray("customDocs")?.let { arr ->
-            List(arr.length()) { i -> parseCustomDoc(arr.getJSONObject(i)) }
-        } ?: emptyList(),
-        settings = root.optJSONObject("settings")?.let { parseSettings(it) } ?: AppSettings(),
-    )
-
     private fun toJsonString(data: JsonData): String {
         val root = JSONObject()
         root.put("schemaVersion", 1)
@@ -185,6 +171,83 @@ class JsonDataStore(context: Context) {
         private const val FILE_NAME = "data.json"
     }
 }
+
+private const val EXPORT_APP_ID = "com.fangshen.manual"
+private const val EXPORT_SCHEMA_VERSION = 1
+
+/**
+ * 解析由本应用导出的 JSON 备份。只接受带应用标识和必要字段的导出文件，
+ * 避免把任意 JSON 或损坏文件当作空备份覆盖现有记录。
+ */
+internal fun decodeImportJson(raw: String): JsonData {
+    val text = raw.trim().removePrefix("\uFEFF")
+    if (text.isEmpty()) throw IllegalArgumentException("备份内容为空")
+    val root = try {
+        JSONObject(text)
+    } catch (_: Exception) {
+        throw IllegalArgumentException("这不是有效的 JSON 备份文件")
+    }
+    if (root.optInt("schemaVersion", -1) != EXPORT_SCHEMA_VERSION) {
+        throw IllegalArgumentException("备份版本不受支持")
+    }
+    if (root.optString("app") != EXPORT_APP_ID) {
+        throw IllegalArgumentException("这不是芳沈手册导出的备份文件")
+    }
+    if (root.optJSONArray("entries") == null ||
+        root.optJSONArray("profile") == null ||
+        root.optJSONArray("customDrugs") == null
+    ) {
+        throw IllegalArgumentException("备份文件缺少必要的数据字段")
+    }
+    return try {
+        parseJson(root)
+    } catch (_: Exception) {
+        throw IllegalArgumentException("备份内容不完整或格式有误")
+    }
+}
+
+/** 导入确认框里的备份内容摘要。 */
+internal fun describeImportData(data: JsonData): String {
+    val parts = buildList {
+        if (data.entries.isNotEmpty()) add("${data.entries.size} 条台账")
+        if (data.profile.isNotEmpty()) add("${data.profile.size} 项个人画像")
+        if (data.drugs.isNotEmpty()) add("${data.drugs.size} 种自定义药物")
+        if (data.alerts.isNotEmpty()) add("${data.alerts.size} 条自定义预警")
+        if (data.customEffects.isNotEmpty()) add("${data.customEffects.size} 种自定义效应")
+        if (data.customPacks.isNotEmpty()) add("${data.customPacks.size} 个自定义效应包")
+        if (data.customInteractions.isNotEmpty()) add("${data.customInteractions.size} 条自定义联用")
+        if (data.customDocs.isNotEmpty()) add("${data.customDocs.size} 篇自建文档")
+    }
+    return parts.joinToString("、").ifEmpty { "仅包含设置或空数据" }
+}
+
+private fun parseJson(root: JSONObject): JsonData = JsonData(
+    entries = root.optJSONArray("entries")?.let { arr ->
+        List(arr.length()) { i -> parseEntry(arr.getJSONObject(i)) }
+    } ?: emptyList(),
+    profile = root.optJSONArray("profile")?.let { arr ->
+        List(arr.length()) { i -> parseProfile(arr.getJSONObject(i)) }
+    } ?: emptyList(),
+    drugs = root.optJSONArray("customDrugs")?.let { arr ->
+        List(arr.length()) { i -> parseDrug(arr.getJSONObject(i)) }
+    } ?: emptyList(),
+    alerts = root.optJSONArray("alerts")?.let { arr ->
+        List(arr.length()) { i -> parseAlert(arr.getJSONObject(i)) }
+    } ?: emptyList(),
+    customEffects = root.optJSONArray("customEffects")?.let { arr ->
+        List(arr.length()) { i -> parseCustomEffect(arr.getJSONObject(i)) }
+    } ?: emptyList(),
+    customPacks = root.optJSONArray("customPacks")?.let { arr ->
+        List(arr.length()) { i -> parseCustomPack(arr.getJSONObject(i)) }
+    } ?: emptyList(),
+    customInteractions = root.optJSONArray("customInteractions")?.let { arr ->
+        List(arr.length()) { i -> parseCustomInteraction(arr.getJSONObject(i)) }
+    } ?: emptyList(),
+    customDocs = root.optJSONArray("customDocs")?.let { arr ->
+        List(arr.length()) { i -> parseCustomDoc(arr.getJSONObject(i)) }
+    } ?: emptyList(),
+    settings = root.optJSONObject("settings")?.let { parseSettings(it) } ?: AppSettings(),
+)
 
 private fun AlertRule.toJson(): JSONObject = JSONObject().apply {
     put("id", id)
