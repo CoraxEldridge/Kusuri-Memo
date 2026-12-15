@@ -867,7 +867,7 @@ fun AboutScreen(onBack: () -> Unit) {
                         fontWeight = FontWeight.SemiBold,
                     )
                     Text(
-                        text = "版本 1.0.0",
+                        text = "版本 3.2.0",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
