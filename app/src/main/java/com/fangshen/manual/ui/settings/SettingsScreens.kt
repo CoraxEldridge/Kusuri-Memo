@@ -835,7 +835,7 @@ fun DataManagementScreen(
                 buttonText = "保存完整备份",
                 onClick = {
                     val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.ROOT).format(Date())
-                    exportPicker.launch("芳沈手册-$stamp.zip")
+                    exportPicker.launch("Kusuri Memo-$stamp.zip")
                 },
             )
             DataCard(
@@ -902,7 +902,7 @@ fun DataManagementScreen(
                         }
                         val intent = Intent(Intent.ACTION_SEND).apply {
                             type = "application/json"
-                            putExtra(Intent.EXTRA_TITLE, "芳沈手册数据导出")
+                            putExtra(Intent.EXTRA_TITLE, "Kusuri Memo数据导出")
                             putExtra(Intent.EXTRA_STREAM, uri)
                             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         }
@@ -922,7 +922,7 @@ fun DataManagementScreen(
                         val clipboard = context
                             .getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                         viewModel.message = runCatching {
-                            clipboard.setPrimaryClip(ClipData.newPlainText("芳沈手册数据", json))
+                            clipboard.setPrimaryClip(ClipData.newPlainText("Kusuri Memo数据", json))
                             "已复制 " + json.length + " 字符到剪切板"
                         }.getOrElse { "复制失败，请使用导出文件功能" }
                     }
@@ -1026,7 +1026,7 @@ fun AboutScreen(onBack: () -> Unit) {
             Card(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "芳沈手册",
+                        text = "Kusuri Memo",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.SemiBold,
                     )

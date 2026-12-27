@@ -77,7 +77,7 @@ class FangShenApplication : Application() {
     @androidx.annotation.RequiresApi(26)
     private fun createNotificationChannel() {
         val name = "日程提醒"
-        val descriptionText = "芳沈手册的日程服药提醒通知"
+        val descriptionText = "Kusuri Memo的日程服药提醒通知"
         val channel = NotificationChannel(
             CHANNEL_SCHEDULE, name, NotificationManager.IMPORTANCE_HIGH,
         ).apply {

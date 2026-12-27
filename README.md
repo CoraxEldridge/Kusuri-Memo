@@ -1,8 +1,15 @@
-# 芳沈手册（语法糖手册）
+# Kusuri Memo（くすりメモ，药笔记）
 
 一款面向精神医学用药自我管理的原生 Android 应用：记录服药剂量，把每种药的血药浓度与效应变化绘制成示意图，并在联合用药时给出相互作用与负荷预警。
 
+Kusuri Memo（くすりメモ，药笔记）基于 [Function-Manual](https://github.com/inline-function/Function-Manual) 的 MIT 许可代码继续开发。
+
 > 本软件为科普辅助工具，所有浓度曲线与效应推演均为**示意性估算**，不构成任何医疗建议。用药请遵医嘱。
+
+## 3.5.2 更新
+
+- 项目和应用更名为 Kusuri Memo（くすりメモ），同步更新首页、侧栏、设置和导出名称。
+- 保留原 Android 包名 `com.fangshen.manual` 和数据格式。使用相同签名可覆盖安装并保留本地数据。
 
 ## 3.5.1 更新
 
@@ -73,7 +80,7 @@
 
 ## v5 更新
 
-- **文档库扩容与自建**：新增内置分类「认知行为疗法」，六类共 37 篇通俗读物（药代/药效/药物化学/精神病理/认知行为疗法/精神分析学）；支持新建自建分类与自建文档（本地持久化），文档页右上角相机按钮可把整页截图保存到相册「Pictures/芳沈手册」
+- **文档库扩容与自建**：新增内置分类「认知行为疗法」，六类共 37 篇通俗读物（药代/药效/药物化学/精神病理/认知行为疗法/精神分析学）；支持新建自建分类与自建文档（本地持久化），文档页右上角相机按钮可把整页截图保存到相册「Pictures/Kusuri Memo」
 - **药物画像数据**：全部 193 种内置药补齐简介与展示属性（如「镇静 2–4」「血栓风险」），详情页内以两点区间条展示；纯展示，不影响效应与药代推演
 - **详情页联用预警**：与近 7 天在服药物存在机制冲突时，详情页顶部以黄色卡片列出（酶学机制 + 建议）
 - **内置联用预警一览**：「预警」页以圆角卡片列出 20+ 条内置机制预警（5-HT 综合征、协同呼吸抑制、锂蓄积等）
@@ -108,13 +115,15 @@ app/src/main/java/com/fangshen/manual/
 需要 JDK 17、Android SDK（compileSdk 35）、Gradle 8.10.2：
 
 ```bash
-git clone git@github.com:inline-function/Function-Manual.git
-cd Function-Manual
+git clone https://github.com/CoraxEldridge/Kusuri-Memo.git
+cd Kusuri-Memo
 gradle --no-daemon assembleRelease
 # 产物：app/build/outputs/apk/release/app-release.apk
 ```
 
-发布包使用 `app/fangshen.jks` 签名（密钥不随仓库分发，请自备 signingConfigs）。
+发布包使用 `app/fangshen.jks` 签名。密钥不随仓库分发；可在本地 `signing.properties` 中设置 `storePassword`、`keyAlias`、`keyPassword`，或使用构建脚本中对应的环境变量。未配置签名时无法生成可直接覆盖安装的正式签名包。
+
+如需本地调试，可运行 `gradle assembleDebug`。覆盖已有版本时，需使用与已安装版本相同的签名，且版本号不能低于已安装版本。历史版本见 [Releases](https://github.com/CoraxEldridge/Kusuri-Memo/releases)。
 
 ## 数据位置
 
@@ -125,7 +134,11 @@ gradle --no-daemon assembleRelease
 
 ## 相关 wiki
 
-机制说明见 [`docs/wiki/`](docs/wiki/)（GitHub Wiki 开通后将同步至 [github.com/…/wiki](https://github.com:inline-function/Function-Manual/wiki)）：药代动力学引擎、效应引擎、联用预警、预警规则、药库结构、数据格式。
+机制说明见 [`docs/wiki/`](docs/wiki/)：药代动力学引擎、效应引擎、联用预警、预警规则、药库结构、数据格式。
+
+## 许可
+
+本项目基于原项目的 [MIT 许可](LICENSE)，保留原版权声明。
 
 ## 免责声明
 

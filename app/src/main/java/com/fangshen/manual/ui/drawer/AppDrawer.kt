@@ -64,7 +64,7 @@ fun AppDrawer(
             ) {
                 Column {
                     Text(
-                        text = "芳沈手册",
+                        text = "Kusuri Memo",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.SemiBold,
                     )

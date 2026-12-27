@@ -142,7 +142,7 @@ fun HomeScreen(
             containerColor = MaterialTheme.colorScheme.background,
             topBar = {
                 TopAppBar(
-                    title = { Text("芳沈手册", fontWeight = FontWeight.SemiBold) },
+                    title = { Text("Kusuri Memo", fontWeight = FontWeight.SemiBold) },
                     navigationIcon = {
                         IconButton(onClick = { drawerOpen = true }) {
                             Icon(Icons.Rounded.Menu, contentDescription = "菜单")

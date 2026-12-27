@@ -246,7 +246,7 @@ class JsonDataStore internal constructor(
         root.put("schemaVersion", 1)
         root.put("exportedAt", System.currentTimeMillis())
         root.put("app", "com.fangshen.manual")
-        root.put("note", "芳沈手册数据导出：服药记录 / 个人画像 / 自定义药物")
+        root.put("note", "Kusuri Memo数据导出：服药记录 / 个人画像 / 自定义药物")
         root.put("entries", JSONArray(data.entries.map { it.toJson(data.doseOrigins[it.id]) }))
         root.put("profile", JSONArray(data.profile.map { it.toJson() }))
         root.put("customDrugs", JSONArray(data.drugs.map { it.toJson() }))
@@ -327,7 +327,7 @@ internal fun decodeImportJson(raw: String): JsonData {
         throw IllegalArgumentException("备份版本不受支持")
     }
     if (root.optString("app") != EXPORT_APP_ID) {
-        throw IllegalArgumentException("这不是芳沈手册导出的备份文件")
+        throw IllegalArgumentException("这不是Kusuri Memo导出的备份文件")
     }
     if (root.optJSONArray("entries") == null ||
         root.optJSONArray("profile") == null ||

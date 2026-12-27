@@ -85,7 +85,7 @@ fun PrescriptionForCapture(data: PrescriptionShotData) {
         RxEffectFlow(data.effects, animate = false)
         Spacer(Modifier.height(2.dp))
         Text(
-            text = "由「芳沈手册」生成 · " + SimpleDateFormat("yyyy年M月d日", Locale.getDefault())
+            text = "由「Kusuri Memo」生成 · " + SimpleDateFormat("yyyy年M月d日", Locale.getDefault())
                 .format(Date()),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,

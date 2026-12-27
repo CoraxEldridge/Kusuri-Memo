@@ -14,7 +14,7 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * 把位图写入系统相册 Pictures/芳沈手册（Android 10+ scoped storage）。
+ * 把位图写入系统相册 Pictures/Kusuri Memo（Android 10+ scoped storage）。
  * LongCapture 完成离屏渲染后调用本对象落盘。
  */
 object GalleryCapture {
@@ -30,7 +30,7 @@ object GalleryCapture {
             put(MediaStore.Images.Media.DISPLAY_NAME, "${name}_${stamp}.png")
             put(MediaStore.Images.Media.MIME_TYPE, "image/png")
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/芳沈手册")
+                put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Kusuri Memo")
                 put(MediaStore.Images.Media.IS_PENDING, 1)
             }
         }

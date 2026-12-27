@@ -19,5 +19,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "FangShenManual"
+rootProject.name = "Kusuri-Memo"
 include(":app")

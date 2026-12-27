@@ -108,14 +108,14 @@ fun DocReaderScreen(
     }
 }
 
-/** 截取当前页面位图并保存到相册 Pictures/芳沈手册 */
+/** 截取当前页面位图并保存到相册 Pictures/Kusuri Memo */
 private suspend fun saveDocScreenshot(context: Context, view: android.view.View, title: String): String =
     withContext(Dispatchers.IO) {
         runCatching {
             val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bitmap)
             view.draw(canvas)
-            val name = "芳沈手册_" + title.replace(Regex("[/\\:*?\"<>|]"), "_") +
+            val name = "Kusuri Memo_" + title.replace(Regex("[/\\:*?\"<>|]"), "_") +
                 "_" + System.currentTimeMillis() + ".png"
             val collection = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
@@ -126,7 +126,7 @@ private suspend fun saveDocScreenshot(context: Context, view: android.view.View,
                 put(MediaStore.Images.Media.DISPLAY_NAME, name)
                 put(MediaStore.Images.Media.MIME_TYPE, "image/png")
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/芳沈手册")
+                    put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Kusuri Memo")
                     put(MediaStore.Images.Media.IS_PENDING, 1)
                 }
             }
@@ -140,6 +140,6 @@ private suspend fun saveDocScreenshot(context: Context, view: android.view.View,
                 values.put(MediaStore.Images.Media.IS_PENDING, 0)
                 context.contentResolver.update(uri, values, null, null)
             }
-            "截图已保存到相册：Pictures/芳沈手册/$name"
+            "截图已保存到相册：Pictures/Kusuri Memo/$name"
         }.getOrElse { "保存失败：${it.message ?: "未知错误"}" }
     }
