@@ -24,7 +24,6 @@ import com.fangshen.manual.engine.DrugDoseInfo
 import com.fangshen.manual.engine.EffectEngine
 import com.fangshen.manual.engine.InteractionEngine
 import com.fangshen.manual.model.AlertRule
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
@@ -50,7 +49,6 @@ data class HomeUiState(
     val chartDoses: Map<String, List<DosePoint>> = emptyMap(),
     val drugIndex: Map<String, DrugInfo> = emptyMap(),
     val drugs: List<DrugInfo> = emptyList(),
-    val chartUnit: DoseUnit = DoseUnit.MG,
     val effectResult: EffectEngine.Result = EffectEngine.Result(emptyList(), emptyList()),
     val interactions: List<InteractionEngine.Warning> = emptyList(),
     val now: Long = System.currentTimeMillis(),
@@ -90,7 +88,6 @@ class HomeViewModel(
     profileValues: kotlinx.coroutines.flow.Flow<Map<String, String>>,
 ) : AndroidViewModel(application) {
 
-    private val chartUnit = MutableStateFlow(DoseUnit.MG)
     var saving by androidx.compose.runtime.mutableStateOf(false)
         private set
     var queueError by androidx.compose.runtime.mutableStateOf<String?>(null)
@@ -202,13 +199,7 @@ class HomeViewModel(
         )
     }.flowOn(Dispatchers.Default)
 
-    val uiState = combine(calculations, chartUnit) { state, unit ->
-        state.copy(chartUnit = unit)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), HomeUiState())
-
-    fun setChartUnit(unit: DoseUnit) {
-        chartUnit.value = unit
-    }
+    val uiState = calculations.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), HomeUiState())
 
     /** 点击药物卡片：服用一片（无单片剂量的药物请改用 [addCustomDose]） */
     fun takeTablet(drug: DrugInfo) {

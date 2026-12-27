@@ -44,7 +44,7 @@ enum class Route(val label: String) {
     }
 }
 
-/** 剂量单位（血药浓度曲线按此分图） */
+/** 剂量单位及对应的浓度单位 */
 enum class DoseUnit(val label: String, val shortLabel: String, val axisLabel: String) {
     MCG("微克", "µg", "µg/L"),
     MG("毫克", "mg", "mg/L"),

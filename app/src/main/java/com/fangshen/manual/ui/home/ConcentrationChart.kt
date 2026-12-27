@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -50,8 +49,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.fangshen.manual.core.formatDoseBD
 import com.fangshen.manual.engine.AddictionEngine
+import com.fangshen.manual.model.ChartMode
 import com.fangshen.manual.model.DoseUnit
 import com.fangshen.manual.model.DrugInfo
 import com.fangshen.manual.model.drugId
@@ -82,13 +81,14 @@ import com.patrykandpatrick.vico.core.cartesian.axis.HorizontalAxis
 import com.patrykandpatrick.vico.core.cartesian.layer.CartesianLayerDimensions
 import com.patrykandpatrick.vico.core.common.Position
 import com.patrykandpatrick.vico.core.cartesian.axis.VerticalAxis
+import com.patrykandpatrick.vico.core.cartesian.data.CartesianLayerRangeProvider
 import com.patrykandpatrick.vico.core.cartesian.data.CartesianChartModelProducer
 import com.patrykandpatrick.vico.core.cartesian.data.CartesianValueFormatter
 import com.patrykandpatrick.vico.core.cartesian.data.lineSeries
 import com.patrykandpatrick.vico.core.cartesian.layer.LineCartesianLayer
 import com.patrykandpatrick.vico.core.cartesian.marker.CartesianMarker
+import com.patrykandpatrick.vico.core.cartesian.marker.DefaultCartesianMarker
 import com.patrykandpatrick.vico.core.common.data.ExtraStore
-import java.math.RoundingMode
 import kotlin.math.roundToInt
 
 internal data class CurveInk(val color: Color, val dash: Int = 0)
@@ -100,20 +100,27 @@ internal val darkCurveInks = listOf(
     CurveInk(gray(194)), CurveInk(gray(205), 6), CurveInk(gray(251), 2),
 )
 
-private val ChartTimeKey = ExtraStore.Key<Long>()
-private val NamesKey = ExtraStore.Key<List<String>>()
-
-/** 纵轴刻度间距（由曲线最大值算出的“好看”步长，写入模型 extras 供刻度与格式化共用） */
-private val ConcentrationStepKey = ExtraStore.Key<Double>()
-
-/** 挑一个 1/2/2.5/5 × 10^k 的刻度间距，让曲线最大值附近约有 4~5 个刻度 */
-private fun niceStep(max: Double): Double {
-    if (max <= 0.0) return 1.0
-    val target = max / 4
-    val pow = kotlin.math.floor(kotlin.math.log10(target))
-    val unit = Math.pow(10.0, pow)
-    return listOf(1.0, 2.0, 2.5, 5.0, 10.0).first { it * unit >= target } * unit
+// 同色的曲线用不同线型区分，隐藏母药后代谢物的图例和曲线仍保持一致。
+private fun curveInks(curves: List<Curve>, dark: Boolean): Map<String, CurveInk> {
+    if (dark) return curves.mapIndexed { i, curve ->
+        curve.drug.id to darkCurveInks[i % darkCurveInks.size]
+    }.toMap()
+    val parentColors = curves.flatMap { (drug, _) ->
+        drug.activeMetabolites.map { it.drugId() to SubjectiveTagColors.colorOf(drug) }
+    }.toMap()
+    val counts = mutableMapOf<Long, Int>()
+    val dashes = intArrayOf(0, 9, 3, 14)
+    return curves.associate { (drug, _) ->
+        val color = parentColors[drug.id] ?: SubjectiveTagColors.colorOf(drug)
+        val index = counts[color] ?: 0
+        counts[color] = index + 1
+        drug.id to CurveInk(Color(color), dashes[index % dashes.size])
+    }
 }
+
+private val ChartTimeKey = ExtraStore.Key<Long>()
+private val SamplesKey = ExtraStore.Key<List<Curve>>()
+private val TicksKey = ExtraStore.Key<Map<Double, String>>()
 
 /** 图表用的一个给药点：剂量 + 时间 + 途径 */
 data class DosePoint(
@@ -126,22 +133,21 @@ data class DosePoint(
 fun ConcentrationChart(
     drugs: List<DrugInfo>,
     doses: Map<String, List<DosePoint>>,
+    mode: ChartMode,
     toleranceStates: Map<String, AddictionEngine.DrugState>,
-    unit: DoseUnit,
-    onUnitChange: (DoseUnit) -> Unit,
     highlightedDrugId: String?,
     onLegendClick: (String) -> Unit,
     now: Long,
     modifier: Modifier = Modifier,
     /** 成瘾游标线常显（设置项；关闭时仅高亮药物曲线时显示其游标线） */
     showAddictionCursor: Boolean = false,
-    /** 浓度图像过渡动画（单位切换/数据更新时）；关闭则瞬时刷新 */
+    /** 浓度图像过渡动画（时间范围切换/数据更新时）；关闭则瞬时刷新 */
     chartAnimation: Boolean = true,
 ) {
     var window by remember { mutableStateOf(ChartWindow.TWO_DAYS) }
     var hidden by remember { mutableStateOf(emptySet<String>()) }
-    var pinned by remember(unit, window) { mutableStateOf<Double?>(null) }
-    val height = (LocalConfiguration.current.screenHeightDp / 3).dp
+    var pinned by remember(window) { mutableStateOf<Double?>(null) }
+    val screenHeight = LocalConfiguration.current.screenHeightDp
     LaunchedEffect(highlightedDrugId) {
         if (highlightedDrugId != null) hidden = hidden - highlightedDrugId
     }
@@ -150,11 +156,16 @@ fun ConcentrationChart(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TextButton(onClick = { onUnitChange(when (unit) {
-                DoseUnit.MG -> DoseUnit.G
-                DoseUnit.G -> DoseUnit.MCG
-                DoseUnit.MCG -> DoseUnit.MG
-            }) }) { Text(unit.axisLabel + " ▾") }
+            Text(
+                when (mode) {
+                    ChartMode.BY_UNIT -> "按单位"
+                    ChartMode.UNIFIED -> "mg/L"
+                    ChartMode.RELATIVE -> "峰值 %"
+                },
+                modifier = Modifier.padding(end = 8.dp),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             ChartWindow.entries.forEach { option ->
                 val active = option == window
                 Text(
@@ -167,34 +178,39 @@ fun ConcentrationChart(
             }
             TextButton(onClick = { pinned = 0.0 }) { Text("现在") }
         }
-        Crossfade(unit to window, animationSpec = tween(if (chartAnimation) 160 else 0), label = "chartWindow") {
-            (displayUnit, range) ->
+        Crossfade(window, animationSpec = tween(if (chartAnimation) 160 else 0), label = "chartWindow") { range ->
             var sampled by remember { mutableStateOf<Pair<Long, List<Curve>>?>(null) }
-            LaunchedEffect(drugs, doses, now, displayUnit, range) {
+            LaunchedEffect(drugs, doses, now, range) {
                 sampled = withContext(Dispatchers.Default) {
-                    now to sampleCurves(drugs, doses, displayUnit, now, range)
+                    now to listOf(DoseUnit.MG, DoseUnit.G, DoseUnit.MCG).flatMap { unit ->
+                        sampleCurves(drugs, doses, unit, now, range)
+                    }
                 }
             }
             val curves = sampled?.second.orEmpty()
+            val multipleUnits = curves.firstOrNull()?.let { first ->
+                curves.any { it.drug.doseUnit != first.drug.doseUnit }
+            } ?: false
             val dark = LocalDarkMode.current
-            val inks = remember(curves, dark) {
-                if (dark) curves.mapIndexed { i, curve ->
-                    curve.drug.id to darkCurveInks[i % darkCurveInks.size]
-                }.toMap() else emptyMap()
-            }
+            val inks = remember(curves, dark) { curveInks(curves, dark) }
             val shown = remember(curves, hidden) { curves.filterNot { it.drug.id in hidden } }
+            val height = when {
+                shown.isEmpty() -> 56.dp
+                multipleUnits && mode == ChartMode.BY_UNIT -> (screenHeight / 3).dp
+                else -> (screenHeight / 3 - 54).coerceAtLeast(120).dp
+            }
             Column {
                 Row(
                     Modifier.fillMaxWidth().heightIn(min = 36.dp).horizontalScroll(rememberScrollState()),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (curves.isEmpty()) {
-                        Text(if (sampled == null) "正在计算…" else "当前范围内暂无 ${displayUnit.axisLabel} 曲线",
+                        Text(if (sampled == null) "正在计算…" else "当前范围内暂无浓度曲线",
                             style = MaterialTheme.typography.bodySmall)
                     }
                     curves.forEach { (drug, _) ->
                         val visible = drug.id !in hidden
-                        LegendItem(drug, inks[drug.id], visible && (highlightedDrugId == null || highlightedDrugId == drug.id)) {
+                        LegendItem(drug, inks.getValue(drug.id), multipleUnits && mode != ChartMode.UNIFIED, visible && (highlightedDrugId == null || highlightedDrugId == drug.id)) {
                             hidden = hidden - drug.id
                             onLegendClick(drug.id)
                         }
@@ -210,18 +226,18 @@ fun ConcentrationChart(
                         }
                     }
                 }
-                Box(
+                if (curves.isNotEmpty()) Box(
                     Modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(16.dp))
                         .background(if (dark) MaterialTheme.colorScheme.surfaceContainerLow else AlphaChartBg), contentAlignment = Alignment.Center,
                 ) {
-                    if (shown.isEmpty() && curves.isNotEmpty()) {
+                    if (shown.isEmpty()) {
                         TextButton(onClick = { hidden = emptySet() }) { Text("显示全部曲线") }
-                    } else if (sampled != null) {
+                    } else {
                         ChartCanvas(
                             curves = shown,
+                            mode = mode,
                             inks = inks,
                             range = range,
-                            unit = displayUnit,
                             now = sampled!!.first,
                             pinned = pinned,
                             onPin = { pinned = it },
@@ -240,7 +256,8 @@ fun ConcentrationChart(
 @Composable
 private fun LegendItem(
     drug: DrugInfo,
-    ink: CurveInk?,
+    ink: CurveInk,
+    multipleUnits: Boolean,
     highlighted: Boolean,
     onClick: () -> Unit,
 ) {
@@ -252,21 +269,16 @@ private fun LegendItem(
             .padding(vertical = 5.dp, horizontal = 3.dp),
     ) {
         val opacity = if (highlighted) 1f else 0.4f
-        if (ink == null) {
-            Box(Modifier.size(8.dp).clip(CircleShape)
-                .background(Color(SubjectiveTagColors.colorOf(drug)).copy(alpha = opacity)))
-        } else {
-            Canvas(Modifier.size(width = 25.dp, height = 10.dp)) {
-                val effect = if (ink.dash == 0) null else PathEffect.dashPathEffect(
-                    floatArrayOf(ink.dash.dp.toPx(), 4.dp.toPx()),
-                )
-                drawLine(ink.color, Offset(0f, center.y), Offset(size.width, center.y),
-                    strokeWidth = 2.dp.toPx(), pathEffect = effect, alpha = opacity)
-            }
+        Canvas(Modifier.size(width = 22.dp, height = 10.dp)) {
+            val effect = if (ink.dash == 0) null else PathEffect.dashPathEffect(
+                floatArrayOf(ink.dash.dp.toPx(), 4.dp.toPx()),
+            )
+            drawLine(ink.color, Offset(0f, center.y), Offset(size.width, center.y),
+                strokeWidth = 2.dp.toPx(), pathEffect = effect, alpha = opacity)
         }
         Spacer(modifier = Modifier.size(4.dp))
         Text(
-            text = drug.name,
+            text = if (multipleUnits) "${drug.name} · ${drug.doseUnit.shortLabel}" else drug.name,
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurface
                 .copy(alpha = if (highlighted) 1f else 0.4f),
@@ -277,11 +289,11 @@ private fun LegendItem(
 @Composable
 private fun ChartCanvas(
     curves: List<Curve>,
+    mode: ChartMode,
     inks: Map<String, CurveInk>,
     range: ChartWindow,
     pinned: Double?,
     onPin: (Double?) -> Unit,
-    unit: DoseUnit,
     now: Long,
     highlightedDrugId: String?,
     toleranceStates: Map<String, AddictionEngine.DrugState>,
@@ -307,42 +319,56 @@ private fun ChartCanvas(
     }
     val modelProducer = remember { CartesianChartModelProducer() }
     val marker = rememberDefaultCartesianMarker(
+        // 在采样点附近浮动，避免为六行读数永久留出顶部空间。
+        labelPosition = DefaultCartesianMarker.LabelPosition.AroundPoint,
         label = rememberTextComponent(
             color = MaterialTheme.colorScheme.onSecondaryContainer,
             textSize = 11.sp,
             lineCount = 6,
             background = rememberShapeComponent(fill(MaterialTheme.colorScheme.secondaryContainer)),
         ),
-        valueFormatter = remember(unit) { ReadingFormatter(unit) },
+        valueFormatter = remember(mode, range, highlightedDrugId) { ReadingFormatter(mode, range, highlightedDrugId) },
         guideline = rememberLineComponent(
             fill = fill(MaterialTheme.colorScheme.primary),
             thickness = 2.dp,
         ),
     )
     // 水平线直接使用本次效应推演的游标值，不再模拟第二次历史。
-    val visibleCursorLines = remember(seriesDrugs, toleranceStates, highlightedDrugId, showAddictionCursor) {
+    val visibleCursorLines = remember(curves, mode, toleranceStates, highlightedDrugId, showAddictionCursor) {
         val selected = highlightedDrugId?.let { toleranceStates[it]?.lineKey }
-        if (!showAddictionCursor && selected == null) emptyList() else seriesDrugs.mapNotNull { drug ->
+        if (!showAddictionCursor && selected == null) emptyList() else curves.mapNotNull { curve ->
+            val drug = curve.drug
             val state = toleranceStates[drug.id] ?: return@mapNotNull null
-            if (showAddictionCursor || selected == state.lineKey) drug to state else null
-        }.distinctBy { it.second.lineKey }
+            if (!showAddictionCursor && selected != state.lineKey) return@mapNotNull null
+            if (mode == ChartMode.RELATIVE) {
+                // 相对视图固定为 0–100%，超出本条曲线峰值的游标不画在图内。
+                if (!showAddictionCursor && drug.id != highlightedDrugId) return@mapNotNull null
+                if (state.cursor > curve.values.maxOrNull()!! * drug.doseUnit.mgPerUnit) return@mapNotNull null
+            }
+            drug to state
+        }.distinctBy { (drug, state) ->
+            when (mode) {
+                ChartMode.UNIFIED -> state.lineKey
+                ChartMode.BY_UNIT -> "${drug.doseUnit}:${state.lineKey}"
+                ChartMode.RELATIVE -> drug.id
+            }
+        }
     }
 
-    val levels = visibleCursorLines.map { it.second.cursor / unit.mgPerUnit }
-    LaunchedEffect(curves, range, levels, now) {
+    LaunchedEffect(curves, mode, range, visibleCursorLines, now) {
         val xs = range.samples
-        val peak = curves.maxOfOrNull { it.values.maxOrNull() ?: 0.0 } ?: 0.0
-        val yMax = peak.coerceAtLeast(levels.maxOrNull() ?: 0.0)
+        val projection = withContext(Dispatchers.Default) {
+            projectChart(curves, mode, visibleCursorLines.associate { (drug, state) -> drug.id to state.cursor })
+        }
         modelProducer.runTransaction {
             extras { extra ->
                 extra[ChartTimeKey] = now
-                extra[NamesKey] = seriesDrugs.map { it.name }
-                extra[ConcentrationStepKey] = niceStep(yMax)
+                extra[SamplesKey] = curves
+                extra[TicksKey] = projection.ticks
             }
             lineSeries {
-                if (curves.isEmpty()) series(x = xs, y = List(xs.size) { 0.0 })
-                curves.forEach { series(x = xs, y = it.values) }
-                levels.forEach { level -> series(x = xs, y = List(xs.size) { level }) }
+                projection.lines.forEach { series(x = xs, y = it) }
+                projection.cursors.forEach { level -> series(x = xs, y = List(xs.size) { level }) }
             }
         }
     }
@@ -356,25 +382,16 @@ private fun ChartCanvas(
     CartesianChartHost(
         chart = rememberCartesianChart(
             rememberLineCartesianLayer(
+                rangeProvider = remember { CartesianLayerRangeProvider.fixed(minY = 0.0, maxY = 1.0) },
                 lineProvider = LineCartesianLayer.LineProvider.series(
-                    if (seriesDrugs.isEmpty()) {
-                        listOf(
-                            LineCartesianLayer.rememberLine(
-                                fill = LineCartesianLayer.LineFill.single(fill(Color.Transparent)),
-                            ),
-                        )
-                    } else {
+                    run {
                         val parent = seriesDrugs.firstOrNull { it.id == highlightedDrugId }
                         val metaboliteIds = parent?.activeMetabolites.orEmpty().map { it.drugId() }
-                        // 代谢物曲线颜色与前药一致
-                        val metaboliteColors = seriesDrugs.flatMap { d ->
-                            d.activeMetabolites.map { it.drugId() to SubjectiveTagColors.colorOf(d) }
-                        }.toMap()
                         val drugLines = seriesDrugs.map { drug ->
                             val focused = highlightedDrugId == null || highlightedDrugId == drug.id ||
                                 drug.id in metaboliteIds
-                            val ink = inks[drug.id]
-                            val baseColor = ink?.color ?: Color(metaboliteColors[drug.id] ?: SubjectiveTagColors.colorOf(drug))
+                            val ink = inks.getValue(drug.id)
+                            val baseColor = ink.color
                             val width = if (highlightedDrugId == drug.id) 3.dp else 1.5.dp
                             LineCartesianLayer.rememberLine(
                                 fill = LineCartesianLayer.LineFill.single(
@@ -382,7 +399,7 @@ private fun ChartCanvas(
                                         baseColor.copy(alpha = if (focused) 1f else if (dark) 0.32f else 0.15f),
                                     ),
                                 ),
-                                stroke = if (ink != null && ink.dash > 0) {
+                                stroke = if (ink.dash > 0) {
                                     LineCartesianLayer.LineStroke.dashed(
                                         thickness = width, dashLength = ink.dash.dp, gapLength = 4.dp,
                                     )
@@ -392,7 +409,7 @@ private fun ChartCanvas(
                         }
                         // 成瘾游标线：与 x 轴平行的水平虚线，颜色取其首个成员的标签色
                         val cursorLinesSpec = visibleCursorLines.map { (drug, _) ->
-                            val base = inks[drug.id]?.color ?: Color(SubjectiveTagColors.colorOf(drug))
+                            val base = inks.getValue(drug.id).color
                             LineCartesianLayer.rememberLine(
                                 fill = LineCartesianLayer.LineFill.single(fill(base.copy(alpha = 0.85f))),
                                 stroke = LineCartesianLayer.LineStroke.dashed(
@@ -414,9 +431,7 @@ private fun ChartCanvas(
                 line = axis,
                 tick = tick,
                 guideline = horizontalGrid,
-                valueFormatter = remember(unit) { ConcentrationFormatter(unit) },
-                // 固定纵轴刻度间距：默认按标签高度排出的刻度过密时，g/µg 单位下
-                // 会舍入成一排相同的“0g”
+                valueFormatter = remember { ConcentrationFormatter() },
                 itemPlacer = remember { FixedVerticalTicksItemPlacer() },
                 // 亮色主题下显式使用 onSurface，避免 Vico 默认白色文字
                 label = rememberTextComponent(color = MaterialTheme.colorScheme.onSurface),
@@ -507,28 +522,9 @@ private class MinuteFormatter : CartesianValueFormatter {
     }
 }
 
-/**
- * 纵轴刻度：按 ConcentrationStepKey 的步长从 minY 排到 maxY。
- * 范围不足一个步长（例如未服药的平直 0 曲线）时只保留一个刻度，
- * 避免相邻刻度舍入成一排相同的“0g”。
- */
 private class FixedVerticalTicksItemPlacer : VerticalAxis.ItemPlacer {
-    private fun CartesianMeasuringContext.tickValues(
-        axis: Axis.Position.Vertical,
-    ): List<Double> {
-        val step = model.extraStore.getOrNull(ConcentrationStepKey) ?: 1.0
-        val range = ranges.getYRange(axis)
-        val min = range.minY
-        val max = range.maxY
-        if (step <= 0.0 || max - min < step) return listOf(min)
-        val values = mutableListOf<Double>()
-        var v = min
-        while (v <= max + step / 2) {
-            values += v
-            v += step
-        }
-        return values
-    }
+    private fun CartesianMeasuringContext.tickValues(): List<Double> =
+        model.extraStore[TicksKey].keys.toList()
 
     override fun getShiftTopLines(context: CartesianDrawingContext): Boolean = false
 
@@ -537,26 +533,26 @@ private class FixedVerticalTicksItemPlacer : VerticalAxis.ItemPlacer {
         labelScale: Float,
         itemScale: Float,
         axisPosition: Axis.Position.Vertical,
-    ): List<Double> = context.tickValues(axisPosition)
+    ): List<Double> = context.tickValues()
 
     override fun getLineValues(
         context: CartesianDrawingContext,
         labelScale: Float,
         itemScale: Float,
         axisPosition: Axis.Position.Vertical,
-    ): List<Double>? = context.tickValues(axisPosition)
+    ): List<Double>? = context.tickValues()
 
     override fun getWidthMeasurementLabelValues(
         context: CartesianMeasuringContext,
         labelScale: Float,
         itemScale: Float,
         axisPosition: Axis.Position.Vertical,
-    ): List<Double> = context.tickValues(axisPosition)
+    ): List<Double> = context.tickValues()
 
     override fun getHeightMeasurementLabelValues(
         context: CartesianMeasuringContext,
         axisPosition: Axis.Position.Vertical,
-    ): List<Double> = context.tickValues(axisPosition)
+    ): List<Double> = context.tickValues()
 
     override fun getTopLayerMargin(
         context: CartesianMeasuringContext,
@@ -573,28 +569,19 @@ private class FixedVerticalTicksItemPlacer : VerticalAxis.ItemPlacer {
     ): Float = 0f
 }
 
-class ConcentrationFormatter(private val unit: DoseUnit) : CartesianValueFormatter {
+private class ConcentrationFormatter : CartesianValueFormatter {
     override fun format(
         context: CartesianMeasuringContext,
         value: Double,
         verticalAxisPosition: Axis.Position.Vertical?,
-    ): CharSequence {
-        // 按刻度间距动态取小数位：间距 0.0025g -> 4 位、5000µg -> 0 位，
-        // 避免相邻刻度舍入成同一标签（例如一排"0g"）。
-        val step = context.model.extraStore.getOrNull(ConcentrationStepKey) ?: 0.0
-        val scale = if (step > 0.0) {
-            (kotlin.math.ceil(-kotlin.math.log10(step)).toInt() + 1).coerceIn(0, 6)
-        } else {
-            if (unit == DoseUnit.G) 4 else 2
-        }
-        return formatDoseBD(
-            value.toBigDecimal().setScale(scale, RoundingMode.HALF_UP).stripTrailingZeros(),
-        ) + unit.shortLabel
-    }
+    ): CharSequence = context.model.extraStore[TicksKey][value].orEmpty()
 }
 
-private class ReadingFormatter(private val unit: DoseUnit) :
-    com.patrykandpatrick.vico.core.cartesian.marker.DefaultCartesianMarker.ValueFormatter {
+private class ReadingFormatter(
+    private val mode: ChartMode,
+    private val range: ChartWindow,
+    private val highlighted: String?,
+) : DefaultCartesianMarker.ValueFormatter {
     private val date = java.text.SimpleDateFormat("M/d HH:mm", java.util.Locale.CHINA)
 
     override fun format(
@@ -603,19 +590,27 @@ private class ReadingFormatter(private val unit: DoseUnit) :
     ): CharSequence {
         val target = targets.firstOrNull() as? LineCartesianLayerMarkerTarget ?: return ""
         val extra = context.model.extraStore
-        val time = extra[ChartTimeKey] + (target.x * 3_600_000).toLong()
-        val names = extra[NamesKey]
-        val readings = names.zip(target.points).take(4).map { (name, point) ->
-            val amount = point.entry.y.toBigDecimal().round(java.math.MathContext(4)).stripTrailingZeros()
-            "$name ${amount.toPlainString()}"
+        val index = ((target.x - range.samples.first()) * 60 / range.stepMinutes).roundToInt()
+            .coerceIn(range.samples.indices)
+        val time = extra[ChartTimeKey] + (range.samples[index] * 3_600_000).toLong()
+        val curves = extra[SamplesKey]
+        val selected = curves.firstOrNull { it.drug.id == highlighted }
+        val rows = if (selected == null) curves.take(4) else
+            listOf(selected) + curves.asSequence().filterNot { it === selected }.take(3).toList()
+        return buildString {
+            append(date.format(java.util.Date(time))).append("  估算")
+            rows.forEach { curve ->
+                val unit = curve.drug.doseUnit
+                val value = curve.values[index]
+                val unified = mode == ChartMode.UNIFIED
+                append("\n").append(curve.drug.name).append(" ")
+                append(concentrationText(if (unified) value * unit.mgPerUnit else value))
+                append(" ").append(if (unified) DoseUnit.MG.axisLabel else unit.axisLabel)
+            }
+            if (curves.size > rows.size) append("\n另有 ${curves.size - rows.size} 条，点图例优先查看")
         }
-        val more = if (names.size > 4) "\n另有 ${names.size - 4} 条，隐藏部分曲线可查看" else ""
-        if (names.isEmpty()) return date.format(java.util.Date(time)) + "  无曲线"
-        return date.format(java.util.Date(time)) + "  估算 ${unit.axisLabel}" +
-            readings.joinToString("\n", prefix = "\n") + more
     }
 }
-
 
 /** 图表卡片底色：比页面背景略深一点，把曲线区域与药名图例清楚隔开。 */
 private val AlphaChartBg = Color(0xFFF6F1FA)

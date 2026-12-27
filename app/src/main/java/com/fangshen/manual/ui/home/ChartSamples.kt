@@ -45,5 +45,5 @@ internal suspend fun sampleCurves(
         window.samples.map { hour -> groups.sumOf { it.at(hour) } }
     }
     // 排除衰减到仅剩数值尾差的曲线，不改变引擎或台账数据。
-    if (ys.any { it.isFinite() && it * unit.mgPerUnit >= 1e-9 }) Curve(drug, ys) else null
+    if (ys.all { it.isFinite() } && ys.any { it * unit.mgPerUnit >= 1e-9 }) Curve(drug, ys) else null
 }

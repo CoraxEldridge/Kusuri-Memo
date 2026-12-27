@@ -196,15 +196,11 @@ fun HomeScreen(
                         bottom = innerPadding.calculateBottomPadding(),
                     ),
             ) {
-                // 血药浓度图像：固定在顶部，不随列表滚动，高度为屏幕三分之一
+                // 浓度图固定在顶部，所有药物共用时间轴。
                 ConcentrationChart(
                     drugs = state.drugs,
                     doses = state.chartDoses,
-                    unit = state.chartUnit,
-                    onUnitChange = { unit ->
-                        highlightDrugId = null
-                        viewModel.setChartUnit(unit)
-                    },
+                    mode = settings.chartMode,
                     highlightedDrugId = highlightDrugId,
                     onLegendClick = { id ->
                         highlightDrugId = if (highlightDrugId == id) null else id
@@ -282,7 +278,6 @@ fun HomeScreen(
                                             else highlightDrugId = if (highlightDrugId == entry.drugId) {
                                                 null
                                             } else {
-                                                if (drug != null) viewModel.setChartUnit(drug.doseUnit)
                                                 entry.drugId
                                             }
                                         },

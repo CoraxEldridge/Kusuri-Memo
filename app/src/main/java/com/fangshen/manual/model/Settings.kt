@@ -3,6 +3,12 @@ package com.fangshen.manual.model
 import org.json.JSONArray
 import org.json.JSONObject
 
+enum class ChartMode(val label: String, val description: String) {
+    BY_UNIT("按单位分行", "各行共用时间轴，纵轴分别显示 mg/L、g/L 或 µg/L。只显示有曲线的单位。"),
+    UNIFIED("统一 mg/L", "所有曲线换算为 mg/L 后叠加。浓度差距大时，较低的曲线会靠近底部。"),
+    RELATIVE("相对峰值", "每条曲线在所选时段的峰值为 100%。适合比较变化趋势，拖动可查看实际浓度。"),
+}
+
 enum class ThemeMode(val label: String) {
     SYSTEM("跟随系统"), LIGHT("浅色"), DARK("深色");
 
@@ -26,6 +32,7 @@ data class AppSettings(
     /** 效应展示开关 */
     val effectDisplay: EffectDisplay = EffectDisplay(),
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val chartMode: ChartMode = ChartMode.BY_UNIT,
 )
 
 /**
@@ -130,6 +137,7 @@ fun AppSettings.toJson(): JSONObject = JSONObject().apply {
     put("showAddictionCursor", showAddictionCursor)
     put("chartAnimation", chartAnimation)
     put("themeMode", themeMode.name)
+    put("chartMode", chartMode.name)
     put("effectDisplay", effectDisplay.toJson())
 }
 
@@ -146,6 +154,7 @@ fun parseSettings(o: JSONObject): AppSettings = AppSettings(
     showAddictionCursor = o.optBoolean("showAddictionCursor", false),
     chartAnimation = o.optBoolean("chartAnimation", true),
     themeMode = ThemeMode.entries.find { it.name == o.optString("themeMode") } ?: ThemeMode.SYSTEM,
+    chartMode = ChartMode.entries.find { it.name == o.optString("chartMode") } ?: ChartMode.BY_UNIT,
     effectDisplay = o.optJSONObject("effectDisplay")?.let { parseEffectDisplay(it) } ?: EffectDisplay(),
 )
 

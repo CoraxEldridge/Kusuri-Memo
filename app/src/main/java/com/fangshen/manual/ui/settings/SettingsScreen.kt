@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.collectAsState
 import com.fangshen.manual.FangShenApplication
 import com.fangshen.manual.model.ThemeMode
+import com.fangshen.manual.model.ChartMode
 import com.fangshen.manual.ui.LocalApplication
 import com.fangshen.manual.ui.LocalRefreshRate
 import com.fangshen.manual.ui.RefreshMode
@@ -106,6 +107,24 @@ fun SettingsScreen(
                             RefreshMode.HIGH -> "优先使用当前分辨率下的最高刷新率，可能增加耗电。"
                             RefreshMode.SYSTEM -> "由系统决定刷新率。"
                         }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+            item {
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("浓度曲线", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            ChartMode.entries.forEach { mode ->
+                                FilterChip(
+                                    selected = settings.chartMode == mode,
+                                    onClick = { app.contentRepository.updateSettings { it.copy(chartMode = mode) } },
+                                    label = { Text(mode.label) },
+                                )
+                            }
+                        }
+                        Text(settings.chartMode.description, style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
