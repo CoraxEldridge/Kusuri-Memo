@@ -35,6 +35,13 @@ internal suspend fun sampleCurves(
     if (drug.doseUnit != unit) return@mapNotNull null
     val points = doses[drug.id] ?: return@mapNotNull null
     currentCoroutineContext().ensureActive()
+    // 只决定是否展示整条曲线。仍在显示期内时保留完整给药历史，避免截断叠加浓度。
+    // 代谢物的时间点是推算的形成时间，按其自身半衰期计算。
+    val latest = points.maxOfOrNull { it.time } ?: return@mapNotNull null
+    val halfLife = drug.halfLifeHours
+    if (halfLife.isFinite() && halfLife > 0 && now - latest >= 5 * halfLife * 3_600_000.0) {
+        return@mapNotNull null
+    }
     val history = points.map { DrugDose(it.amount.toDouble(), (now - it.time) / 3_600_000.0, it.route) }
     val ys = if (PkEngine.needsIntegration(drug)) {
         PkEngine.concentrationSeries(drug, history, window.samples)

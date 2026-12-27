@@ -194,6 +194,7 @@ fun ConcentrationChart(
             val dark = LocalDarkMode.current
             val inks = remember(curves, dark) { curveInks(curves, dark) }
             val shown = remember(curves, hidden) { curves.filterNot { it.drug.id in hidden } }
+            val activeHighlight = highlightedDrugId?.takeIf { id -> shown.any { it.drug.id == id } }
             val height = when {
                 shown.isEmpty() -> 56.dp
                 multipleUnits && mode == ChartMode.BY_UNIT -> (screenHeight / 3).dp
@@ -210,7 +211,7 @@ fun ConcentrationChart(
                     }
                     curves.forEach { (drug, _) ->
                         val visible = drug.id !in hidden
-                        LegendItem(drug, inks.getValue(drug.id), multipleUnits && mode != ChartMode.UNIFIED, visible && (highlightedDrugId == null || highlightedDrugId == drug.id)) {
+                        LegendItem(drug, inks.getValue(drug.id), multipleUnits && mode != ChartMode.UNIFIED, visible && (activeHighlight == null || activeHighlight == drug.id)) {
                             hidden = hidden - drug.id
                             onLegendClick(drug.id)
                         }
@@ -241,7 +242,7 @@ fun ConcentrationChart(
                             now = sampled!!.first,
                             pinned = pinned,
                             onPin = { pinned = it },
-                            highlightedDrugId = highlightedDrugId?.takeIf { id -> shown.any { it.drug.id == id } },
+                            highlightedDrugId = activeHighlight,
                             toleranceStates = toleranceStates,
                             showAddictionCursor = showAddictionCursor,
                             chartAnimation = chartAnimation,
