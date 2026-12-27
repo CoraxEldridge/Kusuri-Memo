@@ -797,6 +797,12 @@ fun DataManagementScreen(
     }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val sync = (context.applicationContext as FangShenApplication).migrationSync
+    val syncing by sync.enabled.collectAsStateWithLifecycle()
+    val syncStatus by sync.status.collectAsStateWithLifecycle()
+    val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) {
+        if (it != null) sync.configure(it)
+    }
     val exportPicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) {
         if (it != null) viewModel.exportFull(it)
     }
@@ -827,6 +833,21 @@ fun DataManagementScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.padding(16.dp),
                     )
+                }
+            }
+            Card(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("迁移备份", style = MaterialTheme.typography.titleMedium)
+                    Text("选择手机中的专用文件夹后，数据变更会自动保存为完整 ZIP，保留最近两份。备份未加密，关闭同步后已保存的文件仍会保留。新版可通过「导入备份」读取。",
+                        style = MaterialTheme.typography.bodyMedium)
+                    Text(syncStatus, style = MaterialTheme.typography.bodySmall)
+                    TextButton(onClick = { folderPicker.launch(null) }) {
+                        Text(if (syncing) "更换目录" else "选择目录并开启同步")
+                    }
+                    if (syncing) {
+                        TextButton(onClick = sync::request) { Text("立即同步") }
+                        TextButton(onClick = { sync.configure(null) }) { Text("关闭同步") }
+                    }
                 }
             }
             DataCard(
@@ -1031,7 +1052,7 @@ fun AboutScreen(onBack: () -> Unit) {
                         fontWeight = FontWeight.SemiBold,
                     )
                     Text(
-                        text = "版本 3.5.1",
+                        text = "版本 3.5.2",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

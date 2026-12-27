@@ -12,8 +12,19 @@ import java.security.MessageDigest
 internal class BackupTransfer(private val context: Context, private val store: JsonDataStore) {
     private val resolver get() = context.contentResolver
 
-    fun export(destination: Uri) {
-        val temp = File.createTempFile("complete-", ".zip", context.cacheDir)
+    fun export(destination: Uri): Long {
+        val temp = createArchive(context.cacheDir)
+        try {
+            val output = resolver.openOutputStream(destination, "wt") ?: throw IOException("无法写入目标文件")
+            return output.use { out -> temp.inputStream().use { it.copyTo(out) } }
+        } finally {
+            temp.delete()
+        }
+    }
+
+    fun createArchive(folder: File): File {
+        folder.mkdirs()
+        val temp = File.createTempFile("complete-", ".zip", folder)
         try {
             synchronized(store) {
                 synchronized(documentLock) {
@@ -21,10 +32,10 @@ internal class BackupTransfer(private val context: Context, private val store: J
                 }
             }
             require(temp.length() <= archiveLimit + 4_194_304L) { "完整备份过大" }
-            val output = resolver.openOutputStream(destination, "wt") ?: throw IOException("无法写入目标文件")
-            output.use { out -> temp.inputStream().use { it.copyTo(out) } }
-        } finally {
+            return temp
+        } catch (error: Exception) {
             temp.delete()
+            throw error
         }
     }
 

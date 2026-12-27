@@ -14,7 +14,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
@@ -65,13 +64,12 @@ import com.fangshen.manual.ui.stats.StatsScreen
 @Composable
 fun AppNav(application: Application) {
     val navController = rememberNavController()
-    val home = navController.currentBackStackEntryAsState().value?.destination?.route == Routes.HOME
     val dark = LocalDarkMode.current
     val view = LocalView.current
     SideEffect {
         val window = (view.context as? android.app.Activity)?.window ?: return@SideEffect
         val bars = WindowCompat.getInsetsController(window, view)
-        bars.isAppearanceLightStatusBars = !dark && !home
+        bars.isAppearanceLightStatusBars = !dark
         bars.isAppearanceLightNavigationBars = !dark
         if (android.os.Build.VERSION.SDK_INT < 29) {
             window.navigationBarColor = if (dark || android.os.Build.VERSION.SDK_INT < 26) {

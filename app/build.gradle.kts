@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -5,7 +7,7 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
-val signingProperties = java.util.Properties().apply {
+val signingProperties = Properties().apply {
     val config = rootProject.file("signing.properties")
     if (config.isFile) config.reader(Charsets.UTF_8).use { load(it) }
 }

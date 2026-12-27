@@ -35,6 +35,9 @@ class FangShenApplication : Application() {
     lateinit var jsonDataStore: JsonDataStore
         private set
 
+    internal lateinit var migrationSync: com.fangshen.manual.data.MigrationSync
+        private set
+
     enum class Startup { LOADING, READY, FAILED }
     val startup = MutableStateFlow(Startup.LOADING)
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, error ->
@@ -72,6 +75,7 @@ class FangShenApplication : Application() {
         alertRepository = AlertRepository(jsonDataStore)
         contentRepository = ContentRepository(jsonDataStore, appScope)
         contentRepository.applyCustom()
+        migrationSync = com.fangshen.manual.data.MigrationSync(this, jsonDataStore, appScope)
     }
 
     @androidx.annotation.RequiresApi(26)
