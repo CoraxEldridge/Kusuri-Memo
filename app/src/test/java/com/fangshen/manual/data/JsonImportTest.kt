@@ -1,5 +1,8 @@
 package com.fangshen.manual.data
 
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -110,6 +113,67 @@ class JsonImportTest {
             assertEquals(1, store.snapshot().entries.size)
         } finally {
             root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun rejectsMalformedEntriesBeforeReplacingCurrentFile() {
+        val dir = Files.createTempDirectory("fangshen-validate").toFile()
+        try {
+            val store = JsonDataStore(dir)
+            val original = store.importJsonString(validExport().toString())
+            val cases = mapOf("doseAmount" to "abc", "doseUnit" to "XYZ", "route" to "invalid",
+                "eventTime" to "-5", "drugId" to "builtin:missing", "id" to "7.1")
+            for ((field, value) in cases) {
+                val backup = validExport()
+                backup.getJSONArray("entries").getJSONObject(0).put(field, value)
+                assertThrows(IllegalArgumentException::class.java) { store.importJsonString(backup.toString()) }
+            }
+            val duplicate = validExport()
+            duplicate.getJSONArray("entries").put(duplicate.getJSONArray("entries").getJSONObject(0))
+            assertThrows(IllegalArgumentException::class.java) { store.importJsonString(duplicate.toString()) }
+            assertEquals(original, JsonDataStore(dir).snapshot())
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun restoresBeforeImportAndFallsBackAfterFileDamage() {
+        val dir = Files.createTempDirectory("fangshen-restore").toFile()
+        try {
+            val store = JsonDataStore(dir)
+            val original = store.importJsonString(validExport().toString())
+            val empty = store.importJsonString(validExport().put("entries", JSONArray()).toString())
+            assertTrue(empty.entries.isEmpty())
+            assertEquals(original, store.importJsonString(store.beforeImport()))
+            assertEquals(original, JsonDataStore(dir).snapshot())
+            dir.resolve("data.json").writeText("{")
+            val recovered = JsonDataStore(dir)
+            assertTrue(recovered.recoveredFromBackup)
+            assertEquals(empty, recovered.snapshot())
+            assertEquals(empty, JsonDataStore(dir).snapshot())
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun serializesConcurrentWritesWithoutLosingEntries() = runBlocking {
+        val dir = Files.createTempDirectory("fangshen-concurrent").toFile()
+        try {
+            val store = JsonDataStore(dir)
+            val repo = EntryRepository(store)
+            val entry = decodeImportJson(validExport().toString()).entries.single().copy(id = 0)
+            coroutineScope {
+                repeat(12) { launch { repo.insert(entry) } }
+                launch { ProfileRepository(store).put("test", "ok") }
+            }
+            val saved = JsonDataStore(dir).snapshot()
+            assertEquals((1L..12L).toList(), saved.entries.map { it.id })
+            assertEquals("ok", saved.profile.single().valueText)
+        } finally {
+            dir.deleteRecursively()
         }
     }
 }

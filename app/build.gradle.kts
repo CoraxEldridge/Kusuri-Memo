@@ -5,16 +5,29 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+val signingProperties = java.util.Properties().apply {
+    val config = rootProject.file("signing.properties")
+    if (config.isFile) config.reader(Charsets.UTF_8).use { load(it) }
+}
+fun signingValue(key: String, env: String): String? =
+    providers.environmentVariable(env).orNull ?: signingProperties.getProperty(key)
+
+val releaseStorePassword = signingValue("storePassword", "FANGSHEN_STORE_PASSWORD")
+val releaseKeyAlias = signingValue("keyAlias", "FANGSHEN_KEY_ALIAS")
+val releaseKeyPassword = signingValue("keyPassword", "FANGSHEN_KEY_PASSWORD")
+
 android {
     namespace = "com.fangshen.manual"
     compileSdk = 35
 
-    signingConfigs {
-        create("release") {
-            storeFile = file("fangshen.jks")
-            storePassword = "fangshen2026"
-            keyAlias = "fangshen"
-            keyPassword = "fangshen2026"
+    if (releaseStorePassword != null && releaseKeyAlias != null && releaseKeyPassword != null) {
+        signingConfigs {
+            create("release") {
+                storeFile = file("fangshen.jks")
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
         }
     }
 
@@ -22,8 +35,8 @@ android {
         applicationId = "com.fangshen.manual"
         minSdk = 24
         targetSdk = 35
-        versionCode = 11
-        versionName = "3.2.0"
+        versionCode = 16
+        versionName = "3.5.1"
         vectorDrawables { useSupportLibrary = true }
     }
 
@@ -35,7 +48,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            signingConfig = signingConfigs.getByName("release")
+            signingConfig = signingConfigs.findByName("release")
         }
     }
     compileOptions {

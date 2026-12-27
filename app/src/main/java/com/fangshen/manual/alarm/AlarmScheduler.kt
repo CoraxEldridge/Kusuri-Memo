@@ -10,51 +10,58 @@ import com.fangshen.manual.data.entity.EntryEntity
 object AlarmScheduler {
 
     private const val EXTRA_ENTRY_ID = "entry_id"
-    private const val EXTRA_TITLE = "title"
 
-    /** 为一条日程条目安排精确提醒 */
+    fun notificationsEnabled(context: Context): Boolean {
+        if (!androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled()) return false
+        if (Build.VERSION.SDK_INT < 26) return true
+        val manager = context.getSystemService(android.app.NotificationManager::class.java)
+        val channel = manager.getNotificationChannel(com.fangshen.manual.FangShenApplication.CHANNEL_SCHEDULE)
+        return channel != null && channel.importance != android.app.NotificationManager.IMPORTANCE_NONE
+    }
+
+    fun precise(context: Context): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+        (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).canScheduleExactAlarms()
+
+    /** 每次只安排下一次提醒。 */
     fun schedule(context: Context, entry: EntryEntity) {
-        if (!entry.notify || entry.eventTime <= System.currentTimeMillis()) return
-        val pending = pendingIntent(context, entry.id, entry.title, PendingIntentFlagUpdate)
+        if (!entry.notify || entry.type != "SCHEDULE") return
+        val time = entry.nextOccurrence(System.currentTimeMillis()) ?: return
+        val pending = pendingIntent(context, entry.id, entry.updatedAt, PendingIntentFlagUpdate)
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !alarmManager.canScheduleExactAlarms()) {
-            // 没有精确闹钟权限时回退为不精确的提醒窗口
-            alarmManager.setAndAllowWhileIdle(
-                AlarmManager.RTC_WAKEUP, entry.eventTime, pending,
-            )
-        } else {
-            alarmManager.setExactAndAllowWhileIdle(
-                AlarmManager.RTC_WAKEUP, entry.eventTime, pending,
-            )
+        if (precise(context)) {
+            try {
+                alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, pending)
+                return
+            } catch (_: SecurityException) {
+                // 权限可能在检查后被系统收回。
+            }
         }
+        alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, pending)
     }
 
     /** 取消条目提醒 */
     fun cancel(context: Context, entryId: Long) {
-        val pending = pendingIntent(context, entryId, "", PendingIntentFlagUpdate)
+        val pending = pendingIntent(context, entryId, 0L, PendingIntentFlagUpdate)
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         alarmManager.cancel(pending)
     }
 
     /** 开机后重新安排所有未来日程 */
     suspend fun rescheduleAll(context: Context, entries: List<EntryEntity>) {
-        val now = System.currentTimeMillis()
-        entries.filter { it.notify && it.eventTime > now }.forEach { schedule(context, it) }
+        entries.forEach { schedule(context, it) }
     }
 
-    private val PendingIntentFlagUpdate: Int =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M)
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        else PendingIntent.FLAG_UPDATE_CURRENT
+    private val PendingIntentFlagUpdate = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
 
-    private fun pendingIntent(context: Context, entryId: Long, title: String, flags: Int) =
+    private fun pendingIntent(context: Context, entryId: Long, revision: Long, flags: Int) =
         PendingIntent.getBroadcast(
             context,
             entryId.toInt(),
             Intent(context, ReminderReceiver::class.java).apply {
                 action = ReminderReceiver.ACTION_REMIND
                 putExtra(EXTRA_ENTRY_ID, entryId)
-                putExtra(EXTRA_TITLE, title)
+                putExtra("revision", revision)
+                if (entryId > Int.MAX_VALUE) data = android.net.Uri.parse("fangshen://schedule/$entryId")
             },
             flags,
         )

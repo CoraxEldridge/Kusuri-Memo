@@ -2,6 +2,8 @@ package com.fangshen.manual.ui.home
 
 import android.app.Application
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -9,6 +11,9 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.ViewModel
 import com.fangshen.manual.FangShenApplication
 import com.fangshen.manual.data.entity.EntryEntity
+import com.fangshen.manual.data.LedgerResult
+import com.fangshen.manual.data.LedgerConflict
+import com.fangshen.manual.ui.entry.DoseDraft
 import com.fangshen.manual.model.DoseUnit
 import com.fangshen.manual.model.Route
 import com.fangshen.manual.model.effectiveRoutes
@@ -24,10 +29,26 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.shareIn
+import kotlinx.coroutines.flow.distinctUntilChangedBy
+import com.fangshen.manual.core.pickerDay
+import com.fangshen.manual.core.formatDayLabel
+import com.fangshen.manual.core.convertDose
+import com.fangshen.manual.core.doseIn
+import com.fangshen.manual.core.formatDoseBD
+
+internal fun groupTimeline(records: List<EntryEntity>, now: Long): Map<String, List<EntryEntity>> =
+    records.asSequence().filterNot { it.type == "SCHEDULE" }.groupBy { formatDayLabel(it.eventTime, now) }
 
 data class HomeUiState(
     val entries: List<EntryEntity> = emptyList(),
-    val chartDoses: List<EntryEntity> = emptyList(),
+    val activeDoseDrugs: List<DrugInfo> = emptyList(),
+    val chartDoses: Map<String, List<DosePoint>> = emptyMap(),
+    val drugIndex: Map<String, DrugInfo> = emptyMap(),
     val drugs: List<DrugInfo> = emptyList(),
     val chartUnit: DoseUnit = DoseUnit.MG,
     val effectResult: EffectEngine.Result = EffectEngine.Result(emptyList(), emptyList()),
@@ -51,7 +72,14 @@ data class QueueItem(
     val route: Route? = null,
     /** 长按自定义的单位 */
     val customUnit: DoseUnit? = null,
-)
+) {
+    fun amount(drug: DrugInfo) = customAmount ?: drug.tabletDose?.multiply(tablets.toBigDecimal())
+    fun toDraft(drug: DrugInfo) = DoseDraft(
+        amount(drug)?.let(::formatDoseBD).orEmpty(),
+        customUnit ?: drug.doseUnit,
+        route ?: drug.effectiveRoutes().first(),
+    )
+}
 
 class HomeViewModel(
     application: Application,
@@ -63,53 +91,120 @@ class HomeViewModel(
 ) : AndroidViewModel(application) {
 
     private val chartUnit = MutableStateFlow(DoseUnit.MG)
+    var saving by androidx.compose.runtime.mutableStateOf(false)
+        private set
+    var queueError by androidx.compose.runtime.mutableStateOf<String?>(null)
+        private set
 
     /** 服药抽屉中的待服用列表（仅存在于内存，确认服用前不会写入台账） */
     val doseQueue: SnapshotStateList<QueueItem> = mutableStateListOf()
 
     private var queueIdSeq = 0L
+    var recordTime by androidx.compose.runtime.mutableStateOf<Long?>(null)
+        private set
+
+    fun selectRecordTime(time: Long?) {
+        if (saving) return
+        recordTime = time
+        queueError = null
+    }
+
+    fun toggleFavorite(id: String) {
+        getApplication<FangShenApplication>().contentRepository.updateSettings { settings ->
+            val favorites = settings.favoriteDrugs
+            settings.copy(favoriteDrugs = if (id in favorites) favorites - id else favorites + id)
+        }
+    }
+
+    fun adjustTablets(item: QueueItem, delta: Int) {
+        if (saving || item.customAmount != null || item.tablets + delta < 1) return
+        val index = doseQueue.indexOf(item)
+        if (index >= 0) doseQueue[index] = item.copy(tablets = item.tablets + delta)
+    }
+
+    fun replaceDose(item: QueueItem, draft: DoseDraft) {
+        if (saving) return
+        val amount = draft.amount ?: return
+        val index = doseQueue.indexOf(item)
+        if (index >= 0) {
+            doseQueue[index] = item.copy(tablets = 0, customAmount = amount, customUnit = draft.unit, route = draft.route)
+            queueError = null
+        }
+    }
 
     private val profileBundle = combine(alertRules, profileFlags, profileValues) { rules, flags, prof ->
         Triple(rules, flags, prof)
     }
 
-    val uiState = combine(entries, drugs, chartUnit, profileBundle) { entryList, drugList, unit, (rules, flags, prof) ->
-        val now = System.currentTimeMillis()
-        val baseDoses = entryList.filter {
-            it.type == "DOSE" && it.doseAmount != null && it.drugId != null && it.eventTime <= now
-        }.mapNotNull { entry ->
-            val drug = drugList.firstOrNull { it.id == entry.drugId } ?: return@mapNotNull null
-            DrugDoseInfo(
-                drug, entry.doseAmount!!.toBigDecimal(), entry.eventTime,
-                route = Route.fromName(entry.route),
-            )
+    private val whileActive = SharingStarted.WhileSubscribed(replayExpirationMillis = 0)
+    private val sortedEntries = entries.shareIn(viewModelScope, whileActive, replay = 1)
+
+    // 仅在台账或药库更改时换算历史剂量并准备代谢物。显示单位不参与引擎计算。
+    private val history = combine(sortedEntries, drugs) { records, catalog ->
+        val index = catalog.associateBy { it.id }
+        val doses = records.mapNotNull { entry ->
+            if (entry.type != "DOSE") return@mapNotNull null
+            val drug = index[entry.drugId] ?: return@mapNotNull null
+            val amount = entry.doseIn(drug.doseUnit) ?: return@mapNotNull null
+            DrugDoseInfo(drug, amount, entry.eventTime, Route.fromName(entry.route))
         }
-        // 活性代谢物：母药每次服药生成一条"伪服药"（该代谢物条目自身的 t½ 与效应规则生效）
-        val doses = baseDoses + baseDoses.flatMap { metabolitePseudoDoses(it, drugList) }
+        val metabolites = doses.flatMap { dose ->
+            dose.drug.activeMetabolites.mapNotNull { meta ->
+                val target = index[meta.drugId()] ?: return@mapNotNull null
+                val delay = meta.formationDelayHours ?: dose.drug.halfLifeHours.coerceIn(0.25, 24.0) * 0.25
+                val time = dose.time + (delay * 3_600_000.0).toLong()
+                val amount = dose.amount.convertDose(dose.drug.doseUnit, target.doseUnit).toDouble() *
+                    (meta.fmPct / 100.0) * meta.potency
+                if (!amount.isFinite() || amount <= 0) return@mapNotNull null
+                val rounded = amount.toBigDecimal().setScale(3, java.math.RoundingMode.HALF_UP)
+                if (rounded.signum() == 0) return@mapNotNull null
+                DrugDoseInfo(target, rounded, time, target.route) to dose.time
+            }
+        }
+        val initial = HomeUiState(entries = records, drugs = catalog, drugIndex = index)
+        Triple(initial, doses, metabolites)
+    }
+
+    private val clock = flow {
+        while (true) {
+            emit(System.currentTimeMillis())
+            delay(60_000L)
+        }
+    }.shareIn(viewModelScope, whileActive, replay = 1)
+
+    // 时间线和推演共用已排序的记录。入账、删除、撤销无需等待效应计算完成。
+    val timeline = combine(sortedEntries, clock.distinctUntilChangedBy { pickerDay(it) }) { records, now ->
+        groupTimeline(records, now)
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(), emptyMap())
+
+    private val calculations = combine(history, profileBundle, clock) { (initial, doses, metabolites), (rules, flags, prof), _ ->
+        val now = System.currentTimeMillis()
+        val current = doses.filter { it.time <= now }
+        val projected = metabolites.mapNotNull { (dose, originalTime) -> dose.takeIf { originalTime <= now } }
         val result = EffectEngine.compute(
-            doses, now, alertRules = rules, profileFlags = flags,
-            profileSex = prof["sex"],
-            profileWeightKg = prof["weightKg"]?.toIntOrNull(),
+            current + projected.filter { it.time <= now }, now, alertRules = rules, profileFlags = flags,
+            profileSex = prof["sex"], profileWeightKg = prof["weightKg"]?.toIntOrNull(),
         )
-        val warnings = InteractionEngine.check(result.activeDrugs)
-        // 曲线用剂量：真实 DOSE 条目 + 代谢物伪条目（不写盘、不进入台账时间线）
-        val chartEntries = entryList.filter {
-            it.type == "DOSE" && it.doseAmount != null && it.drugId != null && it.eventTime <= now
-        } + pseudoEntries(baseDoses, drugList)
-        HomeUiState(
-            entries = entryList,
-            chartDoses = chartEntries,
-            drugs = drugList,
-            chartUnit = unit,
+        val activeIds = initial.entries.asSequence()
+            .filter { it.type == "DOSE" && it.eventTime <= now }
+            .mapNotNull { entry ->
+                val drug = initial.drugIndex[entry.drugId] ?: return@mapNotNull null
+                drug.id.takeIf { now - entry.eventTime <= drug.halfLifeHours * 5 * 3_600_000L }
+            }.toSet()
+        initial.copy(
+            activeDoseDrugs = initial.drugs.filter { it.id in activeIds },
+            chartDoses = (current + projected).groupBy(
+                { it.drug.id }, { DosePoint(it.amount, it.time, it.route ?: it.drug.route) },
+            ),
             effectResult = result,
-            interactions = warnings,
+            interactions = InteractionEngine.check(result.activeDrugs),
             now = now,
         )
-    }.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5_000L),
-        initialValue = HomeUiState(),
-    )
+    }.flowOn(Dispatchers.Default)
+
+    val uiState = combine(calculations, chartUnit) { state, unit ->
+        state.copy(chartUnit = unit)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), HomeUiState())
 
     fun setChartUnit(unit: DoseUnit) {
         chartUnit.value = unit
@@ -117,6 +212,8 @@ class HomeViewModel(
 
     /** 点击药物卡片：服用一片（无单片剂量的药物请改用 [addCustomDose]） */
     fun takeTablet(drug: DrugInfo) {
+        if (saving) return
+        queueError = null
         val existing = doseQueue.firstOrNull { it.drugId == drug.id && it.customAmount == null }
         if (existing != null) {
             doseQueue[doseQueue.indexOf(existing)] = existing.copy(tablets = existing.tablets + 1)
@@ -127,125 +224,82 @@ class HomeViewModel(
 
     /** 长按药物卡片（或无单片剂量的药物短按）：手动输入剂量加入待服用列表 */
     fun addCustomDose(drug: DrugInfo, amount: BigDecimal, unit: DoseUnit = drug.doseUnit, route: Route? = null) {
+        if (saving) return
+        queueError = null
         doseQueue.add(QueueItem(id = ++queueIdSeq, drugId = drug.id, customAmount = amount, customUnit = unit, route = route))
     }
 
     fun removeQueueItem(item: QueueItem) {
-        doseQueue.remove(item)
+        if (!saving) {
+            doseQueue.remove(item)
+            if (doseQueue.isEmpty()) recordTime = null
+            queueError = null
+        }
     }
 
     fun clearQueue() {
+        if (saving) return
         doseQueue.clear()
+        selectRecordTime(null)
     }
 
-    /** 确认服用：把待服用列表写入台账并清空 */
-    fun confirmQueue(onDone: () -> Unit) {
-        if (doseQueue.isEmpty()) return
-        viewModelScope.launch {
-            val app = getApplication<FangShenApplication>()
-            val drugList = uiState.value.drugs
-            val now = System.currentTimeMillis()
-            doseQueue.forEach { item ->
-                val drug = drugList.firstOrNull { it.id == item.drugId } ?: return@forEach
-                val per = drug.tabletDose
-                val amount: BigDecimal? = item.customAmount
-                    ?: (if (per != null && per > BigDecimal.ZERO && item.tablets > 0)
-                        per.multiply(item.tablets.toBigDecimal())
-                    else null)
-                if (amount == null) return@forEach
-                app.entryRepository.insert(
-                    EntryEntity(
-                        type = "DOSE",
-                        title = drug.name,
-                        content = item.customAmount?.let { "手动输入剂量" },
-                        drugId = drug.id,
-                        doseAmount = amount.stripTrailingZeros().toPlainString(),
-                        doseUnit = (item.customUnit ?: drug.doseUnit).name,
-                        route = (item.route ?: drug.effectiveRoutes().first()).name,
-                        attachmentUri = null,
-                        durationMs = null,
-                        eventTime = now,
-                        notify = false,
-                        createdAt = now,
-                        updatedAt = now,
-                    ),
-                )
-            }
-            doseQueue.clear()
-            onDone()
+    /** 整组只写一次，失败时保留队列，等待用户核对或重试。 */
+    fun confirmQueue(onDone: (LedgerResult) -> Unit) {
+        if (saving || doseQueue.isEmpty()) return
+        val queued = doseQueue.toList()
+        val index = uiState.value.drugIndex
+        val now = System.currentTimeMillis()
+        val time = recordTime ?: now
+        if (time > now) {
+            queueError = "服药记录不能晚于当前时间"
+            return
         }
-    }
-
-
-
-    /**
-     * 母药剂量 → 活性代谢物伪剂量：等效剂量 = 母药剂量 × fm × 效价，
-     * 时间后移约母药半衰期（形成延迟）。尚未形成（时间晚于 now）的暂不计。
-     */
-    private fun metabolitePseudoDoses(
-        dose: DrugDoseInfo,
-        drugList: List<DrugInfo>,
-    ): List<DrugDoseInfo> = dose.drug.activeMetabolites.mapNotNull { meta ->
-        val entry = drugList.firstOrNull { it.id == meta.drugId() } ?: return@mapNotNull null
-        val delayHours = meta.formationDelayHours ?: dose.drug.halfLifeHours.coerceIn(0.25, 24.0) * 0.25
-        val time = dose.time + (delayHours * 3_600_000.0).toLong()
-        if (time > System.currentTimeMillis()) return@mapNotNull null
-        val unitFactor = MG_PER_UNIT[dose.drug.doseUnit] ?: 1.0
-        val targetFactor = MG_PER_UNIT[entry.doseUnit] ?: 1.0
-        val amount = dose.amount.toDouble() * (meta.fmPct / 100.0) * meta.potency *
-            unitFactor / targetFactor
-        if (amount <= 0.0) return@mapNotNull null
-        DrugDoseInfo(entry, amount.toBigDecimal().setScale(3, java.math.RoundingMode.HALF_UP), time)
-    }
-
-    /** 与 [metabolitePseudoDoses] 同源，但形态为 EntryEntity，供图表画代谢物曲线 */
-    private fun pseudoEntries(
-        doses: List<DrugDoseInfo>,
-        drugList: List<DrugInfo>,
-    ): List<EntryEntity> = doses.flatMap { dose ->
-        dose.drug.activeMetabolites.mapNotNull { meta ->
-            val entry = drugList.firstOrNull { it.id == meta.drugId() } ?: return@mapNotNull null
-            val delayHours = meta.formationDelayHours ?: dose.drug.halfLifeHours.coerceIn(0.25, 24.0) * 0.25
-            val time = dose.time + (delayHours * 3_600_000.0).toLong()
-            // 即使代谢物尚未形成（时间在未来）也保留：曲线该时刻前自然为 0
-            val unitFactor = MG_PER_UNIT[dose.drug.doseUnit] ?: 1.0
-            val targetFactor = MG_PER_UNIT[entry.doseUnit] ?: 1.0
-            val amount = dose.amount.toDouble() * (meta.fmPct / 100.0) * meta.potency *
-                unitFactor / targetFactor
-            if (amount <= 0.0) return@mapNotNull null
+        val records = queued.mapNotNull { item ->
+            val drug = index[item.drugId] ?: return@mapNotNull null
+            val amount = item.amount(drug)
+            if (amount == null || amount.signum() <= 0) return@mapNotNull null
             EntryEntity(
-                id = -(dose.time / 1000L).toInt().toLong() * 1000L - drugList.indexOf(entry),
-                type = "DOSE",
-                title = "代谢物·" + entry.name,
-                content = "自动推算",
-                drugId = entry.id,
-                doseAmount = amount.toBigDecimal().setScale(3, java.math.RoundingMode.HALF_UP)
-                    .stripTrailingZeros().toPlainString(),
-                doseUnit = entry.doseUnit.name,
-                route = entry.route.name,
-                attachmentUri = null,
-                durationMs = null,
-                eventTime = time,
-                notify = false,
-                createdAt = time,
-                updatedAt = time,
+                type = "DOSE", title = drug.name, content = item.customAmount?.let { "手动输入剂量" },
+                drugId = drug.id, doseAmount = formatDoseBD(amount),
+                doseUnit = (item.customUnit ?: drug.doseUnit).name,
+                route = (item.route ?: drug.effectiveRoutes().first()).name,
+                attachmentUri = null, durationMs = null, eventTime = time, notify = false,
+                createdAt = now, updatedAt = now,
             )
         }
+        if (records.size != queued.size) {
+            doseQueue.removeAll { index[it.drugId] == null }
+            queueError = "药物信息已变化，请核对待服用列表"
+            return
+        }
+        saving = true
+        queueError = null
+        viewModelScope.launch {
+            try {
+                val change = getApplication<FangShenApplication>().entryRepository.recordDoses(records)
+                doseQueue.removeAll(queued.toSet())
+                recordTime = null
+                onDone(LedgerResult("已记录 ${records.size} 条 · ${com.fangshen.manual.core.formatEventTime(time)}", change))
+            } catch (_: java.io.IOException) {
+                queueError = "保存失败，待服用列表已保留，请检查存储空间"
+            } finally {
+                saving = false
+            }
+        }
     }
 
-private val MG_PER_UNIT = mapOf(
-    DoseUnit.MG to 1.0, DoseUnit.G to 1000.0, DoseUnit.MCG to 0.001,
-)
-
-    /** 删除一条用药记录 */
-    fun deleteEntry(entry: EntryEntity, onDone: () -> Unit = {}) {
+    fun removeRecords(entries: List<EntryEntity>, feedback: (LedgerResult) -> Unit) {
+        if (entries.isEmpty() || entries.any { it.type == "SCHEDULE" }) return
         viewModelScope.launch {
-            val app = getApplication<FangShenApplication>()
-            app.entryRepository.delete(entry)
-            if (entry.type == "SCHEDULE" && entry.notify) {
-                com.fangshen.manual.alarm.AlarmScheduler.cancel(app, entry.id)
+            val result = try {
+                val change = getApplication<FangShenApplication>().entryRepository.removeRecords(entries)
+                LedgerResult("已删除 ${entries.size} 条记录", change)
+            } catch (_: LedgerConflict) {
+                LedgerResult("记录已变化，未执行删除")
+            } catch (_: java.io.IOException) {
+                LedgerResult("删除失败，请检查存储空间")
             }
-            onDone()
+            feedback(result)
         }
     }
 
@@ -260,7 +314,7 @@ private val MG_PER_UNIT = mapOf(
                     drugs = a.drugRepository.drugs,
                     alertRules = a.alertRepository.rules,
                     profileFlags = a.profileRepository.disorderFlags,
-        profileValues = a.profileRepository.values,
+                    profileValues = a.profileRepository.values,
                 ) as T
             }
         }

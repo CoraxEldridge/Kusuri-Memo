@@ -1,10 +1,6 @@
 package com.fangshen.manual.ui.prescription
 
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
+import com.fangshen.manual.ui.theme.drugMarkerColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,12 +20,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
+import com.fangshen.manual.ui.common.acutePulse
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -125,7 +119,7 @@ fun RxDrugRow(row: RxRowResolved) {
                 .width(4.dp)
                 .height(20.dp)
                 .clip(RoundedCornerShape(2.dp))
-                .background(Color(row.colorArgb)),
+                .background(drugMarkerColor(Color(row.colorArgb))),
         )
         Text(
             text = row.name + if (row.arrows.isEmpty()) "" else "  " + row.arrows,
@@ -195,25 +189,12 @@ fun RxEffectFlow(
                 else -> "+ "
             }
             val isAcute = animate && (group.isPack || group.def?.urgency == EffectUrgency.ACUTE)
-            val blinkAlpha by if (isAcute) {
-                rememberInfiniteTransition(label = "rx_effect_blink").animateFloat(
-                    initialValue = 0.35f,
-                    targetValue = 1f,
-                    animationSpec = infiniteRepeatable(
-                        animation = tween(durationMillis = 900),
-                        repeatMode = RepeatMode.Reverse,
-                    ),
-                    label = "rx_effect_blink_alpha",
-                )
-            } else {
-                remember { mutableFloatStateOf(1f) }
-            }
             val (bg, fg) = effectGroupColors(group)
             Surface(
                 shape = RoundedCornerShape(8.dp),
                 color = bg,
                 contentColor = fg,
-                modifier = Modifier.alpha(blinkAlpha),
+                modifier = Modifier.acutePulse(isAcute),
             ) {
                 Text(
                     text = prefix + group.name,

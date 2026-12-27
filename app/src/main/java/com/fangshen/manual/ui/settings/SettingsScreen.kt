@@ -30,7 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.collectAsState
 import com.fangshen.manual.FangShenApplication
-import com.fangshen.manual.model.AppSettings
+import com.fangshen.manual.model.ThemeMode
 import com.fangshen.manual.ui.LocalApplication
 import com.fangshen.manual.ui.navigation.Routes
 
@@ -68,54 +68,72 @@ fun SettingsScreen(
         ) {
             item { SectionTitle("显示") }
             item {
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("外观", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            ThemeMode.entries.forEach { mode ->
+                                FilterChip(
+                                    selected = mode == settings.themeMode,
+                                    onClick = { app.contentRepository.updateSettings { it.copy(themeMode = mode) } },
+                                    label = { Text(mode.label) },
+                                )
+                            }
+                        }
+                        Text("深色模式使用黑白灰配色", style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+            item {
                 SwitchRow(
                     title = "成瘾游标线常显",
                     subtitle = "关闭后，仅在高亮某条药物曲线时显示其游标线",
                     checked = settings.showAddictionCursor,
-                ) { app.contentRepository.updateSettings(settings.copy(showAddictionCursor = it)) }
+                ) { app.contentRepository.updateSettings { current -> current.copy(showAddictionCursor = it) } }
             }
             item {
                 SwitchRow(
                     title = "浓度图像动画",
                     subtitle = "关闭后切换图像瞬时完成",
                     checked = settings.chartAnimation,
-                ) { app.contentRepository.updateSettings(settings.copy(chartAnimation = it)) }
+                ) { app.contentRepository.updateSettings { current -> current.copy(chartAnimation = it) } }
             }
 
             item { SectionTitle("效应显示") }
             item {
                 EffectLevelRow("效应包（综合征）", settings.effectDisplay.packs) { v ->
-                    app.contentRepository.updateSettings(settings.copy(effectDisplay = settings.effectDisplay.copy(packs = v)))
+                    app.contentRepository.updateSettings { current -> current.copy(effectDisplay = current.effectDisplay.copy(packs = v)) }
                 }
             }
             item {
                 EffectLevelRow("急性 · 正面", settings.effectDisplay.acutePositive) { v ->
-                    app.contentRepository.updateSettings(settings.copy(effectDisplay = settings.effectDisplay.copy(acutePositive = v)))
+                    app.contentRepository.updateSettings { current -> current.copy(effectDisplay = current.effectDisplay.copy(acutePositive = v)) }
                 }
             }
             item {
                 EffectLevelRow("急性 · 负面", settings.effectDisplay.acuteNegative) { v ->
-                    app.contentRepository.updateSettings(settings.copy(effectDisplay = settings.effectDisplay.copy(acuteNegative = v)))
+                    app.contentRepository.updateSettings { current -> current.copy(effectDisplay = current.effectDisplay.copy(acuteNegative = v)) }
                 }
             }
             item {
                 EffectLevelRow("急性 · 中立", settings.effectDisplay.acuteNeutral) { v ->
-                    app.contentRepository.updateSettings(settings.copy(effectDisplay = settings.effectDisplay.copy(acuteNeutral = v)))
+                    app.contentRepository.updateSettings { current -> current.copy(effectDisplay = current.effectDisplay.copy(acuteNeutral = v)) }
                 }
             }
             item {
                 EffectLevelRow("慢性 · 正面", settings.effectDisplay.chronicPositive) { v ->
-                    app.contentRepository.updateSettings(settings.copy(effectDisplay = settings.effectDisplay.copy(chronicPositive = v)))
+                    app.contentRepository.updateSettings { current -> current.copy(effectDisplay = current.effectDisplay.copy(chronicPositive = v)) }
                 }
             }
             item {
                 EffectLevelRow("慢性 · 负面", settings.effectDisplay.chronicNegative) { v ->
-                    app.contentRepository.updateSettings(settings.copy(effectDisplay = settings.effectDisplay.copy(chronicNegative = v)))
+                    app.contentRepository.updateSettings { current -> current.copy(effectDisplay = current.effectDisplay.copy(chronicNegative = v)) }
                 }
             }
             item {
                 EffectLevelRow("慢性 · 中立", settings.effectDisplay.chronicNeutral) { v ->
-                    app.contentRepository.updateSettings(settings.copy(effectDisplay = settings.effectDisplay.copy(chronicNeutral = v)))
+                    app.contentRepository.updateSettings { current -> current.copy(effectDisplay = current.effectDisplay.copy(chronicNeutral = v)) }
                 }
             }
 

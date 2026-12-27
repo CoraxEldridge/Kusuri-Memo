@@ -36,3 +36,6 @@ vico_m3_classes.jar
 # 签名密钥（绝不提交）
 app/fangshen.jks
 !gradle-wrapper.jar
+
+# Local release signing credentials
+/signing.properties

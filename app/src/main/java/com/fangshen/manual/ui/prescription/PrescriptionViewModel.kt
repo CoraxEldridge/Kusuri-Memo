@@ -7,6 +7,9 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.fangshen.manual.FangShenApplication
 import com.fangshen.manual.data.PrescriptionRepository
+import com.fangshen.manual.data.LedgerResult
+import com.fangshen.manual.data.RecentPrescription
+import com.fangshen.manual.data.lastPrescriptionUses
 import com.fangshen.manual.model.DrugInfo
 import com.fangshen.manual.model.Prescription
 import com.fangshen.manual.model.PrescriptionDrug
@@ -14,12 +17,14 @@ import com.fangshen.manual.model.parsePrescription
 import com.fangshen.manual.model.prescriptionTemplate
 import com.fangshen.manual.util.FileShare
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -33,6 +38,8 @@ data class PrescriptionSummary(
     val name: String,
     val rows: List<RxRowResolved> = emptyList(),
     val effects: List<PrescriptionEffect> = emptyList(),
+    val pinned: Boolean = false,
+    val lastUsed: Long? = null,
 )
 
 class PrescriptionListViewModel(
@@ -41,34 +48,61 @@ class PrescriptionListViewModel(
 
     private val repo = PrescriptionRepository(application)
 
+    private val app = getApplication<FangShenApplication>()
     private val _state = MutableStateFlow<List<PrescriptionSummary>>(emptyList())
-    val items: StateFlow<List<PrescriptionSummary>> = _state.asStateFlow()
+    val items = combine(_state, app.jsonDataStore.state) { list, data ->
+        val last = data.lastPrescriptionUses()
+        list.map { summary ->
+            summary.copy(
+                pinned = summary.displayName in data.settings.pinnedPrescriptions,
+                lastUsed = last[summary.displayName]?.createdAt,
+            )
+        }.sortedWith(compareByDescending<PrescriptionSummary> { it.pinned }.thenByDescending { it.lastUsed })
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(), emptyList())
+
+    fun togglePin(name: String) {
+        app.contentRepository.updateSettings { settings ->
+            val pinned = settings.pinnedPrescriptions
+            settings.copy(pinnedPrescriptions = if (name in pinned) pinned - name else pinned + name)
+        }
+    }
+
+    data class RepeatRequest(val displayName: String, val previous: RecentPrescription)
+    val repeatRequest = MutableStateFlow<RepeatRequest?>(null)
 
     private val _loading = MutableStateFlow(true)
     val loading: StateFlow<Boolean> = _loading.asStateFlow()
 
-    init { refresh() }
+    // 处方页在恢复时刷新，首页只在打开快捷面板时读取处方。
+    private var refreshJob: Job? = null
+    private var recordJob: Job? = null
 
-    fun refresh() {
-        viewModelScope.launch(Dispatchers.IO) {
+    fun refresh(quick: Boolean = false) {
+        refreshJob?.cancel()
+        _loading.value = true
+        refreshJob = viewModelScope.launch {
+            _state.value = loadPrescriptions(quick)
+            _loading.value = false
+        }
+    }
+
+    private suspend fun loadPrescriptions(quick: Boolean): List<PrescriptionSummary> =
+        withContext(Dispatchers.IO) {
             val catalog = getApplication<FangShenApplication>().drugRepository.drugs.first()
-            val list = repo.listFiles().map { file ->
+            repo.listFiles().map { file ->
                 val parsed = runCatching {
                     parsePrescription(repo.read(repo.displayName(file)).orEmpty())
                 }.getOrNull()
                 val name = repo.displayName(file)
-                val shot = parsed?.let { buildShotData(catalog, it) }
+                val shot = if (quick) null else parsed?.let { buildShotData(catalog, it) }
                 PrescriptionSummary(
                     displayName = name,
                     name = parsed?.name?.ifEmpty { name } ?: name,
-                    rows = shot?.rows ?: emptyList(),
+                    rows = shot?.rows ?: parsed?.let { resolveRows(catalog, it) }.orEmpty(),
                     effects = shot?.effects ?: emptyList(),
                 )
             }
-            _state.value = list
-            _loading.value = false
         }
-    }
 
     /** 新建处方：写入模板并返回可用于跳转编辑的显示名 */
     fun create(displayName: String, onCreated: (String) -> Unit) {
@@ -82,15 +116,19 @@ class PrescriptionListViewModel(
                 name = "${trimmed}（${n}）"
             }
             repo.write(name, prescriptionTemplate(name))
-            refresh()
-            withContext(Dispatchers.Main) { onCreated(name) }
+            withContext(Dispatchers.Main) {
+                refresh()
+                onCreated(name)
+            }
         }
     }
 
     fun delete(displayName: String) {
         viewModelScope.launch(Dispatchers.IO) {
-            repo.delete(displayName)
-            refresh()
+            if (repo.delete(displayName)) {
+                app.contentRepository.updateSettings { it.copy(pinnedPrescriptions = it.pinnedPrescriptions - displayName) }
+            }
+            withContext(Dispatchers.Main) { refresh() }
         }
     }
 
@@ -109,31 +147,37 @@ class PrescriptionListViewModel(
      * 点击处方：按当前目录解析处方里的药物与剂量，并作为本次服药写入台账。
      * 回调在主线程执行，返回要展示给用户的结果文字。
      */
-    fun addToDoseRecords(displayName: String, onResult: (String) -> Unit) {
-        val app = getApplication<FangShenApplication>()
-        viewModelScope.launch {
+    fun addToDoseRecords(displayName: String, confirmedBatch: String? = null, onResult: (LedgerResult) -> Unit) {
+        if (recordJob?.isActive == true) {
+            onResult(LedgerResult("上一份处方正在保存，请稍后再试"))
+            return
+        }
+        recordJob = viewModelScope.launch {
             val message = try {
                 withContext(Dispatchers.IO) {
-                    addPrescriptionToDoseRecords(app, displayName)
+                    addPrescriptionToDoseRecords(displayName, confirmedBatch)
                 }
+            } catch (duplicate: RecentPrescription) {
+                repeatRequest.value = RepeatRequest(displayName, duplicate)
+                return@launch
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (_: Exception) {
-                "添加失败，请重试"
+                LedgerResult("添加失败，请重试")
             }
             onResult(message)
         }
     }
 
     private suspend fun addPrescriptionToDoseRecords(
-        app: FangShenApplication,
         displayName: String,
-    ): String {
-        val raw = repo.read(displayName) ?: return "处方「$displayName」不存在"
+        confirmedBatch: String?,
+    ): LedgerResult {
+        val raw = repo.read(displayName) ?: return LedgerResult("处方「$displayName」不存在")
         val parsed = runCatching { parsePrescription(raw) }.getOrNull()
-            ?: return "处方「$displayName」无法读取"
+            ?: return LedgerResult("处方「$displayName」无法读取")
         val title = parsed.name.ifBlank { displayName }
-        if (parsed.drugs.isEmpty()) return "处方「$title」里没有药物"
+        if (parsed.drugs.isEmpty()) return LedgerResult("处方「$title」里没有药物")
 
         val catalog = app.drugRepository.drugs.first()
         val plan = buildPrescriptionDosePlan(parsed, catalog, System.currentTimeMillis())
@@ -146,12 +190,12 @@ class PrescriptionListViewModel(
             }
         }
         if (plan.entries.isEmpty()) {
-            return if (problems.isEmpty()) "未添加任何药物" else "未添加：" + problems.joinToString("；")
+            return LedgerResult(if (problems.isEmpty()) "未添加任何药物" else "未添加：" + problems.joinToString("；"))
         }
 
-        app.entryRepository.insertAll(plan.entries)
+        val change = app.entryRepository.recordDoses(plan.entries, displayName, confirmedBatch)
         val success = "已按处方「$title」添加 ${plan.entries.size} 条服药记录"
-        return if (problems.isEmpty()) success else "$success；未添加：" + problems.joinToString("；")
+        return LedgerResult(if (problems.isEmpty()) success else "$success；未添加：" + problems.joinToString("；"), change)
     }
 
     /** 长截图用：读出处方并按当前目录解析成整页渲染数据（不跳转编辑页） */
@@ -209,6 +253,7 @@ class PrescriptionEditViewModel(
         _form,
         (application as FangShenApplication).drugRepository.drugs,
     ) { f, catalog -> computeAnalysis(catalog, f) }
+        .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.Eagerly, PrescriptionAnalysis())
 
     init {

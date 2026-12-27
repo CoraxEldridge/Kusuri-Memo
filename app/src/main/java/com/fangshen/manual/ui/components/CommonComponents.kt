@@ -1,5 +1,6 @@
 package com.fangshen.manual.ui.components
 
+import com.fangshen.manual.ui.theme.LocalDarkMode
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -72,14 +73,13 @@ fun Tag(text: String, modifier: Modifier = Modifier, color: Color? = null) {
         contentAlignment = Alignment.Center,
         modifier = modifier
             .clip(MaterialTheme.shapes.small)
-            .background(color ?: MaterialTheme.colorScheme.secondaryContainer)
+            .background(if (LocalDarkMode.current || color == null) MaterialTheme.colorScheme.secondaryContainer else color)
             .padding(horizontal = 8.dp, vertical = 2.dp),
     ) {
         Text(
             text = text,
             style = MaterialTheme.typography.labelSmall,
-            color = if (color != null) MaterialTheme.colorScheme.onSecondaryContainer
-            else MaterialTheme.colorScheme.onSecondaryContainer,
+            color = MaterialTheme.colorScheme.onSecondaryContainer,
             textAlign = TextAlign.Center,
         )
     }

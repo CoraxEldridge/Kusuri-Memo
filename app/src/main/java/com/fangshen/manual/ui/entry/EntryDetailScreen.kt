@@ -115,7 +115,8 @@ fun EntryDetailScreen(
             }
             if (e.type == "SCHEDULE") {
                 Text(
-                    text = if (e.notify) "已设置到点提醒" else "未设置提醒",
+                    text = com.fangshen.manual.alarm.repeatOptions[e.repeatDays].orEmpty() +
+                        if (e.notify) " · 已设置到点提醒" else " · 未设置提醒",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -171,25 +172,9 @@ private fun AttachmentViewer(
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
-            val displayName = remember(uri) {
-                runCatching {
-                    context.contentResolver.query(parsed, null, null, null, null)?.use { cursor ->
-                        val idx = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
-                        if (idx >= 0 && cursor.moveToFirst()) cursor.getString(idx) else null
-                    } ?: parsed.lastPathSegment
-                }.getOrNull() ?: parsed.lastPathSegment
-            }
+            val (displayName, bitmap) = rememberAttachment(parsed, if (type == "PHOTO") 1080 else null)
             when (type) {
                 "PHOTO" -> {
-                    val bitmap = remember(uri) {
-                        runCatching {
-                            android.graphics.ImageDecoder.decodeBitmap(
-                                android.graphics.ImageDecoder.createSource(context.contentResolver, parsed),
-                            ) { decoder, _, _ ->
-                                decoder.setTargetSize(1080, 1080)
-                            }
-                        }.getOrNull()
-                    }
                     bitmap?.let {
                         androidx.compose.foundation.Image(
                             bitmap = it.asImageBitmap(),

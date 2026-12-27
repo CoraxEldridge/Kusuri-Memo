@@ -9,6 +9,8 @@ import com.fangshen.manual.FangShenApplication
 import com.fangshen.manual.alarm.AlarmScheduler
 import com.fangshen.manual.data.entity.EntryEntity
 import com.fangshen.manual.engine.DrugDoseInfo
+import com.fangshen.manual.core.doseIn
+import com.fangshen.manual.core.positiveDose
 import com.fangshen.manual.engine.EffectEngine
 import com.fangshen.manual.engine.InteractionEngine
 import com.fangshen.manual.model.DrugInfo
@@ -16,6 +18,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -58,10 +63,13 @@ class EntryDetailViewModel(
 }
 
 data class EntryEditForm(
+    val dose: DoseDraft? = null,
+    val drug: DrugInfo? = null,
     val title: String = "",
     val content: String = "",
     val eventTime: Long = System.currentTimeMillis(),
     val notify: Boolean = false,
+    val repeatDays: Int = 0,
     val attachmentUri: String? = null,
     val durationMs: Long? = null,
     val error: String? = null,
@@ -75,6 +83,7 @@ class EntryEditViewModel(
     entries: kotlinx.coroutines.flow.Flow<List<EntryEntity>>,
 ) : AndroidViewModel(application) {
 
+    private var originalEntry: EntryEntity? = null
     var type: String = initialType
         private set
 
@@ -87,13 +96,24 @@ class EntryEditViewModel(
         if (initialEntryId != 0L) {
             viewModelScope.launch {
                 val app = getApplication<FangShenApplication>()
-                app.entryRepository.getById(initialEntryId)?.let { entry ->
+                val current = app.entryRepository.getById(initialEntryId)
+                if (current == null) {
+                    update { it.copy(error = "该记录已不存在，请返回列表") }
+                    return@launch
+                }
+                current.let { entry ->
+                    originalEntry = entry
+                    val drug = if (entry.type == "DOSE") app.drugRepository.drugs.first()
+                        .firstOrNull { it.id == entry.drugId } else null
                     type = entry.type
                     form.value = EntryEditForm(
+                        dose = if (entry.type == "DOSE") DoseDraft.from(entry, drug) else null,
+                        drug = drug,
                         title = entry.title,
                         content = entry.content ?: "",
                         eventTime = entry.eventTime,
                         notify = entry.notify,
+                        repeatDays = entry.repeatDays,
                         attachmentUri = entry.attachmentUri,
                         durationMs = entry.durationMs,
                     )
@@ -106,54 +126,76 @@ class EntryEditViewModel(
         form.value = transform(form.value)
     }
 
+    private var saveJob: kotlinx.coroutines.Job? = null
+
     fun save(title: String, onDone: () -> Unit) {
+        if (saveJob?.isActive == true) return
         val f = form.value
+        if (type == "DOSE" && (f.dose?.amount == null || f.eventTime > System.currentTimeMillis())) {
+            update { it.copy(error = "请填写有效剂量，服药时间不能晚于现在") }
+            return
+        }
         if (title.isBlank() && f.attachmentUri == null) {
             update { it.copy(error = "请填写标题") }
             return
         }
-        viewModelScope.launch {
-            val app = getApplication<FangShenApplication>()
-            val now = System.currentTimeMillis()
-            if (initialEntryId == 0L) {
-                val entry = EntryEntity(
-                    type = type,
-                    title = title.ifBlank { defaultTitle() },
-                    content = f.content.ifBlank { null },
-                    drugId = null,
-                    doseAmount = null,
-                    doseUnit = null,
-                    route = null,
-                    attachmentUri = f.attachmentUri,
-                    durationMs = f.durationMs,
-                    eventTime = f.eventTime,
-                    notify = f.notify,
-                    createdAt = now,
-                    updatedAt = now,
-                )
-                val id = app.entryRepository.insert(entry)
-                if (type == "SCHEDULE" && f.notify) {
-                    AlarmScheduler.schedule(app, entry.copy(id = id))
-                }
-            } else {
-                val existing = app.entryRepository.getById(initialEntryId) ?: return@launch
-                val updated = existing.copy(
-                    title = title.ifBlank { defaultTitle() },
-                    content = f.content.ifBlank { null },
-                    attachmentUri = f.attachmentUri,
-                    durationMs = f.durationMs,
-                    eventTime = f.eventTime,
-                    notify = f.notify,
-                    updatedAt = now,
-                )
-                app.entryRepository.update(updated)
-                if (type == "SCHEDULE") {
-                    if (updated.notify) AlarmScheduler.schedule(app, updated)
-                    else AlarmScheduler.cancel(app, updated.id)
-                }
+        saveJob = viewModelScope.launch {
+            try {
+                saveEntry(f, title, onDone)
+            } catch (_: com.fangshen.manual.data.LedgerConflict) {
+                update { it.copy(error = "记录已变化，请返回列表重新打开") }
+            } catch (_: java.io.IOException) {
+                update { it.copy(error = "保存失败，请检查存储空间") }
             }
-            onDone()
         }
+    }
+
+    private suspend fun saveEntry(f: EntryEditForm, title: String, onDone: () -> Unit) {
+        val app = getApplication<FangShenApplication>()
+        val now = System.currentTimeMillis()
+        if (initialEntryId == 0L) {
+            val entry = EntryEntity(
+                type = type,
+                title = title.ifBlank { defaultTitle() },
+                content = f.content.ifBlank { null },
+                drugId = null,
+                doseAmount = null,
+                doseUnit = null,
+                route = null,
+                attachmentUri = f.attachmentUri,
+                durationMs = f.durationMs,
+                eventTime = f.eventTime,
+                notify = f.notify,
+                repeatDays = f.repeatDays,
+                createdAt = now,
+                updatedAt = now,
+            )
+            val id = app.entryRepository.insert(entry)
+            if (type == "SCHEDULE" && f.notify) {
+                AlarmScheduler.schedule(app, entry.copy(id = id))
+            }
+        } else {
+            val existing = originalEntry ?: return
+            val updated = existing.copy(
+                doseAmount = f.dose?.amount?.let { com.fangshen.manual.core.formatDoseBD(it) } ?: existing.doseAmount,
+                doseUnit = f.dose?.unit?.name ?: existing.doseUnit,
+                route = f.dose?.route?.name ?: existing.route,
+                title = title.ifBlank { defaultTitle() },
+                content = f.content.ifBlank { null },
+                attachmentUri = f.attachmentUri,
+                durationMs = f.durationMs,
+                eventTime = f.eventTime,
+                notify = f.notify,
+                repeatDays = f.repeatDays,
+                updatedAt = now,
+            )
+            app.entryRepository.update(updated, expected = existing)
+            if (type == "SCHEDULE") {
+                if (updated.notify) AlarmScheduler.schedule(app, updated)
+                else AlarmScheduler.cancel(app, updated.id)
+            }
+        }
+        onDone()
     }
 
     private fun defaultTitle(): String = when (type) {
@@ -208,26 +250,29 @@ class DoseRecordViewModel(
     private val eventTime = MutableStateFlow(System.currentTimeMillis())
     private val error = MutableStateFlow<String?>(null)
 
-    val uiState = combine(
-        combine(drugs, entries) { drugList, entryList -> drugList to entryList },
-        selectedDrugId,
-        amountText,
-        routeName,
-        eventTime,
-    ) { (drugList, entryList), drugId, amount, route, time ->
+    private val active = combine(drugs, entries) { drugList, entryList ->
         val now = System.currentTimeMillis()
-        val doses = entryList.filter {
-            it.type == "DOSE" && it.doseAmount != null && it.drugId != null
-        }.mapNotNull { entry ->
-            val drug = drugList.firstOrNull { it.id == entry.drugId } ?: return@mapNotNull null
-            DrugDoseInfo(drug, entry.doseAmount!!.toBigDecimal(), entry.eventTime)
+        val index = drugList.associateBy { it.id }
+        val doses = entryList.mapNotNull { entry ->
+            if (entry.type != "DOSE" || entry.eventTime > now) return@mapNotNull null
+            val drug = index[entry.drugId] ?: return@mapNotNull null
+            DrugDoseInfo(drug, entry.doseIn(drug.doseUnit) ?: return@mapNotNull null,
+                entry.eventTime, com.fangshen.manual.model.Route.fromName(entry.route))
         }
-        val activeOther = EffectEngine.compute(doses, now).activeDrugs
-            .filter { it.id != drugId }
+        drugList to EffectEngine.compute(doses, now).activeDrugs
+    }.flowOn(Dispatchers.Default)
+
+    private val selection = combine(active, selectedDrugId) { (drugList, current), drugId ->
+        val activeOther = current.filter { it.id != drugId }
         val newDrug = drugList.firstOrNull { it.id == drugId }
         val warnings = if (newDrug != null) {
             InteractionEngine.check((activeOther + newDrug).distinctBy { it.id })
         } else emptyList()
+        Triple(drugList, drugId, warnings)
+    }.flowOn(Dispatchers.Default)
+
+    val uiState = combine(selection, amountText, routeName, eventTime, error) {
+        (drugList, drugId, warnings), amount, route, time, message ->
         UiState(
             drugs = drugList,
             selectedDrugId = drugId,
@@ -235,7 +280,7 @@ class DoseRecordViewModel(
             routeName = route,
             eventTime = time,
             warnings = warnings,
-            error = error.value,
+            error = message,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -248,16 +293,19 @@ class DoseRecordViewModel(
     fun setRoute(name: String) { routeName.value = name }
     fun setTime(millis: Long) { eventTime.value = millis }
 
+    private var saveJob: kotlinx.coroutines.Job? = null
+
     fun save(onDone: () -> Unit) {
+        if (saveJob?.isActive == true) return
         val state = uiState.value
         val drug = state.drugs.firstOrNull { it.id == state.selectedDrugId }
-        val amount = state.amountText.trim().toBigDecimalOrNull()
+        val amount = positiveDose(state.amountText)
         when {
             drug == null -> { error.value = "请选择药物"; return }
             amount == null || amount <= java.math.BigDecimal.ZERO ->
                 { error.value = "请输入大于 0 的剂量"; return }
             else -> {
-                viewModelScope.launch {
+                saveJob = viewModelScope.launch {
                     val app = getApplication<FangShenApplication>()
                     val now = System.currentTimeMillis()
                     val entry = EntryEntity(
@@ -275,8 +323,12 @@ class DoseRecordViewModel(
                         createdAt = now,
                         updatedAt = now,
                     )
-                    app.entryRepository.insert(entry)
-                    onDone()
+                    try {
+                        app.entryRepository.insert(entry)
+                        onDone()
+                    } catch (_: java.io.IOException) {
+                        error.value = "保存失败，请检查存储空间"
+                    }
                 }
             }
         }
@@ -308,6 +360,21 @@ class ScheduleListViewModel(
             started = SharingStarted.WhileSubscribed(5_000L),
             initialValue = emptyList(),
         )
+
+    fun toggle(entry: EntryEntity, enabled: Boolean, onError: (String) -> Unit) {
+        val app = getApplication<FangShenApplication>()
+        viewModelScope.launch {
+            val updated = entry.copy(notify = enabled, updatedAt = System.currentTimeMillis())
+            try {
+                app.entryRepository.update(updated, expected = entry)
+                if (enabled) AlarmScheduler.schedule(app, updated) else AlarmScheduler.cancel(app, entry.id)
+            } catch (_: com.fangshen.manual.data.LedgerConflict) {
+                onError("日程有变化，请重试")
+            } catch (_: java.io.IOException) {
+                onError("保存失败，请检查存储空间")
+            }
+        }
+    }
 
     fun delete(entry: EntryEntity, onDone: () -> Unit) {
         viewModelScope.launch {

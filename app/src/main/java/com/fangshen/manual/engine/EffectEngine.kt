@@ -66,6 +66,7 @@ object EffectEngine {
         val groups: List<EffectGroup>,
         /** 当前生效（有效剂量大于 0）的药物 */
         val activeDrugs: List<DrugInfo>,
+        val toleranceStates: Map<String, AddictionEngine.DrugState> = emptyMap(),
     ) {
         fun weightOf(name: String): Int = groups.firstOrNull { it.name == name }?.weight ?: 0
     }
@@ -100,7 +101,7 @@ object EffectEngine {
         }
         // 成瘾游标状态（只算声明了成瘾性的药）
         val addictStates = AddictionEngine.statesAtNow(
-            drugs = doses.map { it.drug }.distinct(),
+            drugs = doses.distinctBy { it.drug.id }.map { it.drug },
             doses = doses.map { d ->
                 DoseRecord(
                     drugId = d.drug.id,
@@ -295,6 +296,6 @@ object EffectEngine {
             )
         }
 
-        return Result(groups = groups, activeDrugs = activeDrugs)
+        return Result(groups = groups, activeDrugs = activeDrugs, toleranceStates = addictStates)
     }
 }

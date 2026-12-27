@@ -69,7 +69,7 @@ object EffectCatalog {
     )
 
     /** 用户自定义效应包（键不计入内置同名包） */
-    private var customPacks: Map<String, List<String>> = emptyMap()
+    @Volatile private var customPacks: Map<String, List<String>> = emptyMap()
 
     /** 内置 + 自定义合并视图 */
     val PACKS: Map<String, List<String>> get() = BUILTIN_PACKS + customPacks
@@ -84,7 +84,7 @@ object EffectCatalog {
     /** 全部自定义效应（编辑页用） */
     val customDefsList: List<EffectDef> get() = customDefs
 
-    private var customDefs: List<EffectDef> = emptyList()
+    @Volatile private var customDefs: List<EffectDef> = emptyList()
 
     private val defs: List<EffectDef> = listOf(
         // —— 正面效应 ——
@@ -294,7 +294,7 @@ object EffectCatalog {
         PACK_DESCRIPTIONS[name] ?: customPackDescriptions[name] ?: ""
 
     /** 自定义包的说明（由 updateCustomPacksDescriptions 注入） */
-    private var customPackDescriptions: Map<String, String> = emptyMap()
+    @Volatile private var customPackDescriptions: Map<String, String> = emptyMap()
 
     fun updateCustomPacksDescriptions(map: Map<String, String>) {
         customPackDescriptions = map
@@ -302,7 +302,7 @@ object EffectCatalog {
 
     private val builtinDefMap: Map<String, EffectDef> = defs.associateBy { it.name }
 
-    private var mergedDefMap: Map<String, EffectDef> = builtinDefMap
+    @Volatile private var mergedDefMap: Map<String, EffectDef> = builtinDefMap
 
     val defMap: Map<String, EffectDef> get() = mergedDefMap
 

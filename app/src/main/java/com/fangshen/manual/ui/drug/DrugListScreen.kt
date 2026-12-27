@@ -1,5 +1,6 @@
 package com.fangshen.manual.ui.drug
 
+import com.fangshen.manual.ui.theme.drugMarkerColor
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -49,7 +50,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fangshen.manual.model.DrugInfo
 import com.fangshen.manual.model.ManagementClass
 import com.fangshen.manual.model.SubjectiveTagColors
-import com.fangshen.manual.ui.theme.FangShenTheme
 import com.fangshen.manual.util.LongCapture
 import com.fangshen.manual.ui.components.Tag
 import com.fangshen.manual.ui.navigation.Routes
@@ -160,7 +160,7 @@ fun DrugListScreen(
                 actionTarget = null
                 val target = drug
                 LongCapture.capture(context, "药物_" + target.name) {
-                    FangShenTheme { DrugDetailContent(target) }
+                    DrugDetailContent(target)
                 }
             },
             onDelete = {
@@ -270,7 +270,7 @@ private fun TagGroupHeader(group: TagGroup) {
                 .width(4.dp)
                 .height(16.dp)
                 .clip(RoundedCornerShape(2.dp))
-                .background(group.color),
+                .background(drugMarkerColor(group.color)),
         )
         Text(
             text = group.label,
@@ -309,7 +309,7 @@ private fun DrugRow(drug: DrugInfo, onClick: () -> Unit, onLongClick: () -> Unit
                             .width(4.dp)
                             .height(18.dp)
                             .clip(RoundedCornerShape(2.dp))
-                            .background(Color(SubjectiveTagColors.colorOf(drug))),
+                            .background(drugMarkerColor(Color(SubjectiveTagColors.colorOf(drug)))),
                     )
                     Text(
                         text = drug.name,

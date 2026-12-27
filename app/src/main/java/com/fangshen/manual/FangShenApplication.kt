@@ -5,7 +5,11 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.MutableStateFlow
 import com.fangshen.manual.data.AlertRepository
 import com.fangshen.manual.data.ContentRepository
 import com.fangshen.manual.data.AppDatabase
@@ -31,22 +35,46 @@ class FangShenApplication : Application() {
     lateinit var jsonDataStore: JsonDataStore
         private set
 
+    enum class Startup { LOADING, READY, FAILED }
+    val startup = MutableStateFlow(Startup.LOADING)
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, error ->
+        android.util.Log.e("FangShen", "保存失败", error)
+        android.os.Handler(mainLooper).post {
+            android.widget.Toast.makeText(this, "保存失败，请检查存储空间", android.widget.Toast.LENGTH_LONG).show()
+        }
+    })
+
     override fun onCreate() {
         super.onCreate()
-        jsonDataStore = JsonDataStore(this)
-        // 首次从旧 Room 数据库迁移；JSON 文件已存在则直接跳过
-        runBlocking(Dispatchers.IO) {
-            jsonDataStore.migrateFromRoomIfNeeded(AppDatabase.get(this@FangShenApplication))
+        if (android.os.Build.VERSION.SDK_INT >= 26) createNotificationChannel()
+        initialize()
+    }
+
+    fun initialize() {
+        startup.value = Startup.LOADING
+        appScope.launch {
+            try {
+                loadData()
+                startup.value = Startup.READY
+            } catch (error: Exception) {
+                android.util.Log.e("FangShen", "加载本地数据失败", error)
+                startup.value = Startup.FAILED
+            }
         }
+    }
+
+    private suspend fun loadData() {
+        jsonDataStore = JsonDataStore(this)
+        jsonDataStore.migrateFromRoomIfNeeded { AppDatabase.get(this) }
         entryRepository = EntryRepository(jsonDataStore)
         drugRepository = DrugRepository(jsonDataStore)
         profileRepository = ProfileRepository(jsonDataStore)
         alertRepository = AlertRepository(jsonDataStore)
-        contentRepository = ContentRepository(jsonDataStore)
+        contentRepository = ContentRepository(jsonDataStore, appScope)
         contentRepository.applyCustom()
-        createNotificationChannel()
     }
 
+    @androidx.annotation.RequiresApi(26)
     private fun createNotificationChannel() {
         val name = "日程提醒"
         val descriptionText = "芳沈手册的日程服药提醒通知"

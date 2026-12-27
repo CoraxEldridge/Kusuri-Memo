@@ -14,6 +14,7 @@ data class RxRowResolved(
     val colorArgb: Long,
     val routeLabel: String,
     val arrows: String,
+    val recordable: Boolean = true,
 )
 
 /** 处方整页渲染所需的数据（计算效应 + 酶箭头都依赖当前药物目录） */
@@ -30,10 +31,21 @@ fun buildShotData(
     catalog: List<DrugInfo>,
     parsed: Prescription,
 ): PrescriptionShotData {
+    val rows = resolveRows(catalog, parsed)
+    val form = PrescriptionForm(
+        name = parsed.name,
+        drugs = parsed.drugs.map { DrugRow(it.name, it.dose) },
+        indications = parsed.indications,
+    )
+    val analysis = computeAnalysis(catalog, form)
+    return PrescriptionShotData(parsed.name, rows, analysis.effectGroups(), parsed.indications, analysis.unmatched)
+}
+
+internal fun resolveRows(catalog: List<DrugInfo>, parsed: Prescription): List<RxRowResolved> {
     val resolved = parsed.drugs.mapNotNull { row ->
         catalog.firstOrNull { it.name == row.name.trim() }
     }
-    val rows = parsed.drugs.map { row ->
+    return parsed.drugs.map { row ->
         val drug = catalog.firstOrNull { it.name == row.name.trim() }
         RxRowResolved(
             name = row.name,
@@ -41,21 +53,10 @@ fun buildShotData(
             colorArgb = if (drug != null) SubjectiveTagColors.colorOf(drug) else 0xFFB8B3C4L,
             routeLabel = drug?.route?.label ?: "",
             arrows = if (drug != null) enzymeArrowsSuffix(drug, resolved) else "",
+            recordable = drug != null && parsePrescriptionDose(row.dose) != null,
         )
     }
-    val form = PrescriptionForm(
-        name = parsed.name,
-        drugs = parsed.drugs.map { DrugRow(it.name, it.dose) },
-        indications = parsed.indications,
-    )
-    val analysis = computeAnalysis(catalog, form)
-    return PrescriptionShotData(
-        name = parsed.name,
-        rows = rows,
-        effects = analysis.effectGroups(),
-        indications = parsed.indications,
-        unmatched = analysis.unmatched,
-    )
+
 }
 
 
@@ -78,7 +79,7 @@ fun computeAnalysis(catalog: List<DrugInfo>, form: PrescriptionForm): Prescripti
         val drug = catalog.firstOrNull { it.name == row.name.trim() }
         if (drug != null) {
             resolved += drug
-            amounts += parseAmount(row.dose) ?: drug.tabletDose
+            amounts += prescriptionAmount(row.dose, drug.doseUnit)
         } else if (row.name.isNotBlank()) {
             unmatched += row.name.trim()
         }
@@ -115,9 +116,3 @@ fun computeAnalysis(catalog: List<DrugInfo>, form: PrescriptionForm): Prescripti
         .map { it.message }
     return PrescriptionAnalysis(effectLines, enzymeLines, warnings, unmatched.distinct())
 }
-
-/** 抽取剂量文本中的数字，如 "50 mg" -> 50 */
-private val DoseNumber = Regex("^\\s*(\\d+(?:\\.\\d+)?)")
-
-private fun parseAmount(dose: String): BigDecimal? =
-    DoseNumber.find(dose)?.groupValues?.get(1)?.toBigDecimalOrNull()

@@ -44,7 +44,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.rememberCoroutineScope
-import com.fangshen.manual.ui.theme.FangShenTheme
 import com.fangshen.manual.util.LongCapture
 import kotlinx.coroutines.launch
 
@@ -147,7 +146,7 @@ fun ReportListScreen(
                 captureScope.launch {
                     val report = viewModel.parseForScreenshot(fileName) ?: return@launch
                     LongCapture.capture(context, "报告_" + report.head.name.ifEmpty { fileName }) {
-                        FangShenTheme { ReportForCapture(report) }
+                        ReportForCapture(report)
                     }
                 }
             },

@@ -100,6 +100,7 @@ data class EntryEntity(
     val durationMs: Long?,
     val eventTime: Long,
     val notify: Boolean = false,
+    @androidx.room.ColumnInfo(defaultValue = "0") val repeatDays: Int = 0,
     val createdAt: Long,
     val updatedAt: Long,
 )

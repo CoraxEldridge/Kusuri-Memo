@@ -54,7 +54,6 @@ import androidx.lifecycle.viewModelScope
 import com.fangshen.manual.FangShenApplication
 import com.fangshen.manual.model.CustomInteraction
 import com.fangshen.manual.engine.InteractionEngine
-import androidx.compose.ui.graphics.Color
 import com.fangshen.manual.ui.LocalApplication
 import com.fangshen.manual.model.AlertRule
 import com.fangshen.manual.model.DrugCatalog
@@ -752,7 +751,7 @@ private fun BuiltinInteractionSection() {
                         text = title,
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
-                        color = Color(0xFFB3261E),
+                        color = MaterialTheme.colorScheme.error,
                     )
                     Text(
                         text = message,

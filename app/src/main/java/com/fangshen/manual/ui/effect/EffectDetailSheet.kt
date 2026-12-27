@@ -1,9 +1,7 @@
 package com.fangshen.manual.ui.effect
 
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
+import com.fangshen.manual.ui.theme.LocalDarkMode
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
@@ -18,11 +16,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
+import com.fangshen.manual.ui.common.acutePulse
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.fangshen.manual.engine.EffectEngine
@@ -58,7 +54,7 @@ fun EffectDetailSheet(
 
     BottomModalPanel(visible = visible, onDismiss = onDismiss) {
         Surface(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().animateContentSize(tween(180)),
             shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
             color = MaterialTheme.colorScheme.surface,
         ) {
@@ -81,7 +77,7 @@ fun EffectDetailSheet(
                 Text(
                     text = subTitle,
                     style = MaterialTheme.typography.bodyLarge,
-                    color = SubtitleBlue,
+                    color = if (LocalDarkMode.current) MaterialTheme.colorScheme.onSurfaceVariant else SubtitleBlue,
                 )
                 val description = when {
                     pack != null -> EffectCatalog.packDescription(name)
@@ -97,7 +93,7 @@ fun EffectDetailSheet(
                 val weight = group?.weight ?: 0
                 if (weight > 0 && group != null) {
                     val severity = group.severity
-                    val weightColor = effectGroupColors(group).first
+                    val weightColor = if (LocalDarkMode.current) MaterialTheme.colorScheme.onSurface else effectGroupColors(group).first
                     val sourceText = group.sourceWeights.entries
                         .sortedByDescending { it.value }
                         .joinToString("、") { "${it.key}+${it.value}" }
@@ -178,26 +174,13 @@ private fun EffectMemberChip(
         else -> "+ "
     }
     val isAcute = group.def?.urgency == EffectUrgency.ACUTE
-    val blinkAlpha by if (isAcute) {
-        rememberInfiniteTransition(label = "member_blink").animateFloat(
-            initialValue = 0.35f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 900),
-                repeatMode = RepeatMode.Reverse,
-            ),
-            label = "member_blink_alpha",
-        )
-    } else {
-        remember { mutableFloatStateOf(1f) }
-    }
     val (bg, fg) = effectGroupColors(group)
     Surface(
         shape = RoundedCornerShape(8.dp),
         color = bg,
         contentColor = fg,
         modifier = Modifier
-            .alpha(blinkAlpha)
+            .acutePulse(isAcute)
             .combinedClickable { onClick() },
     ) {
         Text(

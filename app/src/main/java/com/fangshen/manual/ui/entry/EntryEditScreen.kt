@@ -67,28 +67,26 @@ fun EntryEditScreen(
     val app = context.applicationContext as Application
 
     // 通知权限（日程提醒需要）
-    val notifPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission(),
-    ) { }
-    fun requestNotifPermission() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
-                android.content.pm.PackageManager.PERMISSION_GRANTED
-        ) {
-            notifPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+    fun saveSchedule() {
+        if (com.fangshen.manual.alarm.AlarmScheduler.notificationsEnabled(context)) {
+            viewModel.save(form.title, onDone = onBack)
+        } else {
+            viewModel.update { it.copy(notify = false, error = "通知未开启。请在系统设置中开启，或关闭提醒后保存。") }
         }
     }
+    val notifPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { saveSchedule() }
 
     // 语音录制
     var hasMicPermission by remember { mutableStateOf(false) }
     val micPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted -> hasMicPermission = granted }
-    LaunchedEffect(Unit) {
-        hasMicPermission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) ==
-                android.content.pm.PackageManager.PERMISSION_GRANTED
-        } else true
+    LaunchedEffect(viewModel.type) {
+        if (viewModel.type != "VOICE") return@LaunchedEffect
+        hasMicPermission = context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
         if (!hasMicPermission) micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
     }
     var recorder: MediaRecorder? by remember { mutableStateOf(null) }
@@ -130,7 +128,21 @@ fun EntryEditScreen(
                     color = MaterialTheme.colorScheme.error,
                 )
             }
-            OutlinedTextField(
+            if (viewModel.type.isEmpty()) {
+                if (form.error == null) Text("正在读取记录…")
+                return@Column
+            }
+            val draft = form.dose
+            if (draft != null) {
+                Text(form.title, style = MaterialTheme.typography.titleLarge)
+                DoseFields(draft, form.drug) { value ->
+                    viewModel.update { it.copy(dose = value, error = null) }
+                }
+                Text("服药时间  ${formatEventTime(form.eventTime)}")
+                DateTimePickers(form.eventTime) { time ->
+                    viewModel.update { it.copy(eventTime = time, error = null) }
+                }
+            } else OutlinedTextField(
                 value = form.title,
                 onValueChange = { v -> viewModel.update { it.copy(title = v) } },
                 label = { Text("标题") },
@@ -140,7 +152,7 @@ fun EntryEditScreen(
             OutlinedTextField(
                 value = form.content,
                 onValueChange = { v -> viewModel.update { it.copy(content = v) } },
-                label = { Text("内容") },
+                label = { Text(if (draft != null) "备注" else "内容") },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(120.dp),
@@ -277,10 +289,18 @@ fun EntryEditScreen(
                         Switch(
                             checked = form.notify,
                             onCheckedChange = { v ->
-                                viewModel.update { it.copy(notify = v) }
-                                if (v) requestNotifPermission()
+                                viewModel.update { it.copy(notify = v, error = null) }
                             },
                         )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        com.fangshen.manual.alarm.repeatOptions.forEach { (days, label) ->
+                            androidx.compose.material3.FilterChip(
+                                selected = form.repeatDays == days,
+                                onClick = { viewModel.update { it.copy(repeatDays = days, error = null) } },
+                                label = { Text(label) },
+                            )
+                        }
                     }
                     DateTimePickers(
                         timeMillis = form.eventTime,
@@ -298,7 +318,17 @@ fun EntryEditScreen(
                 }
             }
             Button(
-                onClick = { viewModel.save(form.title, onDone = onBack) },
+                onClick = {
+                    when {
+                        viewModel.type != "SCHEDULE" || !form.notify -> viewModel.save(form.title, onDone = onBack)
+                        form.repeatDays == 0 && form.eventTime <= System.currentTimeMillis() ->
+                            viewModel.update { it.copy(error = "请选择未来的提醒时间") }
+                        Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
+                            android.content.pm.PackageManager.PERMISSION_GRANTED ->
+                            notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        else -> saveSchedule()
+                    }
+                },
                 shape = RoundedCornerShape(50),
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -318,7 +348,7 @@ fun EntryEditScreen(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DateTimePickers(
+internal fun DateTimePickers(
     timeMillis: Long,
     onTimeChange: (Long) -> Unit,
 ) {
@@ -330,13 +360,13 @@ private fun DateTimePickers(
     }
     if (showDate) {
         val state = androidx.compose.material3.rememberDatePickerState(
-            initialSelectedDateMillis = timeMillis,
+            initialSelectedDateMillis = com.fangshen.manual.core.pickerDay(timeMillis),
         )
         androidx.compose.material3.DatePickerDialog(
             onDismissRequest = { showDate = false },
             confirmButton = {
                 TextButton(onClick = {
-                    state.selectedDateMillis?.let { onTimeChange(it) }
+                    state.selectedDateMillis?.let { onTimeChange(com.fangshen.manual.core.changeLocalDate(timeMillis, it)) }
                     showDate = false
                 }) { Text("确定") }
             },
@@ -362,6 +392,8 @@ private fun DateTimePickers(
                         timeInMillis = timeMillis
                         set(java.util.Calendar.HOUR_OF_DAY, state.hour)
                         set(java.util.Calendar.MINUTE, state.minute)
+                        set(java.util.Calendar.SECOND, 0)
+                        set(java.util.Calendar.MILLISECOND, 0)
                     }
                     onTimeChange(newCal.timeInMillis)
                     showTime = false
@@ -389,28 +421,12 @@ private fun AttachmentSummary(
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
-            val displayName = remember(uri) {
-                runCatching {
-                    context.contentResolver.query(parsed, null, null, null, null)?.use { cursor ->
-                        val idx = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
-                        if (idx >= 0 && cursor.moveToFirst()) cursor.getString(idx) else null
-                    } ?: parsed.lastPathSegment
-                }.getOrNull() ?: parsed.lastPathSegment
-            }
+            val (displayName, bitmap) = rememberAttachment(parsed, if (type == "PHOTO") 720 else null)
             Text(
                 text = "附件：" + (displayName ?: "未知"),
                 style = MaterialTheme.typography.bodyMedium,
             )
             if (type == "PHOTO") {
-                val bitmap = remember(uri) {
-                    runCatching {
-                        android.graphics.ImageDecoder.decodeBitmap(
-                            android.graphics.ImageDecoder.createSource(context.contentResolver, parsed),
-                        ) { decoder, _, _ ->
-                            decoder.setTargetSize(720, 720)
-                        }
-                    }.getOrNull()
-                }
                 bitmap?.let {
                     androidx.compose.foundation.Image(
                         bitmap = it.asImageBitmap(),

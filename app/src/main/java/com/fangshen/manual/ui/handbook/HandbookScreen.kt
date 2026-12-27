@@ -42,7 +42,7 @@ import com.fangshen.manual.model.EffectCatalog
 import com.fangshen.manual.model.EffectDef
 import com.fangshen.manual.model.EffectUrgency
 import com.fangshen.manual.model.EffectValence
-import com.fangshen.manual.ui.theme.FangShenTheme
+import com.fangshen.manual.ui.theme.LocalDarkMode
 import com.fangshen.manual.ui.LocalApplication
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
@@ -65,58 +65,56 @@ import androidx.compose.runtime.remember
 fun HandbookScreen(
     onBack: () -> Unit,
 ) {
-    FangShenTheme {
-        Scaffold(
-            containerColor = MaterialTheme.colorScheme.background,
-            topBar = {
-                TopAppBar(
-                    title = { Text("手册", fontWeight = FontWeight.SemiBold) },
-                    navigationIcon = {
-                        IconButton(onClick = onBack) {
-                            Icon(Icons.Rounded.ArrowBack, contentDescription = "返回")
-                        }
-                    },
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            TopAppBar(
+                title = { Text("手册", fontWeight = FontWeight.SemiBold) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.Rounded.ArrowBack, contentDescription = "返回")
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            item {
+                Text(
+                    text = "手册记录了应用内所有效应的含义：首页的效应条、预警规则与曲线解读都以此为词表。" +
+                        "效应权重是示意性推算，不是诊断结论。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(vertical = 8.dp),
                 )
-            },
-        ) { padding ->
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                item {
-                    Text(
-                        text = "手册记录了应用内所有效应的含义：首页的效应条、预警规则与曲线解读都以此为词表。" +
-                            "效应权重是示意性推算，不是诊断结论。",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(vertical = 8.dp),
-                    )
-                }
-                item { CustomContentSection() }
-                item { SectionTitle("效应包（综合征集合）") }
-                items(EffectCatalog.PACKS.entries.toList(), key = { it.key }) { (pack, members) ->
-                    ExpandablePack(pack = pack, members = members)
-                }
-                item { SectionTitle("正面效应") }
-                val positive = EffectCatalog.defMap.values.filter {
-                    it.valence == EffectValence.POSITIVE && !EffectCatalog.PACKS.containsKey(it.name)
-                }
-                items(positive, key = { it.name }) { def -> EffectCard(def) }
-                item { SectionTitle("负面效应") }
-                val negative = EffectCatalog.defMap.values.filter {
-                    it.valence == EffectValence.NEGATIVE && !EffectCatalog.PACKS.containsKey(it.name)
-                }
-                items(negative, key = { it.name }) { def -> EffectCard(def) }
-                item { SectionTitle("中立效应") }
-                val neutral = EffectCatalog.defMap.values.filter {
-                    it.valence == EffectValence.NEUTRAL && !EffectCatalog.PACKS.containsKey(it.name)
-                }
-                items(neutral, key = { it.name }) { def -> EffectCard(def) }
-                item { Box(modifier = Modifier.height(24.dp)) }
             }
+            item { CustomContentSection() }
+            item { SectionTitle("效应包（综合征集合）") }
+            items(EffectCatalog.PACKS.entries.toList(), key = { it.key }) { (pack, members) ->
+                ExpandablePack(pack = pack, members = members)
+            }
+            item { SectionTitle("正面效应") }
+            val positive = EffectCatalog.defMap.values.filter {
+                it.valence == EffectValence.POSITIVE && !EffectCatalog.PACKS.containsKey(it.name)
+            }
+            items(positive, key = { it.name }) { def -> EffectCard(def) }
+            item { SectionTitle("负面效应") }
+            val negative = EffectCatalog.defMap.values.filter {
+                it.valence == EffectValence.NEGATIVE && !EffectCatalog.PACKS.containsKey(it.name)
+            }
+            items(negative, key = { it.name }) { def -> EffectCard(def) }
+            item { SectionTitle("中立效应") }
+            val neutral = EffectCatalog.defMap.values.filter {
+                it.valence == EffectValence.NEUTRAL && !EffectCatalog.PACKS.containsKey(it.name)
+            }
+            items(neutral, key = { it.name }) { def -> EffectCard(def) }
+            item { Box(modifier = Modifier.height(24.dp)) }
         }
     }
 }
@@ -220,16 +218,17 @@ private fun EffectCard(def: EffectDef) {
 
 @Composable
 private fun TagChip(text: String, color: Color) {
+    val ink = if (LocalDarkMode.current) MaterialTheme.colorScheme.onSurface else color
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(50))
-            .background(color.copy(alpha = 0.16f))
+            .background(ink.copy(alpha = 0.16f))
             .padding(horizontal = 8.dp, vertical = 3.dp),
     ) {
         Text(
             text = text,
             style = MaterialTheme.typography.labelSmall,
-            color = color,
+            color = ink,
         )
     }
 }

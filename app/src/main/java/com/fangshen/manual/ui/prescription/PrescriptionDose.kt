@@ -7,7 +7,8 @@ import com.fangshen.manual.model.DrugInfo
 import com.fangshen.manual.model.Prescription
 import com.fangshen.manual.model.effectiveRoutes
 import java.math.BigDecimal
-import java.math.RoundingMode
+import com.fangshen.manual.core.convertDose
+import com.fangshen.manual.core.positiveDose
 import java.text.Normalizer
 import java.util.Locale
 
@@ -24,14 +25,7 @@ data class PrescriptionDosePlan(
     val invalidDoses: List<String>,
 )
 
-private val DOSE_TEXT = Regex("""^\s*([0-9]+(?:\.[0-9]+)?|\.[0-9]+)\s*([^\s,，;；()（）]*)""")
-private val COMMA_DECIMAL = Regex("""\d,\d""")
-
-private val MG_PER_UNIT = mapOf(
-    DoseUnit.MG to BigDecimal.ONE,
-    DoseUnit.G to BigDecimal("1000"),
-    DoseUnit.MCG to BigDecimal("0.001"),
-)
+private val DOSE_TEXT = Regex("""([0-9]+(?:\.[0-9]+)?|\.[0-9]+)\s*([\p{L}]*)""")
 
 /**
  * 解析处方中的自由文本剂量，例如 "50 mg"、"0.5克"、"250 μg"。
@@ -40,12 +34,9 @@ private val MG_PER_UNIT = mapOf(
  */
 fun parsePrescriptionDose(text: String): ParsedPrescriptionDose? {
     val normalized = Normalizer.normalize(text.trim(), Normalizer.Form.NFKC)
-    // 不把 "50,5" 或 "1,000" 截成 50 / 1；不确定的写法留给用户改成明确的单位格式。
-    if (COMMA_DECIMAL.containsMatchIn(normalized)) return null
-    val match = DOSE_TEXT.find(normalized) ?: return null
-    val amount = match.groupValues[1].toBigDecimalOrNull() ?: return null
-    if (amount <= BigDecimal.ZERO) return null
-    val unitToken = match.groupValues[2].takeWhile { it.isLetter() }.lowercase(Locale.ROOT)
+    val match = DOSE_TEXT.matchEntire(normalized) ?: return null
+    val amount = positiveDose(match.groupValues[1]) ?: return null
+    val unitToken = match.groupValues[2].lowercase(Locale.ROOT)
     val unit = when (unitToken) {
         "" -> null
         "mg", "毫克" -> DoseUnit.MG
@@ -56,11 +47,8 @@ fun parsePrescriptionDose(text: String): ParsedPrescriptionDose? {
     return ParsedPrescriptionDose(amount, unit)
 }
 
-private fun convertDose(amount: BigDecimal, from: DoseUnit, to: DoseUnit): BigDecimal {
-    if (from == to) return amount
-    return amount.multiply(MG_PER_UNIT.getValue(from))
-        .divide(MG_PER_UNIT.getValue(to), 12, RoundingMode.HALF_UP)
-}
+fun prescriptionAmount(text: String, unit: DoseUnit): BigDecimal? =
+    parsePrescriptionDose(text)?.let { it.amount.convertDose(it.unit ?: unit, unit) }
 
 /**
  * 把一份处方转换为当前时刻的 DOSE 条目。
@@ -85,15 +73,10 @@ fun buildPrescriptionDosePlan(
             missingDrugs += name
             continue
         }
-        val parsed = parsePrescriptionDose(row.dose)
-        if (parsed == null) {
+        val amount = prescriptionAmount(row.dose, drug.doseUnit)
+        if (amount == null) {
             val shownDose = row.dose.trim()
             invalidDoses += if (shownDose.isEmpty()) "$name（未填剂量）" else "$name（$shownDose）"
-            continue
-        }
-        val amount = convertDose(parsed.amount, parsed.unit ?: drug.doseUnit, drug.doseUnit)
-        if (amount <= BigDecimal.ZERO) {
-            invalidDoses += "$name（${row.dose.trim()}）"
             continue
         }
         entries += EntryEntity(

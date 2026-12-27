@@ -1,9 +1,9 @@
 package com.fangshen.manual.ui.home
 
-import androidx.compose.foundation.ExperimentalFoundationApi
+import com.fangshen.manual.ui.theme.drugMarkerColor
+import com.fangshen.manual.ui.theme.LocalDarkMode
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,15 +39,15 @@ import com.fangshen.manual.core.formatEventTime
 import com.fangshen.manual.data.entity.EntryEntity
 import com.fangshen.manual.model.DoseUnit
 import com.fangshen.manual.model.DrugInfo
+import com.fangshen.manual.ui.common.pressableCard
 import com.fangshen.manual.model.Route
 import java.math.BigDecimal
 
 /**
  * 用药记录卡片：左侧圆角色条（颜色取自药物资料）+ 四角信息，条目间无外边距，紧贴排列。
- * 单击高亮图像中的该药物曲线，长按弹出确认删除对话框。
+ * 单击高亮图像中的该药物曲线，长按打开记录菜单。
  * [nameSuffix] 为代谢酶受其他药物影响的箭头后缀（↑/↓/↑↓）。
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun EntryCard(
     entry: EntryEntity,
@@ -59,19 +59,19 @@ fun EntryCard(
     nameSuffix: String = "",
 ) {
     val barColor = if (entry.type == "DOSE") {
-        drug?.let { Color(com.fangshen.manual.model.SubjectiveTagColors.colorOf(it)) } ?: MaterialTheme.colorScheme.primary
+        drug?.let { drugMarkerColor(Color(com.fangshen.manual.model.SubjectiveTagColors.colorOf(it))) } ?: MaterialTheme.colorScheme.primary
     } else {
         MaterialTheme.colorScheme.outline
     }
     Card(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
-            containerColor = Color(0xFFE7E0EC),
+            containerColor = if (LocalDarkMode.current) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surfaceVariant,
         ),
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 1.5.dp)
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick),
+            .pressableCard(onClick, onLongClick),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -101,7 +101,7 @@ fun EntryCard(
                         )
                         if (nameSuffix.isNotEmpty()) {
                             Text(
-                                text = annotatedArrows(nameSuffix),
+                                text = annotatedArrows(nameSuffix, LocalDarkMode.current),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier.graphicsLayer {
@@ -158,11 +158,11 @@ fun EntryCard(
 }
 
 /** 代谢酶箭头：↑ 蓝色、↓ 红色，其余字符（如空格）随正文色 */
-private fun annotatedArrows(suffix: String) = buildAnnotatedString {
+private fun annotatedArrows(suffix: String, dark: Boolean) = buildAnnotatedString {
     suffix.forEach { ch ->
         when (ch) {
-            '↑' -> withStyle(SpanStyle(color = ArrowUp)) { append(ch) }
-            '↓' -> withStyle(SpanStyle(color = ArrowDown)) { append(ch) }
+            '↑' -> withStyle(SpanStyle(color = if (dark) Color.White else ArrowUp)) { append(ch) }
+            '↓' -> withStyle(SpanStyle(color = if (dark) Color.LightGray else ArrowDown)) { append(ch) }
             else -> append(ch)
         }
     }
@@ -178,7 +178,7 @@ private fun arrowBlinkState(suffix: String): androidx.compose.runtime.State<Floa
         null
     } else {
         rememberInfiniteTransition(label = "arrow_blink").animateFloat(
-            initialValue = 0.4f,
+            initialValue = if (LocalDarkMode.current) 0.72f else 0.4f,
             targetValue = 1f,
             animationSpec = infiniteRepeatable(
                 animation = tween(durationMillis = 900),

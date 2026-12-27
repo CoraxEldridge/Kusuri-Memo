@@ -1,24 +1,67 @@
 package com.fangshen.manual.ui.theme
 
-import android.app.Activity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Typography
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
+import com.fangshen.manual.model.ThemeMode
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
-import androidx.core.view.WindowCompat
 
-/** 应用支持Material 3明色模式 */
-/** 墨青色：主页顶栏与状态栏（#00695C） */
-val TopBarTeal = Color(0xFF00695C)
+internal val LocalDarkMode = staticCompositionLocalOf { false }
+
+internal fun gray(level: Int) = Color(level, level, level)
+
+// 包括错误提示、选中态和反色控件，所有 Material 色值都保持中性。
+internal val DarkColors = darkColorScheme(
+    primary = gray(238),
+    onPrimary = gray(20),
+    primaryContainer = gray(70),
+    onPrimaryContainer = Color.White,
+    inversePrimary = gray(53),
+    secondary = gray(209),
+    onSecondary = gray(24),
+    secondaryContainer = gray(59),
+    onSecondaryContainer = gray(248),
+    tertiary = gray(195),
+    onTertiary = gray(16),
+    tertiaryContainer = gray(51),
+    onTertiaryContainer = gray(244),
+    background = gray(13),
+    onBackground = gray(242),
+    surface = gray(18),
+    onSurface = gray(242),
+    surfaceVariant = gray(48),
+    onSurfaceVariant = gray(197),
+    surfaceTint = Color.Transparent,
+    inverseSurface = gray(233),
+    inverseOnSurface = gray(23),
+    error = Color.White,
+    onError = gray(16),
+    errorContainer = gray(76),
+    onErrorContainer = Color.White,
+    outline = gray(142),
+    outlineVariant = gray(79),
+    scrim = Color.Black,
+    surfaceBright = gray(62),
+    surfaceDim = gray(14),
+    surfaceContainerLowest = gray(8),
+    surfaceContainerLow = gray(24),
+    surfaceContainer = gray(30),
+    surfaceContainerHigh = gray(37),
+    surfaceContainerHighest = gray(46),
+)
+
+/** 药物分类标记只在浅色主题中使用原来的标签颜色。 */
+@Composable
+internal fun drugMarkerColor(original: Color): Color =
+    if (LocalDarkMode.current) DarkColors.onSurfaceVariant else original
 
 val LightColors = lightColorScheme(
     primary = Color(0xFF6750A4),
@@ -66,24 +109,17 @@ val AppShapes = Shapes(
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun FangShenTheme(
+    mode: ThemeMode,
     content: @Composable () -> Unit,
 ) {
-    // 仅支持明色模式
-    val colorScheme = LightColors
-    val view = LocalView.current
-    if (!view.isInEditMode) {
-        SideEffect {
-            val window = (view.context as Activity).window
-            // 状态栏与顶栏同色（#00695C），状态栏图标用浅色
-            window.statusBarColor = TopBarTeal.toArgb()
-            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = false
-        }
+    val dark = mode.isDark(isSystemInDarkTheme())
+    CompositionLocalProvider(LocalDarkMode provides dark) {
+        MaterialExpressiveTheme(
+            colorScheme = if (dark) DarkColors else LightColors,
+            shapes = AppShapes,
+            typography = MapleTypography,
+            motionScheme = MotionScheme.expressive(),
+            content = content,
+        )
     }
-    MaterialExpressiveTheme(
-        colorScheme = colorScheme,
-        shapes = AppShapes,
-        typography = MapleTypography,
-        motionScheme = MotionScheme.expressive(),
-        content = content,
-    )
 }

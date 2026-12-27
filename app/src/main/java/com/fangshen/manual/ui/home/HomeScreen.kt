@@ -4,11 +4,6 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,34 +21,34 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Menu
+import androidx.compose.material.icons.rounded.Receipt
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
+import com.fangshen.manual.ui.common.acutePulse
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.animation.core.tween
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.delay
 import com.fangshen.manual.core.enzymeArrowsSuffix
-import com.fangshen.manual.core.formatDayLabel
 import com.fangshen.manual.data.entity.EntryEntity
 import com.fangshen.manual.engine.EffectEngine
 import com.fangshen.manual.model.EffectSeverity
@@ -67,36 +62,39 @@ import com.fangshen.manual.ui.components.ConfirmDialog
 import com.fangshen.manual.ui.drawer.AppDrawer
 import com.fangshen.manual.ui.effect.EffectDetailSheet
 import com.fangshen.manual.ui.common.effectGroupColors
+import com.fangshen.manual.ui.common.rememberLedgerFeedback
+import com.fangshen.manual.ui.prescription.PrescriptionRepeatDialog
+import com.fangshen.manual.ui.entry.DoseDraft
 import com.fangshen.manual.ui.navigation.Routes
-import com.fangshen.manual.ui.theme.TopBarTeal
+import com.fangshen.manual.ui.prescription.PrescriptionListViewModel
+import com.fangshen.manual.ui.theme.LocalDarkMode
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     onNavigate: (String) -> Unit,
     viewModel: HomeViewModel,
+    prescriptionViewModel: PrescriptionListViewModel,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val app = LocalApplication.current as FangShenApplication
-    val jsonData by app.contentRepository.state.collectAsState()
-    val settings = jsonData.settings
-    val filteredEffects = remember(state.activeEffects, settings) {
+    val jsonData by app.contentRepository.state.collectAsStateWithLifecycle()
+    val settings by remember { derivedStateOf { jsonData.settings } }
+    val filteredEffects = remember(state.activeEffects, settings.effectDisplay) {
         state.activeEffects.filter { group ->
             effectCategory(group.name, group.displayChronic)?.enabledIn(settings.effectDisplay, group.weight) != false
-        }
-    }
-    // 每分钟刷新一次"当前时刻"，驱动图像重绘（函数图像随实际时间推进）
-    val nowTick by produceState(initialValue = System.currentTimeMillis()) {
-        while (true) {
-            delay(60_000L)
-            value = System.currentTimeMillis()
         }
     }
     var drawerOpen by remember { mutableStateOf(false) }
     var highlightDrugId by remember { mutableStateOf<String?>(null) }
     var showDosingSheet by remember { mutableStateOf(false) }
-    var pendingDelete by remember { mutableStateOf<EntryEntity?>(null) }
-    var effectSheetName by remember { mutableStateOf<String?>(null) }
+    var showPrescriptions by remember { mutableStateOf(false) }
+    val snackbar = remember { SnackbarHostState() }
+    val feedback = rememberLedgerFeedback(snackbar)
+    var actionTarget by remember { mutableStateOf<EntryEntity?>(null) }
+    var pendingDelete by remember { mutableStateOf<List<EntryEntity>?>(null) }
+    var effectSheetName by remember { mutableStateOf("") }
+    var showEffect by remember { mutableStateOf(false) }
     val context = LocalContext.current
 
     val photoPicker = rememberLauncherForActivityResult(
@@ -151,19 +149,36 @@ fun HomeScreen(
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = TopBarTeal,
+                        containerColor = if (LocalDarkMode.current) MaterialTheme.colorScheme.surface else Color(0xFF00695C),
+                        navigationIconContentColor = Color.White,
                         titleContentColor = Color.White,
                         actionIconContentColor = Color.White,
                     ),
                 )
             },
+            snackbarHost = { SnackbarHost(snackbar) },
             floatingActionButton = {
-                FloatingActionButton(
-                    onClick = { showDosingSheet = true },
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Icon(Icons.Rounded.Add, contentDescription = "服药")
+                    FloatingActionButton(
+                        onClick = {
+                            prescriptionViewModel.refresh(quick = true)
+                            showPrescriptions = true
+                        },
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    ) {
+                        Icon(Icons.Rounded.Receipt, contentDescription = "按处方服药")
+                    }
+                    FloatingActionButton(
+                        onClick = { showDosingSheet = true },
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    ) {
+                        Icon(Icons.Rounded.Add, contentDescription = "服药")
+                    }
                 }
             },
         ) { innerPadding ->
@@ -180,43 +195,34 @@ fun HomeScreen(
                     drugs = state.drugs,
                     doses = state.chartDoses,
                     unit = state.chartUnit,
-                    onUnitChange = viewModel::setChartUnit,
+                    onUnitChange = { unit ->
+                        highlightDrugId = null
+                        viewModel.setChartUnit(unit)
+                    },
                     highlightedDrugId = highlightDrugId,
                     onLegendClick = { id ->
                         highlightDrugId = if (highlightDrugId == id) null else id
                     },
                     showAddictionCursor = settings.showAddictionCursor,
-        chartAnimation = settings.chartAnimation,
-                    now = if (nowTick > state.now) nowTick else state.now,
+                    chartAnimation = settings.chartAnimation,
+                    toleranceStates = state.effectResult.toleranceStates,
+                    now = state.now,
                 )
 
-                val activeDoseDrugs = remember(state.entries, state.drugs, state.now) {
-                    val ids = mutableSetOf<String>()
-                    state.entries
-                        .filter { it.type == "DOSE" && it.drugId != null && it.eventTime <= state.now }
-                        .forEach { entry ->
-                            val drug = state.drugs.firstOrNull { it.id == entry.drugId }
-                            if (drug != null &&
-                                state.now - entry.eventTime <= drug.halfLifeHours * 5 * 3_600_000L
-                            ) {
-                                ids += drug.id
-                            }
-                        }
-                    state.drugs.filter { it.id in ids }
-                }
-
+                val grouped by viewModel.timeline.collectAsStateWithLifecycle()
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(bottom = 144.dp),
                 ) {
                     // 效应流式布局：紧跟在图像下方
                     item {
                         EffectPanel(
                             activeEffects = filteredEffects,
-                            onEffectClick = { name -> effectSheetName = name },
+                            onEffectClick = { name -> effectSheetName = name; showEffect = true },
                         )
                     }
 
-                    if (state.entries.isEmpty()) {
+                    if (grouped.isEmpty()) {
                         item {
                             Box(
                                 contentAlignment = Alignment.Center,
@@ -225,7 +231,7 @@ fun HomeScreen(
                                     .padding(horizontal = 16.dp, vertical = 24.dp),
                             ) {
                                 Text(
-                                    text = "暂无记录。点击右下角按钮记录服药，或在左侧菜单新建笔记、照片、语音与日程。",
+                                    text = "暂无记录。点击右下角的加号记录服药，或点击上方的处方按钮批量记录。",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -233,41 +239,51 @@ fun HomeScreen(
                         }
                     } else {
 
-                        // 日程（纯提醒条目）不在服药记录中显示
-                        val grouped = state.entries
-                            .filterNot { it.type == "SCHEDULE" }
-                            .groupBy { formatDayLabel(it.eventTime, state.now) }
                         grouped.forEach { (dayLabel, entriesInDay) ->
-                            item(key = "label_" + dayLabel + "_" + entriesInDay.first().id) {
+                            item(key = "label_$dayLabel", contentType = "day") {
                                 Text(
                                     text = dayLabel,
                                     style = MaterialTheme.typography.labelLarge,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 3.dp, bottom = 4.dp),
+                                    modifier = Modifier.animateItem(placementSpec = tween(180))
+                                        .padding(start = 16.dp, end = 16.dp, top = 3.dp, bottom = 4.dp),
                                 )
                             }
                             items(
                                 items = entriesInDay,
                                 key = { it.id },
+                                contentType = { "record" },
                             ) { entry ->
-                                val drug = state.drugs.firstOrNull { it.id == entry.drugId }
-                                EntryCard(
-                                    entry = entry,
-                                    drug = drug,
-                                    now = state.now,
-                                    onClick = {
-                                        highlightDrugId = if (highlightDrugId == entry.drugId) {
-                                            null
-                                        } else {
-                                            entry.drugId
+                                val drug = state.drugIndex[entry.drugId]
+                                val suffix = remember(drug, state.activeDoseDrugs) {
+                                    drug?.let { enzymeArrowsSuffix(it, state.activeDoseDrugs) }.orEmpty()
+                                }
+                                SwipeRecord(
+                                    modifier = Modifier.animateItem(placementSpec = tween(180), fadeOutSpec = tween(100)),
+                                    onDelete = { restore ->
+                                        viewModel.removeRecords(listOf(entry)) { result ->
+                                            if (result.change == null) restore()
+                                            feedback(result)
                                         }
                                     },
-                                    onLongClick = { pendingDelete = entry },
-                                    nameSuffix = if (drug != null) enzymeArrowsSuffix(
-                                        drug,
-                                        activeDoseDrugs.filter { it.id != drug.id },
-                                    ) else "",
-                                )
+                                ) {
+                                    EntryCard(
+                                        entry = entry,
+                                        drug = drug,
+                                        now = state.now,
+                                        onClick = {
+                                            if (entry.type != "DOSE") onNavigate(Routes.entryDetail(entry.id))
+                                            else highlightDrugId = if (highlightDrugId == entry.drugId) {
+                                                null
+                                            } else {
+                                                if (drug != null) viewModel.setChartUnit(drug.doseUnit)
+                                                entry.drugId
+                                            }
+                                        },
+                                        onLongClick = { actionTarget = entry },
+                                        nameSuffix = suffix,
+                                    )
+                                }
                             }
                         }
                     }
@@ -294,27 +310,75 @@ fun HomeScreen(
     DosingSheet(
         viewModel = viewModel,
         visible = showDosingSheet,
+        favorites = settings.favoriteDrugs,
         onDismiss = { showDosingSheet = false },
+        onRecorded = { result ->
+            showDosingSheet = false
+            feedback(result)
+        },
     )
 
-    pendingDelete?.let { entry ->
+    PrescriptionDoseSheet(
+        visible = showPrescriptions,
+        viewModel = prescriptionViewModel,
+        onDismiss = { showPrescriptions = false },
+        onManage = {
+            showPrescriptions = false
+            onNavigate(Routes.PRESCRIPTIONS)
+        },
+        onSelect = { name ->
+            // 退出动画期间仍可能收到点击，只处理本次打开后的第一次选择。
+            if (showPrescriptions) {
+                showPrescriptions = false
+                prescriptionViewModel.addToDoseRecords(name, onResult = feedback)
+            }
+        },
+    )
+    PrescriptionRepeatDialog(prescriptionViewModel, feedback)
+
+    actionTarget?.let { entry ->
+        val origin = jsonData.doseOrigins[entry.id]
+        val group = if (origin == null) emptyList() else jsonData.entries.filter {
+            it.type == "DOSE" && jsonData.doseOrigins[it.id] == origin
+        }
+        val drug = state.drugIndex[entry.drugId]
+        val draft = DoseDraft.from(entry, drug)
+        RecordMenu(
+            entry = entry, group = group,
+            canRepeat = entry.type == "DOSE" && drug != null && draft.amount != null && !viewModel.saving,
+            onNavigate = { actionTarget = null; onNavigate(it) },
+            onRepeat = {
+                actionTarget = null
+                if (drug != null) {
+                    draft.amount?.let { viewModel.addCustomDose(drug, it, draft.unit, draft.route) }
+                    showDosingSheet = true
+                }
+            },
+            onDelete = { actionTarget = null; pendingDelete = it },
+            onDismiss = { actionTarget = null },
+        )
+    }
+    pendingDelete?.let { records ->
+        val batch = records.size > 1
         ConfirmDialog(
-            title = "删除记录",
-            message = "确认删除「" + entry.title + "」这条记录吗？",
-            confirmText = "删除",
+            title = if (batch) "撤销整组记录" else "删除记录",
+            message = if (batch) "将移除同一次提交的 ${records.size} 条记录，包括后来修改过的条目。\n" +
+                records.joinToString("、", limit = 8) { it.title }
+            else "确认删除「${records.first().title}」这条记录吗？",
+            confirmText = if (batch) "撤销整组" else "删除",
             onConfirm = {
                 pendingDelete = null
-                viewModel.deleteEntry(entry)
+                viewModel.removeRecords(records, feedback)
             },
             onDismiss = { pendingDelete = null },
         )
     }
 
     EffectDetailSheet(
-        name = effectSheetName ?: "",
+        name = effectSheetName,
         effectResult = state.effectResult,
-        visible = effectSheetName != null,
-        onDismiss = { effectSheetName = null },
+        visible = showEffect,
+        onDismiss = { showEffect = false },
         onShowMember = { member ->
             if (member != effectSheetName) effectSheetName = member
         },
@@ -374,19 +438,6 @@ private fun EffectChip(
     // 急性效应闪烁；效应包同样需要闪烁提示（慢性展示的效应不闪）
     val isAcute = group.isPack ||
         (!group.displayChronic && group.def?.urgency == EffectUrgency.ACUTE)
-    val blinkAlpha by if (isAcute) {
-        rememberInfiniteTransition(label = "effect_blink").animateFloat(
-            initialValue = 0.35f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 900),
-                repeatMode = RepeatMode.Reverse,
-            ),
-            label = "effect_blink_alpha",
-        )
-    } else {
-        remember { mutableFloatStateOf(1f) }
-    }
     val (bg, fg) = effectGroupColors(group)
     Surface(
         // 微微圆角的矩形（不是全圆角胶囊）
@@ -394,7 +445,7 @@ private fun EffectChip(
         color = bg,
         contentColor = fg,
         modifier = Modifier
-            .alpha(blinkAlpha)
+            .acutePulse(isAcute)
             .clickable { onClick() },
     ) {
         Text(

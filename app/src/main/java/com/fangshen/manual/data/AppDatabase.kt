@@ -20,7 +20,7 @@ import com.fangshen.manual.data.entity.ProfileEntity
         EntryEntity::class,
         ProfileEntity::class,
     ],
-    version = 5,
+    version = 6,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -40,9 +40,15 @@ abstract class AppDatabase : RoomDatabase() {
                 AppDatabase::class.java,
                 "fangshen_manual.db",
             )
-                .addMigrations(MIGRATION_4_5)
+                .addMigrations(MIGRATION_4_5, MIGRATION_5_6)
                 .fallbackToDestructiveMigration()
                 .build().also { instance = it }
+        }
+
+        private val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE ledger_entries ADD COLUMN repeatDays INTEGER NOT NULL DEFAULT 0")
+            }
         }
 
         /** v3.1：custom_drugs 增加 withdrawalNote（戒断反应描述），增量迁移不丢数据 */

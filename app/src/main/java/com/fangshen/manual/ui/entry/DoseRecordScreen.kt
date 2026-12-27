@@ -217,22 +217,15 @@ fun DoseRecordScreen(
     }
 
     if (showDatePicker) {
-        val init = Calendar.getInstance().apply { timeInMillis = state.eventTime }
         val datePickerState = rememberDatePickerState(
-            initialSelectedDateMillis = state.eventTime,
+            initialSelectedDateMillis = com.fangshen.manual.core.pickerDay(state.eventTime),
         )
         DatePickerDialog(
             onDismissRequest = { showDatePicker = false },
             confirmButton = {
                 TextButton(onClick = {
                     datePickerState.selectedDateMillis?.let { dateMillis ->
-                        val cal = Calendar.getInstance().apply {
-                            timeInMillis = dateMillis
-                            val saved = Calendar.getInstance().apply { timeInMillis = state.eventTime }
-                            set(Calendar.HOUR_OF_DAY, saved.get(Calendar.HOUR_OF_DAY))
-                            set(Calendar.MINUTE, saved.get(Calendar.MINUTE))
-                        }
-                        viewModel.setTime(cal.timeInMillis)
+                        viewModel.setTime(com.fangshen.manual.core.changeLocalDate(state.eventTime, dateMillis))
                     }
                     showDatePicker = false
                     showTimePicker = true

@@ -60,7 +60,7 @@ object InteractionEngine {
     private val APAP_TAGS = setOf("对乙酰氨基酚类")
 
     /** 用户自定义配对（匹配串可为药名或标签） */
-    private var customPairs: List<com.fangshen.manual.model.CustomInteraction> = emptyList()
+    @Volatile private var customPairs: List<com.fangshen.manual.model.CustomInteraction> = emptyList()
 
     fun setCustomPairs(pairs: List<com.fangshen.manual.model.CustomInteraction>) {
         customPairs = pairs

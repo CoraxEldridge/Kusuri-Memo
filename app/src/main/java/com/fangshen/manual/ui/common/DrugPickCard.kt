@@ -1,8 +1,7 @@
 package com.fangshen.manual.ui.common
 
-import androidx.compose.foundation.ExperimentalFoundationApi
+import com.fangshen.manual.ui.theme.drugMarkerColor
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,6 +11,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.StarBorder
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -26,12 +30,13 @@ import androidx.compose.ui.unit.dp
 import com.fangshen.manual.core.formatDoseBD
 import com.fangshen.manual.model.DrugInfo
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun DrugPickCard(
     drug: DrugInfo,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
+    favorite: Boolean = false,
+    onFavorite: (() -> Unit)? = null,
 ) {
     val hasTablet = drug.tabletDose?.let { it > java.math.BigDecimal.ZERO } == true
     // 分类按药物标签中的第一个标签（如“抗精神病剂”“心境稳定剂”“抗抑郁剂”）
@@ -44,7 +49,7 @@ fun DrugPickCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 3.dp)
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick),
+            .pressableCard(onClick, onLongClick),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -58,7 +63,7 @@ fun DrugPickCard(
                     .width(6.dp)
                     .height(40.dp)
                     .clip(RoundedCornerShape(3.dp))
-                    .background(Color(com.fangshen.manual.model.SubjectiveTagColors.colorOf(drug))),
+                    .background(drugMarkerColor(Color(com.fangshen.manual.model.SubjectiveTagColors.colorOf(drug)))),
             )
             Column(
                 modifier = Modifier.weight(1f),
@@ -90,8 +95,14 @@ fun DrugPickCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            if (onFavorite != null) {
+                IconToggleButton(checked = favorite, onCheckedChange = { onFavorite() }) {
+                    Icon(
+                        if (favorite) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+                        contentDescription = if (favorite) "取消收藏${drug.name}" else "收藏${drug.name}",
+                    )
+                }
+            }
         }
     }
 }
-
-

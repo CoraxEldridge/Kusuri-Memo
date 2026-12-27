@@ -1,5 +1,6 @@
 package com.fangshen.manual.ui.report
 
+import com.fangshen.manual.ui.theme.LocalDarkMode
 import androidx.compose.foundation.background
 import androidx.compose.ui.Alignment
 import androidx.compose.material3.Surface
@@ -130,8 +131,9 @@ fun CharactersRow(
                 )
             }
             if (c.hasNote) {
+                val noteInk = if (LocalDarkMode.current) MaterialTheme.colorScheme.onSurface else NoteBlue
                 val annotated = buildAnnotatedString {
-                    withStyle(SpanStyle(color = NoteBlue, textDecoration = TextDecoration.Underline)) {
+                    withStyle(SpanStyle(color = noteInk, textDecoration = TextDecoration.Underline)) {
                         append(c.name)
                     }
                 }
@@ -168,7 +170,7 @@ fun QuoteBlock(text: String, label: String) {
         Text(
             text = text,
             style = MaterialTheme.typography.bodyMedium,
-            color = QuoteGray,
+            color = if (LocalDarkMode.current) MaterialTheme.colorScheme.onSurfaceVariant else QuoteGray,
         )
     }
 }
@@ -239,7 +241,7 @@ private fun DialogBlock(fragment: ReportFragment.Dialog, author: String) {
                     is DialogItem.Event -> Text(
                         text = item.content,
                         style = MaterialTheme.typography.bodySmall,
-                        color = QuoteGray,
+                        color = if (LocalDarkMode.current) MaterialTheme.colorScheme.onSurfaceVariant else QuoteGray,
                         textAlign = TextAlign.Center,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -262,13 +264,17 @@ private fun DialogBlock(fragment: ReportFragment.Dialog, author: String) {
                                     Text(
                                         text = item.name,
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = QuoteGray,
+                                        color = if (LocalDarkMode.current) MaterialTheme.colorScheme.onSurfaceVariant else QuoteGray,
                                         modifier = Modifier.padding(bottom = 3.dp),
                                     )
                                 }
                                 Surface(
                                     shape = RoundedCornerShape(14.dp),
-                                    color = if (isAuthor) BubbleAuthor else BubbleOther,
+                                    color = when {
+                                        !LocalDarkMode.current -> if (isAuthor) BubbleAuthor else BubbleOther
+                                        isAuthor -> MaterialTheme.colorScheme.surfaceBright
+                                        else -> MaterialTheme.colorScheme.surfaceContainerLow
+                                    },
                                 ) {
                                     Text(
                                         text = parseInlineMd(item.content),

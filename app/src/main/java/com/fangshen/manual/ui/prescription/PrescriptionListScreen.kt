@@ -50,7 +50,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.fangshen.manual.ui.theme.FangShenTheme
 import com.fangshen.manual.util.LongCapture
 import kotlinx.coroutines.launch
 
@@ -68,6 +67,8 @@ fun PrescriptionListScreen(
     val context = LocalContext.current
     val captureScope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
+    val feedback = com.fangshen.manual.ui.common.rememberLedgerFeedback(snackbar)
+    PrescriptionRepeatDialog(viewModel, feedback)
 
     // 从编辑页返回时刷新
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -137,12 +138,12 @@ fun PrescriptionListScreen(
             }
             items(items = items, key = { it.displayName }) { summary ->
                 PrescriptionCard(
+                    modifier = Modifier.animateItem(placementSpec = androidx.compose.animation.core.tween(180)),
                     summary = summary,
                     onClick = {
-                        viewModel.addToDoseRecords(summary.displayName) { message ->
-                            captureScope.launch { snackbar.showSnackbar(message) }
-                        }
+                        viewModel.addToDoseRecords(summary.displayName, onResult = feedback)
                     },
+                    onPin = { viewModel.togglePin(summary.displayName) },
                     onLongClick = { actionTarget = summary.displayName },
                 )
             }
@@ -167,7 +168,7 @@ fun PrescriptionListScreen(
                 captureScope.launch {
                     val shot = viewModel.renderForScreenshot(name) ?: return@launch
                     LongCapture.capture(context, "处方_" + shot.name.ifEmpty { name }) {
-                        FangShenTheme { PrescriptionForCapture(shot) }
+                        PrescriptionForCapture(shot)
                     }
                 }
             },
@@ -181,13 +182,15 @@ fun PrescriptionListScreen(
 @OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 private fun PrescriptionCard(
+    modifier: Modifier,
     summary: PrescriptionSummary,
+    onPin: () -> Unit,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
 ) {
     Card(
         shape = RoundedCornerShape(20.dp),
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .combinedClickable(
                 onClickLabel = "按处方加入服药记录",
@@ -202,7 +205,7 @@ private fun PrescriptionCard(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            RxTitle(summary.name.ifEmpty { summary.displayName })
+            PrescriptionHeading(summary, onPin)
             summary.rows.forEach { row -> RxDrugRow(row) }
             RxEffectFlow(summary.effects)
         }

@@ -23,6 +23,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.io.IOException
+import com.fangshen.manual.core.positiveDose
+import com.fangshen.manual.model.DoseUnit
+import com.fangshen.manual.model.DrugCatalog
+import com.fangshen.manual.model.EntryType
+import com.fangshen.manual.model.Route
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -40,6 +46,7 @@ data class DrugJson(
  */
 data class JsonData(
     val entries: List<EntryEntity> = emptyList(),
+    val doseOrigins: Map<Long, DoseOrigin> = emptyMap(),
     val profile: List<ProfileEntity> = emptyList(),
     val drugs: List<DrugJson> = emptyList(),
     val alerts: List<AlertRule> = emptyList(),
@@ -57,7 +64,7 @@ data class JsonData(
  * 读写均在调用方协程中完成；[state] 变更即通知所有观察者。
  */
 class JsonDataStore internal constructor(
-    private val dir: File,
+    internal val dir: File,
 ) {
     constructor(context: Context) : this(
         (context.getExternalFilesDir(null) ?: context.filesDir)
@@ -67,6 +74,9 @@ class JsonDataStore internal constructor(
 
     private val file = File(dir, FILE_NAME)
 
+    var recoveredFromBackup = false
+        private set
+
     private val _state = MutableStateFlow(load())
 
     /** 当前数据快照（同时是唯一的变更通知源） */
@@ -74,36 +84,159 @@ class JsonDataStore internal constructor(
 
     fun snapshot(): JsonData = _state.value
 
-    /** 读取 JSON 文件；文件不存在或解析失败时返回空数据 */
+    /** 写入中断时保留上一份可读文件，解析失败不得默认为空台账。 */
     private fun load(): JsonData {
-        if (!file.exists()) return JsonData()
-        return runCatching {
-            val text = file.readText()
-            if (text.isBlank()) return JsonData()
-            parseJson(JSONObject(text))
-        }.getOrDefault(JsonData())
-    }
-
-    /** 原子写入并更新观察者 */
-    fun save(data: JsonData) {
-        val tmp = File(dir, FILE_NAME + ".tmp")
-        tmp.writeText(toJsonString(data))
-        if (tmp.renameTo(file)) {
-            _state.value = data
-        } else {
-            tmp.delete()
+        if (dir.resolve(".pending-import").exists()) recoverImport()
+        val previous = File(dir, "data.json.previous")
+        fun read(source: File): JsonData {
+            val root = JSONObject(source.readText())
+            require(root.optJSONArray("entries") != null && root.optJSONArray("profile") != null &&
+                root.optJSONArray("customDrugs") != null)
+            return parseJson(root)
+        }
+        if (!file.exists() && !previous.exists()) return JsonData()
+        return try {
+            read(file)
+        } catch (failure: Exception) {
+            if (failure is IOException && file.exists()) throw failure
+            if (!previous.exists()) throw failure
+            val recovered = read(previous)
+            if (file.exists() && !file.renameTo(File(dir, "damaged-${System.currentTimeMillis()}.json"))) {
+                throw IOException("无法保留损坏的台账", failure)
+            }
+            if (!previous.renameTo(file)) throw IOException("无法恢复台账", failure)
+            recoveredFromBackup = true
+            recovered
         }
     }
 
-    /**
-     * 导入一份由本应用「导出数据」生成的 JSON，替换当前本地数据。
-     * 解析与校验在写入前完成，文件无效时不会改动现有数据。
-     */
-    fun importJsonString(raw: String): JsonData {
-        val data = decodeImportJson(raw)
-        save(data)
-        check(_state.value == data) { "导入失败：无法写入本地数据" }
-        return data
+    private fun replace(target: File, text: String) {
+        val tmp = File(dir, target.name + ".tmp")
+        val previous = File(dir, target.name + ".previous")
+        tmp.outputStream().use { stream ->
+            stream.write(text.toByteArray(Charsets.UTF_8))
+            stream.fd.sync()
+        }
+        if (target.exists()) {
+            if (previous.exists() && !previous.delete()) throw IOException("无法更新备份")
+            if (!target.renameTo(previous)) throw IOException("无法备份原文件")
+        }
+        if (!tmp.renameTo(target)) {
+            previous.renameTo(target)
+            throw IOException("无法写入本地数据")
+        }
+    }
+
+    private fun save(data: JsonData) {
+        replace(file, toJsonString(data))
+        _state.value = data
+    }
+
+    @Synchronized
+    internal fun <T> transaction(block: (JsonData) -> Pair<JsonData, T>): T {
+        val (next, result) = block(snapshot())
+        save(next)
+        return result
+    }
+
+    @Synchronized
+    fun importJsonString(raw: String): JsonData = importData(decodeImportJson(raw))
+
+    @Synchronized
+    internal fun importData(
+        data: JsonData,
+        documents: File? = null,
+        merge: Boolean = false,
+    ): JsonData = synchronized(documentLock) {
+        val next = if (merge) snapshot().mergedWith(data) else data
+        val backup = dir.resolve("before-import.json")
+        val oldFolder = if (backup.isFile) runCatching { snapshotFolder(backup.readText()) }.getOrNull() else null
+        val json = JSONObject(exportJsonString())
+        if (documents != null) {
+            val folder = dir.resolve("snapshot-" + java.util.UUID.randomUUID())
+            check(folder.mkdir())
+            try {
+                for (name in documentFolders.keys) {
+                    val live = dir.resolve(name)
+                    val existing = folder.resolve(name)
+                    if (live.exists()) live.copyRecursively(existing) else check(existing.mkdir())
+                }
+                json.put("documentSnapshot", folder.name)
+                replace(backup, json.toString())
+            } catch (e: Exception) {
+                folder.deleteRecursively()
+                throw e
+            }
+            val pending = dir.resolve(".pending-import")
+            check(pending.createNewFile())
+            try {
+                for ((name, suffix) in documentFolders) {
+                    val live = dir.resolve(name)
+                    if (!live.isDirectory) check(live.mkdir())
+                    if (!merge) {
+                        for (file in checkNotNull(live.listFiles())) {
+                            if (file.isFile && file.name.endsWith(suffix)) check(file.delete())
+                        }
+                    }
+                    val incoming = documents.resolve(name)
+                    if (incoming.exists()) {
+                        for (file in checkNotNull(incoming.listFiles())) {
+                            val target = live.resolve(file.name)
+                            if (file.isFile && file.name.endsWith(suffix) && !target.exists()) file.copyTo(target)
+                        }
+                    }
+                }
+                replace(file, toJsonString(next))
+                check(pending.delete())
+                _state.value = next
+            } catch (e: Exception) {
+                recoverImport()
+                throw e
+            }
+        } else {
+            replace(backup, json.toString())
+            save(next)
+        }
+        oldFolder?.deleteRecursively()
+        dir.resolve("before-import.json.previous").delete()
+        next
+    }
+
+    internal fun snapshotFolder(raw: String): File? {
+        val name = JSONObject(raw).optString("documentSnapshot")
+        if (name.isEmpty()) return null
+        require(Regex("snapshot-[0-9a-f-]{36}").matches(name))
+        return dir.resolve(name).also { folder ->
+            require(documentFolders.keys.all { folder.resolve(it).isDirectory }) { "处方或报告快照已丢失" }
+        }
+    }
+
+    // 只有在处方、报告与台账均写入成功后才移除标记。进程被中断时下次启动回滚。
+    private fun recoverImport() {
+        val raw = beforeImport()
+        val original = checkNotNull(snapshotFolder(raw))
+        for (name in documentFolders.keys) {
+            val live = dir.resolve(name)
+            check(live.deleteRecursively())
+            original.resolve(name).copyRecursively(live)
+        }
+        replace(file, toJsonString(parseJson(JSONObject(raw))))
+        check(dir.resolve(".pending-import").delete())
+    }
+
+    @Synchronized
+    fun beforeImport(): String {
+        val backup = File(dir, "before-import.json")
+        val source = if (backup.exists()) backup else File(dir, "before-import.json.previous")
+        require(source.isFile) { "还没有导入前的备份" }
+        return source.readText()
+    }
+
+    @Synchronized
+    internal fun previousSave(): JsonData {
+        val previous = dir.resolve("data.json.previous")
+        require(previous.isFile) { "还没有上次保存的自动备份" }
+        return decodeImportJson(JSONObject(previous.readText()).put("app", EXPORT_APP_ID).toString())
     }
 
     /** 整份数据的 JSON 文本（含导出元信息，用于分享与复制） */
@@ -114,14 +247,14 @@ class JsonDataStore internal constructor(
         root.put("exportedAt", System.currentTimeMillis())
         root.put("app", "com.fangshen.manual")
         root.put("note", "芳沈手册数据导出：服药记录 / 个人画像 / 自定义药物")
-        root.put("entries", JSONArray(data.entries.map { it.toJson() }))
+        root.put("entries", JSONArray(data.entries.map { it.toJson(data.doseOrigins[it.id]) }))
         root.put("profile", JSONArray(data.profile.map { it.toJson() }))
         root.put("customDrugs", JSONArray(data.drugs.map { it.toJson() }))
         root.put("alerts", JSONArray(data.alerts.map { it.toJson() }))
         root.put("customEffects", JSONArray(data.customEffects.map { it.toJson() }))
         root.put("customPacks", JSONArray(data.customPacks.map { it.toJson() }))
         root.put("customInteractions", JSONArray(data.customInteractions.map { it.toJson() }))
-    root.put("customDocs", JSONArray(data.customDocs.map { customDocToJson(it) }))
+        root.put("customDocs", JSONArray(data.customDocs.map { customDocToJson(it) }))
         root.put("settings", data.settings.toJson())
         return root.toString(2)
     }
@@ -137,15 +270,18 @@ class JsonDataStore internal constructor(
     }
 
     /** 首次升级：从旧的 Room 数据库迁移到 JSON（文件已存在则跳过） */
-    suspend fun migrateFromRoomIfNeeded(db: AppDatabase) {
+    suspend fun migrateFromRoomIfNeeded(database: () -> AppDatabase) {
         if (file.exists()) return
+        val db = database()
         val entries = db.entryDao().allOnce()
         val profile = db.profileDao().allOnce()
+        val rulesByDrug = db.customDrugRuleDao().allOnce().groupBy { it.drugId }
+        val neurosByDrug = db.customDrugNeuroDao().allOnce().groupBy { it.drugId }
         val drugs = db.customDrugDao().allOnce().map { entity ->
             DrugJson(
                 entity = entity,
-                rules = db.customDrugRuleDao().allOnce().filter { it.drugId == entity.id },
-                neuros = db.customDrugNeuroDao().allOnce().filter { it.drugId == entity.id },
+                rules = rulesByDrug[entity.id].orEmpty(),
+                neuros = neurosByDrug[entity.id].orEmpty(),
             )
         }
         save(JsonData(entries = entries, profile = profile, drugs = drugs))
@@ -155,7 +291,7 @@ class JsonDataStore internal constructor(
         val root = JSONObject()
         root.put("schemaVersion", 1)
         root.put("updatedAt", System.currentTimeMillis())
-        root.put("entries", JSONArray(data.entries.map { it.toJson() }))
+        root.put("entries", JSONArray(data.entries.map { it.toJson(data.doseOrigins[it.id]) }))
         root.put("profile", JSONArray(data.profile.map { it.toJson() }))
         root.put("customDrugs", JSONArray(data.drugs.map { it.toJson() }))
         root.put("alerts", JSONArray(data.alerts.map { it.toJson() }))
@@ -164,7 +300,7 @@ class JsonDataStore internal constructor(
         root.put("customInteractions", JSONArray(data.customInteractions.map { it.toJson() }))
         root.put("customDocs", JSONArray(data.customDocs.map { customDocToJson(it) }))
         root.put("settings", data.settings.toJson())
-        return root.toString(2)
+        return root.toString()
     }
 
     companion object {
@@ -199,11 +335,44 @@ internal fun decodeImportJson(raw: String): JsonData {
     ) {
         throw IllegalArgumentException("备份文件缺少必要的数据字段")
     }
-    return try {
+    for (key in listOf("alerts", "customEffects", "customPacks", "customInteractions", "customDocs")) {
+        require(!root.has(key) || root.optJSONArray(key) != null) { "备份字段 $key 格式错误" }
+    }
+    require(!root.has("settings") || root.optJSONObject("settings") != null) { "设置格式错误" }
+    val data = try {
         parseJson(root)
     } catch (_: Exception) {
         throw IllegalArgumentException("备份内容不完整或格式有误")
     }
+    val ids = mutableSetOf<Long>()
+    val drugIds = DrugCatalog.all.mapTo(mutableSetOf()) { it.id }
+    for ((drug, rules) in data.drugs) {
+        require(drug.id in 1 until Long.MAX_VALUE && drugIds.add("custom:${drug.id}")) { "自定义药物编号无效或重复" }
+        require(drug.name.isNotBlank() && drug.halfLifeHours.isFinite() && drug.halfLifeHours > 0 &&
+            DoseUnit.entries.any { it.name == drug.doseUnit } && Route.entries.any { it.name == drug.route } &&
+            rules.all { it.threshold.toBigDecimalOrNull() != null }) { "自定义药物「${drug.name}」参数无效" }
+    }
+    for ((index, entry) in data.entries.withIndex()) {
+        val label = "第 ${index + 1} 条记录"
+        val rawEntry = root.getJSONArray("entries").getJSONObject(index)
+        require(rawEntry.optString("id").toLongOrNull() == entry.id &&
+            entry.id in 1 until Long.MAX_VALUE && ids.add(entry.id)) { "${label}编号无效或重复" }
+        require(rawEntry.optString("eventTime").toLongOrNull() == entry.eventTime &&
+            entry.eventTime in 1L..253402300799999L) { "${label}时间无效" }
+        require(EntryType.entries.any { it.name == rawEntry.optString("type") }) { "${label}类型无效" }
+        if (rawEntry.has("repeatDays")) {
+            require(entry.type == "SCHEDULE" && entry.repeatDays in com.fangshen.manual.alarm.repeatOptions &&
+                rawEntry.optString("repeatDays").toIntOrNull() == entry.repeatDays) { "${label}重复周期无效" }
+        }
+        if (entry.type != "DOSE") continue
+        // 删除过的自定义药物仍可保留其原始台账，预览时报告，计算时跳过。
+        val customId = entry.drugId?.takeIf { it.startsWith("custom:") }?.substringAfter(':')?.toLongOrNull()
+        require(entry.drugId in drugIds || (customId != null && customId in 1 until Long.MAX_VALUE)) { "${label}药物引用无效" }
+        require(positiveDose(entry.doseAmount.orEmpty()) != null) { "${label}剂量无效" }
+        require(entry.doseUnit == null || DoseUnit.entries.any { it.name == entry.doseUnit }) { "${label}单位无效" }
+        require(entry.route == null || Route.entries.any { it.name == entry.route }) { "${label}给药途径无效" }
+    }
+    return data
 }
 
 /** 导入确认框里的备份内容摘要。 */
@@ -217,6 +386,9 @@ internal fun describeImportData(data: JsonData): String {
         if (data.customPacks.isNotEmpty()) add("${data.customPacks.size} 个自定义效应包")
         if (data.customInteractions.isNotEmpty()) add("${data.customInteractions.size} 条自定义联用")
         if (data.customDocs.isNotEmpty()) add("${data.customDocs.size} 篇自建文档")
+        val ids = data.drugs.mapTo(mutableSetOf()) { "custom:${it.entity.id}" }
+        val missing = data.entries.count { it.drugId?.startsWith("custom:") == true && it.drugId !in ids }
+        if (missing > 0) add("$missing 条记录的自定义药物已删除，仅保留历史")
     }
     return parts.joinToString("、").ifEmpty { "仅包含设置或空数据" }
 }
@@ -225,6 +397,17 @@ private fun parseJson(root: JSONObject): JsonData = JsonData(
     entries = root.optJSONArray("entries")?.let { arr ->
         List(arr.length()) { i -> parseEntry(arr.getJSONObject(i)) }
     } ?: emptyList(),
+    doseOrigins = buildMap {
+        root.optJSONArray("entries")?.let { array ->
+            for (index in 0 until array.length()) {
+                val row = array.getJSONObject(index)
+                if (row.optString("type") != "DOSE") continue
+                val batch = row.opt("batchId") as? String ?: continue
+                val source = row.opt("prescription") as? String
+                if (batch.isNotBlank()) put(row.getLong("id"), DoseOrigin(batch, source))
+            }
+        }
+    },
     profile = root.optJSONArray("profile")?.let { arr ->
         List(arr.length()) { i -> parseProfile(arr.getJSONObject(i)) }
     } ?: emptyList(),
@@ -297,7 +480,11 @@ private fun parseAlert(o: JSONObject): AlertRule = AlertRule(
     conditionWeightMax = o.optInt("conditionWeightMax", -1).takeIf { it >= 0 },
 )
 
-private fun EntryEntity.toJson(): JSONObject = JSONObject().apply {
+private fun EntryEntity.toJson(origin: DoseOrigin?): JSONObject = JSONObject().apply {
+    origin?.let {
+        put("batchId", it.batchId)
+        it.prescription?.let { name -> put("prescription", name) }
+    }
     put("id", id)
     put("type", type)
     put("title", title)
@@ -310,6 +497,7 @@ private fun EntryEntity.toJson(): JSONObject = JSONObject().apply {
     durationMs?.let { put("durationMs", it) }
     put("eventTime", eventTime)
     put("notify", notify)
+    if (type == "SCHEDULE") put("repeatDays", repeatDays)
     put("createdAt", createdAt)
     put("updatedAt", updatedAt)
 }
@@ -327,6 +515,7 @@ private fun parseEntry(o: JSONObject): EntryEntity = EntryEntity(
     durationMs = if (o.has("durationMs")) o.getLong("durationMs") else null,
     eventTime = o.optLong("eventTime"),
     notify = o.optBoolean("notify", false),
+    repeatDays = o.optInt("repeatDays", 0),
     createdAt = o.optLong("createdAt"),
     updatedAt = o.optLong("updatedAt"),
 )
@@ -366,6 +555,7 @@ private fun DrugJson.toJson(): JSONObject = JSONObject().apply {
     e.routes?.let { put("routes", it) }
     put("addictive", e.addictive)
     put("addictionRatePerHour", e.addictionRatePerHour)
+    e.withdrawalNote?.let { put("withdrawalNote", it) }
     e.toleranceGroup?.let { put("toleranceGroup", it) }
     e.activeMetabolites?.let { put("activeMetabolites", it) }
     e.attributes?.let { put("attributes", it) }
@@ -411,6 +601,7 @@ private fun parseDrug(o: JSONObject): DrugJson = DrugJson(
         routes = o.optString("routes", "").ifEmpty { null },
         addictive = o.optBoolean("addictive", false),
         addictionRatePerHour = o.optDouble("addictionRatePerHour", 0.0),
+        withdrawalNote = o.optString("withdrawalNote", "").ifEmpty { null },
         toleranceGroup = o.optString("toleranceGroup", "").ifEmpty { null },
         activeMetabolites = o.optString("activeMetabolites", "").ifEmpty { null },
         attributes = o.optString("attributes", "").ifEmpty { null },

@@ -1,337 +1,274 @@
 package com.fangshen.manual.ui.home
 
-import com.fangshen.manual.ui.common.DrugPickCard
-
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowDropDown
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import com.fangshen.manual.ui.home.BottomModalPanel
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fangshen.manual.core.enzymeArrowsSuffix
-import com.fangshen.manual.core.formatDoseBD
-import com.fangshen.manual.model.DoseUnit
+import com.fangshen.manual.core.formatEventTime
+import com.fangshen.manual.data.LedgerResult
+import com.fangshen.manual.data.entity.EntryEntity
 import com.fangshen.manual.model.DrugInfo
-import com.fangshen.manual.model.Route
 import com.fangshen.manual.model.effectiveRoutes
-import java.math.BigDecimal
+import com.fangshen.manual.ui.common.DrugPickCard
+import com.fangshen.manual.ui.entry.DateTimePickers
+import com.fangshen.manual.ui.entry.DoseDraft
+import com.fangshen.manual.ui.entry.DoseFields
 
-/**
- * 服药抽屉：从底部弹出，填充四分之三屏高（顶部留四分之一空位），禁用拖拽手势，
- * 只能点击外部阴影或对话框按钮关闭。内容自上而下：搜索框、药物卡片列表、
- * 待服用列表、确认服用按钮。
- */
-@OptIn(ExperimentalMaterial3Api::class)
+private enum class DrugFilter(val label: String) { ALL("全部药物"), RECENT("最近服用"), FAVORITE("收藏") }
+
+internal fun recentDrugs(entries: List<EntryEntity>, index: Map<String, DrugInfo>, now: Long): List<DrugInfo> =
+    entries.asSequence().filter { it.type == "DOSE" && it.eventTime <= now }
+        .mapNotNull { index[it.drugId] }.filterNot { it.hiddenFromCatalog }
+        .distinctBy { it.id }.take(20).toList()
+
+private data class EditDose(val drug: DrugInfo, val item: QueueItem? = null)
+
 @Composable
 fun DosingSheet(
     viewModel: HomeViewModel,
     visible: Boolean,
+    favorites: Set<String>,
     onDismiss: () -> Unit,
+    onRecorded: (LedgerResult) -> Unit,
 ) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
-    var query by remember { mutableStateOf("") }
-    var customDrug by remember { mutableStateOf<DrugInfo?>(null) }
-    val screenHeight = LocalConfiguration.current.screenHeightDp
-
     BottomModalPanel(visible = visible, onDismiss = onDismiss) {
+        val state by viewModel.uiState.collectAsStateWithLifecycle()
+        val queue = viewModel.doseQueue.toList()
+        var query by remember { mutableStateOf("") }
+        var filter by remember { mutableStateOf(DrugFilter.ALL) }
+        var editing by remember { mutableStateOf<EditDose?>(null) }
+        var chooseTime by remember { mutableStateOf(false) }
+        val listState = rememberLazyListState()
+        val queueState = rememberLazyListState()
+        val maxQueueHeight = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp / 4).dp
+        val focus = androidx.compose.ui.platform.LocalFocusManager.current
+        val recent = remember(state.entries, state.drugIndex, state.now) {
+            recentDrugs(state.entries, state.drugIndex, state.now)
+        }
+        val filtered = remember(state.drugs, recent, favorites, filter, query) {
+            val source = when (filter) {
+                DrugFilter.ALL -> state.drugs
+                DrugFilter.RECENT -> recent
+                DrugFilter.FAVORITE -> state.drugs.filter { it.id in favorites }
+            }
+            val key = query.trim()
+            source.filter { drug ->
+                !drug.hiddenFromCatalog && (key.isEmpty() || drug.name.contains(key, ignoreCase = true) ||
+                    drug.subjectiveTags.any { it.contains(key, ignoreCase = true) })
+            }
+        }
+        LaunchedEffect(filter, query) { listState.scrollToItem(0) }
+        var previousSize by remember { mutableIntStateOf(queue.size) }
+        LaunchedEffect(queue.size) {
+            val appended = queue.size > previousSize
+            previousSize = queue.size
+            if (appended) {
+                withFrameNanos { } // 等新行进入布局后再判断是否需要滚动
+                val layout = queueState.layoutInfo
+                val last = layout.visibleItemsInfo.lastOrNull()
+                if (!queueState.isScrollInProgress &&
+                    (last?.key != queue.last().id || last.offset + last.size > layout.viewportEndOffset)
+                ) {
+                    queueState.animateScrollToItem(queue.lastIndex)
+                }
+            }
+        }
         Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height((screenHeight * 3 / 4).dp),
+            modifier = Modifier.fillMaxWidth().fillMaxHeight(0.9f),
             shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-            color = MaterialTheme.colorScheme.surface,
         ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 16.dp),
-        ) {
-            Text(
-                text = "服药",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(top = 17.dp, bottom = 8.dp),
-            )
-            OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
-                label = { Text("搜索药物") },
-                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-                singleLine = true,
-                shape = RoundedCornerShape(50),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 8.dp),
-            )
-
-            val filtered = state.drugs
-                .filter { !it.hiddenFromCatalog }
-                .filter {
-                    query.isBlank() || it.name.contains(query.trim(), ignoreCase = true) ||
-                        it.subjectiveTags.any { tag -> tag.contains(query.trim(), ignoreCase = true) }
+            Column(Modifier.navigationBarsPadding().imePadding().padding(horizontal = 16.dp)) {
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("服药", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.weight(1f))
+                    TextButton(onClick = { chooseTime = true }, enabled = !viewModel.saving) {
+                        Icon(Icons.Rounded.Schedule, contentDescription = "设置服药时间", modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(viewModel.recordTime?.let { formatEventTime(it) } ?: "现在")
+                    }
                 }
-
-            // 药物列表
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-            ) {
-                items(filtered, key = { it.id }) { drug ->
-                    DrugPickCard(
-                        drug = drug,
-                        onClick = {
-                            val perTablet = drug.tabletDose
-                            if (perTablet != null && perTablet > java.math.BigDecimal.ZERO) {
-                                viewModel.takeTablet(drug)
-                            } else {
-                                customDrug = drug
-                            }
-                        },
-                        onLongClick = { customDrug = drug },
-                    )
+                OutlinedTextField(
+                    value = query, onValueChange = { query = it },
+                    placeholder = { Text("搜索药名或分类") },
+                    leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                    trailingIcon = {
+                        if (query.isNotEmpty()) IconButton(onClick = { query = "" }) {
+                            Icon(Icons.Rounded.Close, contentDescription = "清除搜索")
+                        }
+                    },
+                    singleLine = true, shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth(),
+                )
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    DrugFilter.entries.forEach { option ->
+                        FilterChip(selected = option == filter, onClick = { filter = option },
+                            label = { Text(option.label) })
+                    }
                 }
-            }
-
-            HorizontalDivider(
-                color = MaterialTheme.colorScheme.outlineVariant,
-                modifier = Modifier.padding(vertical = 4.dp),
-            )
-            Text(
-                text = "待服用",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(bottom = 2.dp),
-            )
-
-            // 待服用列表（行高间隙 2dp）
-            val queuedDrugs = viewModel.doseQueue.mapNotNull { item ->
-                state.drugs.firstOrNull { it.id == item.drugId }
-            }
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-            ) {
-                items(viewModel.doseQueue, key = { it.id }) { item ->
-                    val drug = state.drugs.firstOrNull { it.id == item.drugId }
-                    if (drug != null) {
-                        QueueRow(
+                LazyColumn(Modifier.fillMaxWidth().weight(1.4f), state = listState) {
+                    if (filtered.isEmpty()) item {
+                        val hint = when {
+                            query.isNotBlank() -> "当前分类下没有匹配的药物"
+                            filter == DrugFilter.FAVORITE -> "点击药物旁的星标即可收藏"
+                            filter == DrugFilter.RECENT -> "记录服药后，最近服用的药物会显示在这里"
+                            else -> "暂无可选药物"
+                        }
+                        Text(hint, modifier = Modifier.padding(12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    items(filtered, key = { it.id }) { drug ->
+                        DrugPickCard(
                             drug = drug,
-                            tablets = item.tablets,
-                            customAmount = item.customAmount,
-                            suffix = enzymeArrowsSuffix(
-                                drug,
-                                queuedDrugs.filter { it.id != drug.id },
-                            ),
-                            onRemove = { viewModel.removeQueueItem(item) },
+                            favorite = drug.id in favorites,
+                            onFavorite = { viewModel.toggleFavorite(drug.id) },
+                            onClick = {
+                                focus.clearFocus()
+                                if (drug.tabletDose?.signum() == 1) viewModel.takeTablet(drug)
+                                else editing = EditDose(drug)
+                            },
+                            onLongClick = { focus.clearFocus(); editing = EditDose(drug) },
                         )
                     }
                 }
-            }
-
-            Button(
-                onClick = { viewModel.confirmQueue(onDone = onDismiss) },
-                enabled = viewModel.doseQueue.isNotEmpty(),
-                shape = RoundedCornerShape(50),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 12.dp),
-            ) {
-                Text("确认服用")
+                HorizontalDivider(Modifier.padding(top = 4.dp))
+                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("待服用（${queue.size}）", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                    if (queue.isNotEmpty()) {
+                        Text("点药名调整剂量", style = MaterialTheme.typography.bodySmall)
+                        TextButton(onClick = viewModel::clearQueue, enabled = !viewModel.saving) { Text("清空") }
+                    } else {
+                        Text("点击加一片，长按自定义", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 12.dp))
+                    }
+                }
+                val drugs = remember(queue, state.drugIndex) { queue.mapNotNull { state.drugIndex[it.drugId] } }
+                LazyColumn(
+                    Modifier.fillMaxWidth().animateContentSize(tween(150)).heightIn(max = maxQueueHeight),
+                    state = queueState,
+                ) {
+                    items(queue, key = { it.id }) { item ->
+                        Box(Modifier.animateItem(placementSpec = tween(160))) {
+                            val drug = state.drugIndex[item.drugId]
+                            if (drug == null) {
+                                TextButton(onClick = { viewModel.removeQueueItem(item) }) { Text("药物已移除，点击清除此项") }
+                            } else {
+                                QueueRow(item, drug, enzymeArrowsSuffix(drug, drugs),
+                                    enabled = !viewModel.saving, onEdit = { editing = EditDose(drug, item) },
+                                    onAdjust = { viewModel.adjustTablets(item, it) },
+                                    onRemove = { viewModel.removeQueueItem(item) })
+                            }
+                        }
+                    }
+                }
+                viewModel.queueError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                Button(
+                    onClick = { viewModel.confirmQueue(onRecorded) },
+                    enabled = visible && !viewModel.saving && queue.isNotEmpty(),
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                ) {
+                    Text(when {
+                        viewModel.saving -> "正在保存…"
+                        viewModel.recordTime != null -> "确认补录（${queue.size} 条）"
+                        else -> "确认服用（${queue.size} 条）"
+                    })
+                }
             }
         }
-        }
-    }
 
-    customDrug?.let { drug ->
-        CustomDoseDialog(
-            drugName = drug.name,
-            drug = drug,
-            onConfirm = { amount, unit, route ->
-                viewModel.addCustomDose(drug, amount, unit, route)
-                customDrug = null
-            },
-            onDismiss = { customDrug = null },
-        )
+        if (chooseTime) {
+            var time by remember { mutableLongStateOf(viewModel.recordTime ?: System.currentTimeMillis()) }
+            AlertDialog(
+                onDismissRequest = { chooseTime = false },
+                title = { Text("本次服药时间") },
+                text = {
+                    Column {
+                        Text(formatEventTime(time))
+                        DateTimePickers(time) { time = it }
+                        if (time > System.currentTimeMillis()) {
+                            Text("补录时间不能晚于现在", color = MaterialTheme.colorScheme.error)
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(enabled = time <= System.currentTimeMillis(), onClick = {
+                        viewModel.selectRecordTime(time)
+                        chooseTime = false
+                    }) { Text("使用此时间") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { viewModel.selectRecordTime(null); chooseTime = false }) { Text("改为现在") }
+                },
+            )
+        }
+        editing?.let { (drug, item) ->
+            var draft by remember(drug, item) {
+                mutableStateOf(item?.toDraft(drug) ?: DoseDraft("", drug.doseUnit, drug.effectiveRoutes().first()))
+            }
+            AlertDialog(
+                onDismissRequest = { editing = null },
+                title = { Text(drug.name) },
+                text = {
+                    Column(Modifier.verticalScroll(rememberScrollState())) {
+                        DoseFields(draft, drug) { draft = it }
+                    }
+                },
+                confirmButton = {
+                    TextButton(enabled = draft.amount != null && !viewModel.saving, onClick = {
+                        if (item == null) viewModel.addCustomDose(drug, draft.amount!!, draft.unit, draft.route)
+                        else viewModel.replaceDose(item, draft)
+                        editing = null
+                    }) { Text(if (item == null) "加入待服用" else "保存修改") }
+                },
+                dismissButton = { TextButton(onClick = { editing = null }) { Text("取消") } },
+            )
+        }
     }
 }
 
 @Composable
 private fun QueueRow(
+    item: QueueItem,
     drug: DrugInfo,
-    tablets: Int,
-    customAmount: BigDecimal?,
     suffix: String,
+    enabled: Boolean,
+    onEdit: () -> Unit,
+    onAdjust: (Int) -> Unit,
     onRemove: () -> Unit,
 ) {
-    val summary = when {
-        customAmount != null -> formatDoseBD(customAmount) + " " + drug.doseUnit.shortLabel
-        tablets > 0 && drug.tabletDose?.let { it > java.math.BigDecimal.ZERO } == true -> {
-            val per = drug.tabletDose!!
-            tablets.toString() + "t*" + formatDoseBD(per) + drug.doseUnit.shortLabel +
-                "=" + formatDoseBD(per.multiply(tablets.toBigDecimal())) + drug.doseUnit.shortLabel
+    val draft = item.toDraft(drug)
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).clickable(enabled = enabled, onClickLabel = "修改剂量和给药途径", onClick = onEdit)
+            .padding(vertical = 8.dp)) {
+            Text(drug.name + suffix, style = MaterialTheme.typography.titleSmall)
+            Text("${draft.text} ${draft.unit.shortLabel} · ${draft.route.label}", style = MaterialTheme.typography.bodySmall)
         }
-        else -> tablets.toString() + "片"
-    }
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 1.dp),
-    ) {
-        Box(
-            modifier = Modifier
-                .width(4.dp)
-                .height(20.dp)
-                .clip(RoundedCornerShape(2.dp))
-                .background(Color(com.fangshen.manual.model.SubjectiveTagColors.colorOf(drug))),
-        )
-        Text(
-            text = drug.name + suffix,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.weight(1f),
-        )
-        Text(
-            text = drug.route.label,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(
-            text = summary,
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        IconButton(onClick = onRemove, modifier = Modifier.size(40.dp)) {
-            Icon(Icons.Rounded.Close, contentDescription = "移除")
-        }
-    }
-}
-
-/** 长按给药：自定义剂量、单位与给药途径 */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun CustomDoseDialog(
-    drugName: String,
-    drug: DrugInfo,
-    onConfirm: (amount: BigDecimal, unit: DoseUnit, route: Route) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    var text by remember { mutableStateOf("") }
-    val routes = remember(drug) { drug.effectiveRoutes() }
-    var unit by remember { mutableStateOf(drug.doseUnit) }
-    var route by remember { mutableStateOf(routes.firstOrNull() ?: drug.route) }
-    var routeMenu by remember { mutableStateOf(false) }
-    val amount = runCatching { BigDecimal(text.trim()) }.getOrNull()
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("自定义给药") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(text = drugName, fontWeight = FontWeight.SemiBold)
-                OutlinedTextField(
-                    value = text,
-                    onValueChange = { text = it },
-                    label = { Text("剂量（数字）") },
-                    singleLine = true,
-                    isError = text.isNotEmpty() && (amount == null || amount <= BigDecimal.ZERO),
-                    supportingText = { Text("必填，须大于 0") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text("单位", style = MaterialTheme.typography.bodyMedium)
-                    DoseUnit.entries.forEach { u ->
-                        FilterChip(
-                            selected = unit == u,
-                            onClick = { unit = u },
-                            label = { Text(u.shortLabel) },
-                        )
-                    }
-                }
-                Box {
-                    OutlinedTextField(
-                        value = route.label,
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text("给药途径") },
-                        singleLine = true,
-                        trailingIcon = { Icon(Icons.Rounded.ArrowDropDown, contentDescription = null) },
-                        modifier = Modifier.fillMaxWidth().clickable { routeMenu = true },
-                    )
-                    DropdownMenu(
-                        expanded = routeMenu,
-                        onDismissRequest = { routeMenu = false },
-                    ) {
-                        routes.forEach { r ->
-                            DropdownMenuItem(
-                                text = { Text(r.label) },
-                                onClick = { route = r; routeMenu = false },
-                            )
-                        }
-                    }
-                }
+        if (item.customAmount == null) {
+            IconButton(onClick = { onAdjust(-1) }, enabled = enabled && item.tablets > 1) {
+                Icon(Icons.Rounded.Remove, contentDescription = "减少一片")
             }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = { amount?.let { onConfirm(it, unit, route) } },
-                enabled = amount != null && amount > BigDecimal.ZERO,
-            ) { Text("加入待服用") }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("取消") }
-        },
-    )
+            Text("${item.tablets} 片", modifier = Modifier.animateContentSize(tween(120)))
+            IconButton(onClick = { onAdjust(1) }, enabled = enabled) {
+                Icon(Icons.Rounded.Add, contentDescription = "增加一片")
+            }
+        } else {
+            IconButton(onClick = onEdit, enabled = enabled) { Icon(Icons.Rounded.Edit, contentDescription = "修改剂量") }
+        }
+        IconButton(onClick = onRemove, enabled = enabled) {
+            Icon(Icons.Rounded.Close, contentDescription = "移除${drug.name}")
+        }
+    }
 }

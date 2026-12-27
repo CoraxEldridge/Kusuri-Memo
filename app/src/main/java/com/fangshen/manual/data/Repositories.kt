@@ -11,8 +11,10 @@ import com.fangshen.manual.model.DrugInfo
 import com.fangshen.manual.model.toDrugInfo
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import java.util.concurrent.locks.ReentrantLock
-import kotlin.concurrent.withLock
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
 
 /**
  * 药物仓库：合并用户自定义药物（JSON 存储）与内置药物（领域知识目录）。
@@ -21,15 +23,15 @@ class DrugRepository(
     private val store: JsonDataStore,
 ) {
     /** 全部药物：自定义药物在前，内置药物按目录顺序随后 */
-    val drugs: Flow<List<DrugInfo>> = store.state.map { data ->
-        val custom = data.drugs.map { dj ->
+    val drugs: Flow<List<DrugInfo>> = store.state.map { it.drugs }.distinctUntilChanged().map { drugs ->
+        val custom = drugs.map { dj ->
             dj.entity.toDrugInfo(
                 rules = dj.rules,
                 neuros = dj.neuros,
             )
         }
         custom + DrugCatalog.all
-    }
+    }.flowOn(Dispatchers.Default)
 
     suspend fun customEntity(id: Long): CustomDrugEntity? =
         store.snapshot().drugs.firstOrNull { it.entity.id == id }?.entity
@@ -50,7 +52,10 @@ class DrugRepository(
     }
 
     suspend fun deleteDrug(entity: CustomDrugEntity) = store.write {
-        it.copy(drugs = it.drugs.filter { d -> d.entity.id != entity.id }) to Unit
+        it.copy(
+            drugs = it.drugs.filter { d -> d.entity.id != entity.id },
+            settings = it.settings.copy(favoriteDrugs = it.settings.favoriteDrugs - "custom:${entity.id}"),
+        ) to Unit
     }
 
     suspend fun loadRules(id: Long): List<CustomDrugRuleEntity> =
@@ -60,14 +65,14 @@ class DrugRepository(
         store.snapshot().drugs.firstOrNull { it.entity.id == id }?.neuros ?: emptyList()
 
     private fun nextDrugId(data: JsonData): Long =
-        (data.drugs.maxOfOrNull { it.entity.id } ?: 0L) + 1L
+        maxOf(data.drugs.maxOfOrNull { it.entity.id } ?: 0L,
+            data.entries.maxOfOrNull { it.drugId?.removePrefix("custom:")?.toLongOrNull() ?: 0L } ?: 0L) + 1L
 }
 
 class EntryRepository(private val store: JsonDataStore) {
 
-    val entries: Flow<List<EntryEntity>> = store.state.map { data ->
-        data.entries.sortedByDescending { e -> e.eventTime }
-    }
+    val entries: Flow<List<EntryEntity>> = store.state.map { it.entries }.distinctUntilChanged()
+        .map { it.sortedByDescending { entry -> entry.eventTime } }.flowOn(Dispatchers.Default)
 
     suspend fun getById(id: Long): EntryEntity? =
         store.snapshot().entries.firstOrNull { it.id == id }
@@ -77,39 +82,55 @@ class EntryRepository(private val store: JsonDataStore) {
         it.copy(entries = it.entries + entry.copy(id = id)) to id
     }
 
-    /** 批量写入（如一次点击处方中的多种药），只落盘一次，避免只写入一部分。 */
-    suspend fun insertAll(entries: List<EntryEntity>): List<Long> = store.write {
-        if (entries.isEmpty()) return@write it to emptyList()
-        var nextId = (it.entries.maxOfOrNull { e -> e.id } ?: 0L) + 1L
-        val inserted = entries.map { entry ->
-            val id = if (entry.id == 0L) nextId++ else entry.id
-            entry.copy(id = id)
+    /** 手动确认和处方共用同一事务，重复检查和写入之间不会插入另一批记录。 */
+    suspend fun recordDoses(
+        entries: List<EntryEntity>,
+        prescription: String? = null,
+        confirmedBatch: String? = null,
+    ): LedgerChange = store.write { data ->
+        require(entries.isNotEmpty() && entries.all { it.id == 0L && it.type == "DOSE" })
+        if (prescription != null) {
+            val previous = data.lastPrescriptionUses()[prescription]
+            if (previous != null && entries.first().createdAt - previous.createdAt in 0 until REPEAT_WINDOW_MS) {
+                val batch = data.doseOrigins.getValue(previous.id).batchId
+                if (batch != confirmedBatch) throw RecentPrescription(batch, previous.createdAt)
+            }
         }
-        it.copy(entries = it.entries + inserted) to inserted.map { entry -> entry.id }
+        val origin = DoseOrigin(java.util.UUID.randomUUID().toString(), prescription)
+        var nextId = (data.entries.maxOfOrNull { it.id } ?: 0L) + 1L
+        val inserted = entries.map { it.copy(id = nextId++) }
+        val origins = inserted.associate { it.id to origin }
+        data.copy(entries = data.entries + inserted, doseOrigins = data.doseOrigins + origins) to
+            LedgerChange(inserted, origins, added = true)
     }
 
-    suspend fun update(entry: EntryEntity) = store.write {
+    suspend fun removeRecords(expected: List<EntryEntity>): LedgerChange = store.write { it.removing(expected) }
+
+    suspend fun undo(change: LedgerChange) = store.write { it.reversing(change) to Unit }
+
+    suspend fun update(entry: EntryEntity, expected: EntryEntity? = null) = store.write {
+        if (expected != null && (entry.id != expected.id || expected !in it.entries)) throw LedgerConflict()
         it.copy(entries = it.entries.map { e -> if (e.id == entry.id) entry else e }) to Unit
     }
 
     suspend fun delete(entry: EntryEntity) = store.write {
-        it.copy(entries = it.entries.filter { e -> e.id != entry.id }) to Unit
+        it.removing(listOf(entry)).first to Unit
     }
 
     suspend fun deleteAll() = store.write {
-        it.copy(entries = emptyList()) to Unit
+        it.copy(entries = emptyList(), doseOrigins = emptyMap()) to Unit
     }
 
     suspend fun upcomingSchedules(from: Long): List<EntryEntity> =
         store.snapshot().entries.filter {
-            it.type == "SCHEDULE" && it.notify && it.eventTime > from
+            it.type == "SCHEDULE" && it.notify && (it.eventTime > from || it.repeatDays > 0)
         }
 }
 
 class ProfileRepository(private val store: JsonDataStore) {
 
-    val values: Flow<Map<String, String>> = store.state.map { data ->
-        data.profile.associate { e -> e.key to e.valueText }
+    val values: Flow<Map<String, String>> = store.state.map { it.profile }.distinctUntilChanged().map { profile ->
+        profile.associate { e -> e.key to e.valueText }
     }
 
     /** 当前画像命中的类别与具体条目名集合（供预警规则匹配） */
@@ -130,8 +151,8 @@ class ProfileRepository(private val store: JsonDataStore) {
 /** 预警规则仓库：联用/画像规则的增删改查 */
 class AlertRepository(private val store: JsonDataStore) {
 
-    val rules: Flow<List<AlertRule>> = store.state.map { data ->
-        data.alerts.filter { it.name.isNotEmpty() }.sortedByDescending { it.id }
+    val rules: Flow<List<AlertRule>> = store.state.map { it.alerts }.distinctUntilChanged().map { alerts ->
+        alerts.filter { it.name.isNotEmpty() }.sortedByDescending { it.id }
     }
 
     suspend fun add(
@@ -169,10 +190,4 @@ class AlertRepository(private val store: JsonDataStore) {
  */
 suspend fun <T> JsonDataStore.write(
     block: (JsonData) -> Pair<JsonData, T>,
-): T = STORE_LOCK.withLock {
-    val (data, result) = block(snapshot())
-    save(data)
-    result
-}
-
-private val STORE_LOCK = ReentrantLock()
+): T = withContext(Dispatchers.IO) { transaction(block) }

@@ -25,13 +25,13 @@ class PrescriptionRepository(private val context: Context) {
         if (f.isFile) runCatching { f.readText() }.getOrNull() else null
     }
 
-    fun write(displayName: String, content: String) {
+    fun write(displayName: String, content: String) = synchronized(documentLock) {
         fileOf(displayName).writeText(content)
     }
 
     fun exists(displayName: String): Boolean = fileOf(displayName).isFile
 
-    fun delete(displayName: String): Boolean = fileOf(displayName).delete()
+    fun delete(displayName: String): Boolean = synchronized(documentLock) { fileOf(displayName).delete() }
 
     fun fileOf(displayName: String): File {
         val safe = displayName.trim().replace('/', '_').replace('\\', '_')

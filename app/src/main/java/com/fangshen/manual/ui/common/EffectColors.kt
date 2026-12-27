@@ -1,5 +1,7 @@
 package com.fangshen.manual.ui.common
 
+import com.fangshen.manual.ui.theme.LocalDarkMode
+import com.fangshen.manual.ui.theme.gray
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
@@ -7,12 +9,19 @@ import com.fangshen.manual.engine.EffectEngine
 import com.fangshen.manual.model.EffectSeverity
 import com.fangshen.manual.model.EffectValence
 
+internal fun darkEffectColors(severity: EffectSeverity): Pair<Color, Color> = when (severity) {
+    EffectSeverity.MILD -> gray(53) to gray(245)
+    EffectSeverity.MODERATE -> gray(94) to Color.White
+    EffectSeverity.SEVERE -> gray(228) to gray(15)
+}
+
 /**
  * 效应取色：首页效应标签与详情抽屉的权重文本共用同一套配色，
  * 保证“重度正面=橙”之类的程度颜色在两处一致。效应包按程度取粉色系。
  */
 @Composable
 fun effectGroupColors(group: EffectEngine.EffectGroup): Pair<Color, Color> {
+    if (LocalDarkMode.current) return darkEffectColors(group.severity)
     val isSevereNegative = group.severity == EffectSeverity.SEVERE &&
         group.def?.valence == EffectValence.NEGATIVE
     val isNeutral = group.def?.valence == EffectValence.NEUTRAL

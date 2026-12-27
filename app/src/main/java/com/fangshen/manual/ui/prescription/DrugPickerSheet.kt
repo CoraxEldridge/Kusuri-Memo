@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -54,6 +56,13 @@ fun DrugPickerSheet(
     onDismiss: () -> Unit,
     onPick: (name: String, dose: String) -> Unit,
 ) {
+    BottomModalPanel(visible = visible, onDismiss = onDismiss) {
+        DrugPickerContent(onDismiss, onPick)
+    }
+}
+
+@Composable
+private fun DrugPickerContent(onDismiss: () -> Unit, onPick: (String, String) -> Unit) {
     val context = LocalContext.current
     val catalog by (context.applicationContext as FangShenApplication)
         .drugRepository.drugs
@@ -62,75 +71,74 @@ fun DrugPickerSheet(
     var doseFor by remember { mutableStateOf<DrugInfo?>(null) }
     val screenHeight = LocalConfiguration.current.screenHeightDp
 
-    BottomModalPanel(visible = visible, onDismiss = onDismiss) {
-        Surface(
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height((screenHeight * 3 / 4).dp),
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        color = MaterialTheme.colorScheme.surface,
+    ) {
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .height((screenHeight * 3 / 4).dp),
-            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-            color = MaterialTheme.colorScheme.surface,
+                .fillMaxSize()
+                .navigationBarsPadding().imePadding()
+                .padding(horizontal = 16.dp),
         ) {
-            Column(
+            Text(
+                text = "从药库添加药物（" + catalog.count { !it.hiddenFromCatalog } + " 种）",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(top = 17.dp, bottom = 8.dp),
+            )
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                label = { Text("搜索药物、类别或标签") },
+                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                singleLine = true,
+                shape = RoundedCornerShape(50),
                 modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 16.dp),
+                    .fillMaxWidth()
+                    .padding(bottom = 8.dp),
+            )
+            val filtered = catalog
+                .filter { !it.hiddenFromCatalog }
+                .filter {
+                query.isBlank() ||
+                    it.name.contains(query.trim(), ignoreCase = true) ||
+                    it.subjectiveTags.any { tag -> tag.contains(query.trim(), ignoreCase = true) } ||
+                    it.moleculeTag.contains(query.trim(), ignoreCase = true)
+                }
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
             ) {
-                Text(
-                    text = "从药库添加药物（" + catalog.count { !it.hiddenFromCatalog } + " 种）",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(top = 17.dp, bottom = 8.dp),
-                )
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    label = { Text("搜索药物、类别或标签") },
-                    leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-                    singleLine = true,
-                    shape = RoundedCornerShape(50),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 8.dp),
-                )
-                val filtered = catalog
-                    .filter { !it.hiddenFromCatalog }
-                    .filter {
-                    query.isBlank() ||
-                        it.name.contains(query.trim(), ignoreCase = true) ||
-                        it.subjectiveTags.any { tag -> tag.contains(query.trim(), ignoreCase = true) } ||
-                        it.moleculeTag.contains(query.trim(), ignoreCase = true)
-                    }
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                ) {
-                    items(filtered, key = { it.id }) { drug ->
-                        DrugPickCard(
-                            drug = drug,
-                            onClick = {
-                                val perTablet = drug.tabletDose
-                                if (perTablet != null && perTablet > BigDecimal.ZERO) {
-                                    onPick(
-                                        drug.name,
-                                        formatDoseBD(perTablet) + " " + drug.doseUnit.label,
-                                    )
-                                } else {
-                                    doseFor = drug
-                                }
-                            },
-                            onLongClick = { doseFor = drug },
-                        )
-                    }
+                items(filtered, key = { it.id }) { drug ->
+                    DrugPickCard(
+                        drug = drug,
+                        onClick = {
+                            val perTablet = drug.tabletDose
+                            if (perTablet != null && perTablet > BigDecimal.ZERO) {
+                                onPick(
+                                    drug.name,
+                                    formatDoseBD(perTablet) + " " + drug.doseUnit.label,
+                                )
+                            } else {
+                                doseFor = drug
+                            }
+                        },
+                        onLongClick = { doseFor = drug },
+                    )
                 }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 10.dp),
-                    horizontalArrangement = Arrangement.End,
-                ) {
-                    Button(onClick = onDismiss) { Text("完成") }
-                }
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 10.dp),
+                horizontalArrangement = Arrangement.End,
+            ) {
+                Button(onClick = onDismiss) { Text("完成") }
             }
         }
     }
@@ -165,7 +173,7 @@ private fun PrescriptionDoseDialog(
                 Text(text = drugName, fontWeight = FontWeight.SemiBold)
                 OutlinedTextField(
                     value = text,
-                    onValueChange = { v -> text = v.filter { it.isDigit() || it == '.' } },
+                    onValueChange = { v -> text = v },
                     label = { Text("剂量（单位：" + unitLabel + "）") },
                     placeholder = { Text("如 37.5") },
                     singleLine = true,
@@ -179,6 +187,7 @@ private fun PrescriptionDoseDialog(
         },
         confirmButton = {
             Button(
+                enabled = com.fangshen.manual.core.positiveDose(text) != null,
                 onClick = {
                     val cleaned = text.trim()
                     if (cleaned.isNotEmpty()) onConfirm(cleaned + " " + unitLabel)

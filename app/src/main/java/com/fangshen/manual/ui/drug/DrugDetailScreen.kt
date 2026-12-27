@@ -1,5 +1,7 @@
 package com.fangshen.manual.ui.drug
 
+import com.fangshen.manual.ui.theme.LocalDarkMode
+import com.fangshen.manual.ui.theme.drugMarkerColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -71,7 +73,7 @@ fun DrugDetailScreen(
                                 .height(22.dp)
                                 .clip(RoundedCornerShape(2.dp))
                                 .background(
-                                    Color(drug?.let { SubjectiveTagColors.colorOf(it) } ?: 0xFF000000L),
+                                    drugMarkerColor(Color(drug?.let { SubjectiveTagColors.colorOf(it) } ?: 0xFF000000L)),
                                 ),
                         )
                         Text(drug?.name ?: "药物详情")
@@ -143,16 +145,23 @@ fun DrugDetailScreen(
 
 /** 联用预警：近 7 天有在服的其他药物且存在机制冲突时以黄色条卡片提示 */
 @Composable
+private fun warningCardColors() = if (LocalDarkMode.current) {
+    CardDefaults.cardColors(
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+    )
+} else {
+    CardDefaults.cardColors(containerColor = Color(0xFFFFF3E0), contentColor = Color(0xFF5D4037))
+}
+
+@Composable
 private fun InteractionWarningCards(viewModel: DrugDetailViewModel) {
     val warnings by viewModel.interactions.collectAsStateWithLifecycle()
     if (warnings.isEmpty()) return
     warnings.forEach { w ->
         Card(
             shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = Color(0xFFFFF3E0),
-                contentColor = Color(0xFF5D4037),
-            ),
+            colors = warningCardColors(),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp),
@@ -165,7 +174,7 @@ private fun InteractionWarningCards(viewModel: DrugDetailViewModel) {
                     Icon(
                         Icons.Rounded.Warning,
                         contentDescription = null,
-                        tint = Color(0xFFEF6C00),
+                        tint = if (LocalDarkMode.current) MaterialTheme.colorScheme.onSurface else Color(0xFFEF6C00),
                         modifier = Modifier.padding(end = 6.dp).size(18.dp),
                     )
                     Text(
@@ -199,10 +208,7 @@ private fun InteractionKnowledgeCards(viewModel: DrugDetailViewModel) {
         items.forEach { k ->
             Card(
                 shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = Color(0xFFFFF3E0),
-                    contentColor = Color(0xFF5D4037),
-                ),
+                colors = warningCardColors(),
             ) {
                 Column(
                     modifier = Modifier.padding(12.dp),
@@ -212,7 +218,7 @@ private fun InteractionKnowledgeCards(viewModel: DrugDetailViewModel) {
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        val tint = Color(0xFFE65100)
+                        val tint = if (LocalDarkMode.current) MaterialTheme.colorScheme.onSurface else Color(0xFFE65100)
                         RoundedChip(k.chipA, tint)
                         Text("与", style = MaterialTheme.typography.bodySmall)
                         RoundedChip(k.chipB, tint)

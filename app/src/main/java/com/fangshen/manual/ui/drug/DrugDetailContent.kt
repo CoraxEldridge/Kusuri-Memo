@@ -1,5 +1,7 @@
 package com.fangshen.manual.ui.drug
 
+import com.fangshen.manual.ui.theme.LocalDarkMode
+import com.fangshen.manual.ui.theme.drugMarkerColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -52,7 +54,7 @@ fun DrugDetailContent(drug: DrugInfo, modifier: Modifier = Modifier) {
                     .width(5.dp)
                     .height(22.dp)
                     .clip(RoundedCornerShape(2.dp))
-                    .background(Color(SubjectiveTagColors.colorOf(drug))),
+                    .background(drugMarkerColor(Color(SubjectiveTagColors.colorOf(drug)))),
             )
             Text(
                 text = drug.name,
@@ -274,6 +276,7 @@ fun AttributeRangeBar(attr: DrugAttribute, modifier: Modifier = Modifier) {
                 val hit = level in attr.from..attr.to
                 val color = when {
                     !hit -> MaterialTheme.colorScheme.surfaceVariant
+                    LocalDarkMode.current -> MaterialTheme.colorScheme.onSurface
                     level < 0 -> Color(0xFFD32F2F)
                     else -> Color(0xFF1E5FA8)
                 }

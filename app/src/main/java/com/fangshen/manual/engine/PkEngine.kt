@@ -133,6 +133,7 @@ object PkEngine {
 
         private val firstDoseHoursAgo = doses.maxOfOrNull { it.hoursAgoAtNow } ?: 0.0
         private val tStart = minOf(xsHours.minOrNull() ?: 0.0, -firstDoseHoursAgo)
+        private val windowStart = xsHours.minOrNull() ?: 0.0
         private val tEnd = xsHours.maxOrNull() ?: 0.0
         private val defRoute = drug.effectiveRoutes().first()
 
@@ -156,27 +157,27 @@ object PkEngine {
                 injected = r == Route.IV || r == Route.IM,
             )
         }
-            .filter { it.mg > 0.0 }.sortedBy { it.t }.toMutableList()
+            .filter { it.mg > 0.0 }.sortedBy { it.t }
+        private var nextEvent = 0
 
         private var aGut = 0.0
         private var aC = 0.0
-        private var kaNow = pending.firstOrNull()?.ka ?: absorptionConstant(drug, defRoute)
+        private var kaNow = pending.getOrNull(nextEvent)?.ka ?: absorptionConstant(drug, defRoute)
         /** 积分轨迹（t, 血药浓度），结束后对 xs 线性插值 */
         private val trail = ArrayList<DoubleArray>(4096)
 
         fun run(): List<Double> {
-            preState()
             record(tStart)
             var t = tStart
             val h = 0.1
             while (t < tEnd - 1e-9) {
-                val nextT = (pending.firstOrNull()?.t ?: Double.POSITIVE_INFINITY).coerceAtMost(t + h)
+                val nextT = (pending.getOrNull(nextEvent)?.t ?: Double.POSITIVE_INFINITY).coerceAtMost(t + h)
                 val step = (nextT - t).coerceAtLeast(1e-6)
                 rk4(step, t)
                 t = nextT
-                val ev = pending.firstOrNull()
+                val ev = pending.getOrNull(nextEvent)
                 if (ev != null && abs(ev.t - t) < 1e-9) {
-                    pending.removeAt(0)
+                    nextEvent++
                     kaNow = ev.ka
                     if (ev.injected) {
                         aC += ev.mg
@@ -190,6 +191,12 @@ object PkEngine {
         }
 
         private fun record(t: Double) {
+            // 保留窗口前最后一个采样点以便插值，不保留整段历史轨迹。
+            if (t < windowStart && trail.isNotEmpty()) {
+                trail[0][0] = t
+                trail[0][1] = aC / vd / mg
+                return
+            }
             trail.add(doubleArrayOf(t, aC / vd / mg))
         }
 
@@ -208,23 +215,6 @@ object PkEngine {
             val t1 = trail[hi][0]; val v1 = trail[hi][1]
             if (t1 - t0 < 1e-12) return v0
             return v0 + (v1 - v0) * (x - t0) / (t1 - t0)
-        }
-
-        /** 早于窗口起点的剂量残留：近似按线性衰减折算初始状态 */
-        /** 早于窗口起点的剂量残留：近似按线性衰减折算初始状态 */
-        private fun preState() {
-            for (e in pending.toList()) {
-                if (e.t >= tStart) break
-                val elapsed = tStart - e.t
-                if (e.injected) {
-                    aC += e.mg * exp(-ke0 * elapsed)
-                } else {
-                    val total = e.mg * doseFraction(defRoute, e.mg)
-                    val remainGut = total * exp(-e.ka * elapsed)
-                    aGut += remainGut
-                    aC += (total - remainGut) * exp(-ke0 * elapsed)
-                }
-            }
         }
 
         private fun inductionFactor(t: Double): Double {

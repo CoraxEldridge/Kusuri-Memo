@@ -58,7 +58,14 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import com.fangshen.manual.alarm.AlarmScheduler
+import com.fangshen.manual.alarm.nextOccurrence
+import com.fangshen.manual.alarm.repeatOptions
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import com.fangshen.manual.FangShenApplication
+import com.fangshen.manual.data.JsonData
+import com.fangshen.manual.data.BackupFiles
+import com.fangshen.manual.data.BackupTransfer
 import com.fangshen.manual.core.formatEventTime
 import com.fangshen.manual.data.decodeImportJson
 import com.fangshen.manual.data.describeImportData
@@ -97,6 +104,24 @@ fun ScheduleListScreen(
     viewModel: ScheduleListViewModel,
 ) {
     val items by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    var now by remember { androidx.compose.runtime.mutableLongStateOf(System.currentTimeMillis()) }
+    var precise by remember { mutableStateOf(AlarmScheduler.precise(context)) }
+    var requestSettings by remember { mutableStateOf(false) }
+    val showError: (String) -> Unit = { android.widget.Toast.makeText(context, it, android.widget.Toast.LENGTH_LONG).show() }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        while (true) {
+            kotlinx.coroutines.delay(30_000)
+            now = System.currentTimeMillis()
+        }
+    }
+    var canNotify by remember { mutableStateOf(AlarmScheduler.notificationsEnabled(context)) }
+    androidx.lifecycle.compose.LifecycleResumeEffect(context) {
+        now = System.currentTimeMillis()
+        precise = AlarmScheduler.precise(context)
+        canNotify = AlarmScheduler.notificationsEnabled(context)
+        onPauseOrDispose { }
+    }
     var pendingDelete by remember { mutableStateOf<EntryEntity?>(null) }
 
     Scaffold(
@@ -128,16 +153,17 @@ fun ScheduleListScreen(
             )
             return@Scaffold
         }
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
+        val ordered = remember(items, now) {
+            items.map { it to it.nextOccurrence(now) }.sortedBy { it.second ?: Long.MAX_VALUE }
+        }
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(innerPadding),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp, 16.dp, 16.dp, 96.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            items.forEach { entry ->
+            items(ordered, key = { it.first.id }) { (entry, next) ->
                 Card(
+                    onClick = { onNavigate(Routes.entryEdit(entry.id)) },
                     shape = RoundedCornerShape(20.dp),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
@@ -148,23 +174,40 @@ fun ScheduleListScreen(
                             .fillMaxWidth()
                             .padding(16.dp),
                     ) {
-                        Column(modifier = Modifier.padding(end = 8.dp)) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                             Text(
                                 text = entry.title,
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.SemiBold,
                             )
                             Text(
-                                text = formatEventTime(entry.eventTime),
+                                text = formatEventTime(next ?: entry.eventTime, now),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             Text(
-                                text = if (entry.notify) "已设置提醒" else "无提醒",
+                                text = repeatOptions[entry.repeatDays].orEmpty() + " · " + when {
+                                    next == null -> "已到期"
+                                    !entry.notify -> "提醒已关闭"
+                                    !canNotify -> "系统通知已关闭"
+                                    !precise -> "非精确提醒，可能延迟"
+                                    else -> "提醒已开启"
+                                },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
+                            if (!canNotify && entry.notify && next != null) {
+                                TextButton(onClick = { requestSettings = true }) { Text("开启系统通知") }
+                            }
                         }
+                        Switch(
+                            checked = entry.notify && next != null,
+                            enabled = next != null,
+                            onCheckedChange = { enabled ->
+                                if (enabled && !canNotify) requestSettings = true
+                                else viewModel.toggle(entry, enabled, showError)
+                            },
+                        )
                         IconButton(onClick = { pendingDelete = entry }) {
                             Icon(Icons.Rounded.Delete, contentDescription = "删除")
                         }
@@ -174,6 +217,19 @@ fun ScheduleListScreen(
         }
     }
 
+    if (requestSettings) {
+        ConfirmDialog(
+            title = "系统通知已关闭",
+            message = "请允许应用发送通知，并开启日程提醒通道。返回后可检查提醒开关。",
+            confirmText = "打开设置",
+            onConfirm = {
+                requestSettings = false
+                context.startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:${context.packageName}")))
+            },
+            onDismiss = { requestSettings = false },
+        )
+    }
     pendingDelete?.let { entry ->
         ConfirmDialog(
             title = "删除日程",
@@ -549,11 +605,70 @@ private fun AddDisorderDialog(
 }
 
 /** 已解析、等待用户确认的导入备份。 */
-data class ImportCandidate(val rawJson: String, val summary: String)
+internal enum class ClearScope(val title: String, val description: String) {
+    DOSES("清空服药记录", "清除服药条目和批次信息，保留笔记、日程、画像及处方。"),
+    PROFILE("清空个人画像", "清除身体数据和障碍记录，保留全部台账。"),
+    LEDGER("清空台账记录", "清除服药、日程、笔记及附件条目，并取消日程提醒。"),
+    BOTH("清空台账和个人画像", "清除台账和画像并取消提醒，保留自定义内容、处方与报告。"),
+    RESET("恢复初始设置和数据", "重置设置并清空台账、画像、自定义内容、处方和报告。保留恢复快照和附件原文件。"),
+}
+
+internal data class ImportCandidate(
+    val data: JsonData,
+    val summary: String,
+    val bundle: BackupFiles? = null,
+    val snapshot: File? = null,
+)
 
 class DataManagementViewModel(
     application: Application,
 ) : AndroidViewModel(application) {
+
+    private val app = getApplication<FangShenApplication>()
+    private val transfer = BackupTransfer(app, app.jsonDataStore)
+    internal var preview by mutableStateOf<ImportCandidate?>(null)
+        private set
+    internal var progress by mutableStateOf<String?>(null)
+        private set
+    internal var message by mutableStateOf<String?>(null)
+
+    internal fun dismissPreview() {
+        val bundle = preview?.bundle
+        preview = null
+        if (bundle != null) viewModelScope.launch(Dispatchers.IO) { bundle.dispose() }
+    }
+
+    override fun onCleared() {
+        val folder = preview?.bundle ?: return
+        java.util.concurrent.ForkJoinPool.commonPool().execute { folder.dispose() }
+    }
+
+    private fun runTransfer(label: String, task: suspend () -> String?) {
+        if (progress != null) return
+        progress = label
+        message = null
+        viewModelScope.launch {
+            try {
+                message = task()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                message = "操作失败，${e.message ?: "请检查文件和存储空间"}"
+            } finally {
+                progress = null
+            }
+        }
+    }
+
+    internal fun exportFull(uri: Uri) = runTransfer("正在导出完整备份…") {
+        withContext(Dispatchers.IO) { transfer.export(uri) }
+        "完整备份已保存"
+    }
+
+    internal fun openPreview(task: suspend () -> ImportCandidate) = runTransfer("正在校验备份…") {
+        preview = task()
+        null
+    }
 
     /** 整份数据的 JSON 文本（服药记录 + 个人画像 + 自定义药物） */
     suspend fun exportJson(): String = withContext(Dispatchers.IO) {
@@ -566,56 +681,95 @@ class DataManagementViewModel(
     }
 
     /** 解析 JSON 备份文本并生成导入预览，此时不会改动现有数据。 */
-    suspend fun readImportText(raw: String): ImportCandidate = withContext(Dispatchers.IO) {
+    internal suspend fun readImportText(raw: String): ImportCandidate = withContext(Dispatchers.IO) {
         parseImport(raw)
     }
 
-    /** 从系统文件选择器返回的 URI 读取 JSON 备份。 */
-    suspend fun readImportFile(uri: Uri): ImportCandidate = withContext(Dispatchers.IO) {
-        val context = getApplication<FangShenApplication>()
-        val raw = try {
-            context.contentResolver.openInputStream(uri)
-                ?.bufferedReader(Charsets.UTF_8)
-                ?.use { it.readText() }
-        } catch (e: Exception) {
-            throw IllegalArgumentException("无法读取所选文件：${e.message ?: "读取失败"}")
-        } ?: throw IllegalArgumentException("无法读取所选文件")
-        parseImport(raw)
+    internal suspend fun readImportFile(uri: Uri): ImportCandidate = withContext(Dispatchers.IO) {
+        val stream = app.contentResolver.openInputStream(uri) ?: throw java.io.IOException("无法打开文件")
+        stream.buffered().use { input ->
+            input.mark(4)
+            val zip = input.read() == 0x50 && input.read() == 0x4b
+            input.reset()
+            if (zip) {
+                val bundle = transfer.preview(input)
+                ImportCandidate(bundle.data, bundle.summary(), bundle)
+            } else {
+                val reader = input.bufferedReader()
+                val buffer = CharArray(8192)
+                parseImport(buildString {
+                    while (true) {
+                        val n = reader.read(buffer)
+                        if (n < 0) break
+                        require(length + n <= MAX_IMPORT_CHARS) { "备份文件过大，无法导入" }
+                        append(buffer, 0, n)
+                    }
+                })
+            }
+        }
+    }
+
+    internal suspend fun previousSave() = withContext(Dispatchers.IO) {
+        val data = app.jsonDataStore.previousSave()
+        ImportCandidate(data, describeImportData(data))
+    }
+
+    internal suspend fun previousImport() = withContext(Dispatchers.IO) {
+        val raw = app.jsonDataStore.beforeImport()
+        val data = decodeImportJson(raw)
+        val docs = app.jsonDataStore.snapshotFolder(raw)
+        val extra = if (docs == null) "" else "，含处方和报告快照"
+        ImportCandidate(data, describeImportData(data) + extra, snapshot = docs)
     }
 
     private fun parseImport(raw: String): ImportCandidate {
         if (raw.length > MAX_IMPORT_CHARS) throw IllegalArgumentException("备份文件过大，无法导入")
         val data = decodeImportJson(raw)
-        return ImportCandidate(raw, describeImportData(data))
+        return ImportCandidate(data, describeImportData(data))
     }
 
-    /** 确认后执行导入：替换当前本地数据，并刷新引擎与日程提醒。 */
-    suspend fun importData(raw: String): String = withContext(Dispatchers.IO) {
-        val app = getApplication<FangShenApplication>()
-        val oldSchedules = app.jsonDataStore.snapshot().entries.filter {
-            it.type == "SCHEDULE" && it.notify
+    internal fun confirmImport(merge: Boolean) {
+        val candidate = preview ?: return
+        preview = null
+        runTransfer("正在导入并更新日程…") {
+            withContext(Dispatchers.IO + kotlinx.coroutines.NonCancellable) {
+                try {
+                    val previous = app.jsonDataStore.snapshot()
+                    val data = candidate.bundle?.let { transfer.restore(it, merge) }
+                        ?: app.jsonDataStore.importData(candidate.data, candidate.snapshot, merge)
+                    app.contentRepository.applyCustom()
+                    previous.entries.filter { it.type == "SCHEDULE" && it.notify }
+                        .forEach { AlarmScheduler.cancel(app, it.id) }
+                    AlarmScheduler.rescheduleAll(app, data.entries)
+                    if (merge) "合并完成，新增 ${data.entries.size - previous.entries.size} 条台账"
+                    else "恢复完成，${candidate.summary}"
+                } finally {
+                    candidate.bundle?.dispose()
+                }
+            }
         }
-        val data = app.jsonDataStore.importJsonString(raw)
-        app.contentRepository.applyCustom()
-        oldSchedules.forEach { AlarmScheduler.cancel(app, it.id) }
-        AlarmScheduler.rescheduleAll(app, data.entries)
-        "导入成功：${describeImportData(data)}"
     }
 
-    fun clearAllEntries(onDone: () -> Unit) {
-        viewModelScope.launch {
-            val app = getApplication<FangShenApplication>()
-            app.entryRepository.deleteAll()
-            onDone()
-        }
-    }
-
-    fun clearAllUserData(onDone: () -> Unit) {
-        viewModelScope.launch {
-            val app = getApplication<FangShenApplication>()
-            app.entryRepository.deleteAll()
-            app.profileRepository.clear()
-            onDone()
+    internal fun clear(scope: ClearScope) = runTransfer("正在保存快照…") {
+        withContext(Dispatchers.IO + kotlinx.coroutines.NonCancellable) {
+            val store = app.jsonDataStore
+            val removed = synchronized(store) {
+                val data = store.snapshot()
+                val next = when (scope) {
+                    ClearScope.DOSES -> data.copy(entries = data.entries.filterNot { it.type == "DOSE" }, doseOrigins = emptyMap())
+                    ClearScope.PROFILE -> data.copy(profile = emptyList())
+                    ClearScope.LEDGER -> data.copy(entries = emptyList(), doseOrigins = emptyMap())
+                    ClearScope.BOTH -> data.copy(entries = emptyList(), doseOrigins = emptyMap(), profile = emptyList())
+                    ClearScope.RESET -> JsonData()
+                }
+                val empty = if (scope == ClearScope.RESET) store.dir.resolve(".empty-" + java.util.UUID.randomUUID()) else null
+                store.importData(next, empty)
+                if (scope == ClearScope.DOSES || scope == ClearScope.PROFILE) emptyList()
+                else data.entries.filter { it.type == "SCHEDULE" && it.notify }
+            }
+            removed.forEach { AlarmScheduler.cancel(app, it.id) }
+            if (scope == ClearScope.RESET) app.contentRepository.applyCustom()
+            "已完成「${scope.title}」，可通过操作前快照恢复"
         }
     }
 
@@ -623,9 +777,9 @@ class DataManagementViewModel(
         private const val MAX_IMPORT_CHARS = 20_000_000
 
         fun provideFactory(app: Application): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
-        @Suppress("UNCHECKED_CAST")
-        override fun <T : ViewModel> create(modelClass: Class<T>): T = DataManagementViewModel(app) as T
-    }
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T = DataManagementViewModel(app) as T
+        }
     }
 }
 
@@ -635,20 +789,26 @@ fun DataManagementScreen(
     onBack: () -> Unit,
     viewModel: DataManagementViewModel,
 ) {
-    var clearEntries by remember { mutableStateOf(false) }
-    var clearAll by remember { mutableStateOf(false) }
-    var dataMessage by remember { mutableStateOf<String?>(null) }
-    var pendingImport by remember { mutableStateOf<ImportCandidate?>(null) }
+    var pendingClear by remember { mutableStateOf<ClearScope?>(null) }
+    val dataMessage = viewModel.message
+    val scroll = rememberScrollState()
+    androidx.compose.runtime.LaunchedEffect(dataMessage) {
+        if (dataMessage != null) scroll.animateScrollTo(0)
+    }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val exportPicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) {
+        if (it != null) viewModel.exportFull(it)
+    }
     val importPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            scope.launch {
-                runCatching { viewModel.readImportFile(uri) }
-                    .onSuccess { pendingImport = it }
-                    .onFailure { dataMessage = it.message ?: "读取备份文件失败" }
-            }
-        }
+        if (uri != null) viewModel.openPreview { viewModel.readImportFile(uri) }
+    }
+    viewModel.progress?.let { label ->
+        AlertDialog(
+            onDismissRequest = {},
+            text = { Column { Text(label); androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth()) } },
+            confirmButton = {},
+        )
     }
 
     SimpleScaffold(title = "数据管理", onBack = onBack) {
@@ -656,23 +816,31 @@ fun DataManagementScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(it)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scroll)
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (dataMessage != null) {
                 Card(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
                     Text(
-                        text = dataMessage!!,
+                        text = dataMessage,
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.padding(16.dp),
                     )
                 }
             }
             DataCard(
-                title = "导入数据（JSON）",
-                description = "选择此前用「导出并分享」保存的 JSON 备份。导入前会先预览内容并确认。" +
-                    "只恢复导出的台账、个人画像、自定义内容与设置。",
+                title = "导出完整备份（ZIP）",
+                description = "包含台账、画像、设置、自定义内容、处方、报告及关联附件。文件未加密，请保存在可信位置。附件不可读时将停止导出。",
+                buttonText = "保存完整备份",
+                onClick = {
+                    val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.ROOT).format(Date())
+                    exportPicker.launch("芳沈手册-$stamp.zip")
+                },
+            )
+            DataCard(
+                title = "导入备份（ZIP / JSON）",
+                description = "先检查内容，再选择合并或覆盖。旧版 JSON 不会改动处方和报告。",
                 buttonText = "选择备份文件",
                 onClick = { importPicker.launch(arrayOf("*/*")) },
             )
@@ -687,13 +855,25 @@ fun DataManagementScreen(
                             clipboard.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString()
                         }.getOrNull()
                         if (raw.isNullOrBlank()) {
-                            dataMessage = "剪贴板里没有可导入的文本"
+                            viewModel.message = "剪贴板里没有可导入的文本"
                         } else {
-                            runCatching { viewModel.readImportText(raw) }
-                                .onSuccess { pendingImport = it }
-                                .onFailure { dataMessage = it.message ?: "剪贴板内容不是有效的备份" }
+                            viewModel.openPreview { viewModel.readImportText(raw) }
                         }
                     }
+                },
+            )
+            DataCard(
+                title = "恢复上次保存前的数据",
+                description = "台账、画像、设置或自定义内容写入前自动备份一次，不包含独立的处方和报告文件。",
+                buttonText = "查看自动备份",
+                onClick = { viewModel.openPreview { viewModel.previousSave() } },
+            )
+            DataCard(
+                title = "恢复上次导入或清理前的数据",
+                description = "导入或清理前自动保留快照。涉及处方和报告时一并保留，下一次操作将替换快照。",
+                buttonText = "预览备份",
+                onClick = {
+                    viewModel.openPreview { viewModel.previousImport() }
                 },
             )
             DataCard(
@@ -703,7 +883,12 @@ fun DataManagementScreen(
                 buttonText = "导出并分享",
                 onClick = {
                     scope.launch {
-                        val file = viewModel.exportFile()
+                        val file = try {
+                            viewModel.exportFile()
+                        } catch (_: java.io.IOException) {
+                            viewModel.message = "导出失败，请检查存储空间"
+                            return@launch
+                        }
                         val uri = runCatching {
                             FileProvider.getUriForFile(
                                 context,
@@ -712,7 +897,7 @@ fun DataManagementScreen(
                             )
                         }.getOrNull()
                         if (uri == null) {
-                            dataMessage = "导出失败：无法生成分享链接"
+                            viewModel.message = "导出失败：无法生成分享链接"
                             return@launch
                         }
                         val intent = Intent(Intent.ACTION_SEND).apply {
@@ -723,7 +908,7 @@ fun DataManagementScreen(
                         }
                         runCatching {
                             context.startActivity(Intent.createChooser(intent, "分享数据"))
-                        }.onFailure { dataMessage = "导出成功，但没有可用分享应用" }
+                        }.onFailure { viewModel.message = "导出成功，但没有可用分享应用" }
                     }
                 },
             )
@@ -736,83 +921,62 @@ fun DataManagementScreen(
                         val json = viewModel.exportJson()
                         val clipboard = context
                             .getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        clipboard.setPrimaryClip(
-                            ClipData.newPlainText("芳沈手册数据", json),
-                        )
-                        dataMessage = "已复制 " + json.length + " 字符到剪切板"
+                        viewModel.message = runCatching {
+                            clipboard.setPrimaryClip(ClipData.newPlainText("芳沈手册数据", json))
+                            "已复制 " + json.length + " 字符到剪切板"
+                        }.getOrElse { "复制失败，请使用导出文件功能" }
                     }
                 },
             )
-            DataCard(
-                title = "清空台账记录",
-                description = "删除全部服药、笔记、照片、语音、文件与日程条目。药物目录与自定义药物保留。",
-                buttonText = "清空记录",
-                onClick = { clearEntries = true },
-            )
-            DataCard(
-                title = "清空全部本地数据",
-                description = "删除台账记录与个人画像数据。自定义药物保留。",
-                buttonText = "清空全部",
-                onClick = { clearAll = true },
-            )
+            ClearScope.entries.forEach { option ->
+                DataCard(
+                    title = option.title,
+                    description = option.description,
+                    buttonText = "确认范围",
+                    onClick = { pendingClear = option },
+                )
+            }
         }
     }
 
-    if (clearEntries) {
+    pendingClear?.let { option ->
         ConfirmDialog(
-            title = "清空记录",
-            message = "确认删除全部台账条目吗？此操作不可恢复。",
-            confirmText = "清空",
+            title = option.title,
+            message = option.description + "继续操作会替换上一次导入或清理前的快照。",
+            confirmText = "确认清理",
             onConfirm = {
-                clearEntries = false
-                viewModel.clearAllEntries(onDone = {})
+                pendingClear = null
+                viewModel.clear(option)
             },
-            onDismiss = { clearEntries = false },
-        )
-    }
-    if (clearAll) {
-        ConfirmDialog(
-            title = "清空全部数据",
-            message = "确认删除全部台账条目与个人画像数据吗？此操作不可恢复。",
-            confirmText = "清空",
-            onConfirm = {
-                clearAll = false
-                viewModel.clearAllUserData(onDone = {})
-            },
-            onDismiss = { clearAll = false },
+            onDismiss = { pendingClear = null },
         )
     }
 
-    pendingImport?.let { candidate ->
+    viewModel.preview?.let { candidate ->
         AlertDialog(
-            onDismissRequest = { pendingImport = null },
-            title = { Text("确认导入数据") },
+            onDismissRequest = viewModel::dismissPreview,
+            title = { Text("导入预览") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("备份包含：${candidate.summary}")
-                    Text(
-                        "导入会替换当前的台账、个人画像、自定义药物、自定义预警/效应/联用、自建文档与设置，且不可撤销。" +
-                            "建议先导出当前数据备份。",
-                    )
-                    Text(
-                        "导出文件不包含处方、报告以及照片、语音、文件附件本身；本次导入不会修改现有处方与报告文件。",
-                        color = MaterialTheme.colorScheme.error,
-                    )
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(candidate.summary)
+                    if (candidate.bundle == null && candidate.snapshot == null) {
+                        Text("JSON 只保留附件链接，换机后可能无法打开。处方和报告保持不变。")
+                    } else {
+                        Text("覆盖会同时替换本机处方和报告。", color = MaterialTheme.colorScheme.error)
+                    }
+                    if (candidate.snapshot == null) {
+                        Text("合并保留本机设置、同名文件和已有记录，补充新内容。冲突的自建药物会阻止合并。")
+                    }
+                    Text("本次操作前将自动保存一份本机快照，替换上一次快照。")
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
-                    pendingImport = null
-                    scope.launch {
-                        runCatching { viewModel.importData(candidate.rawJson) }
-                            .onSuccess { dataMessage = it }
-                            .onFailure { dataMessage = "导入失败：${it.message ?: "未知错误"}" }
-                    }
-                }) { Text("导入并替换") }
+                if (candidate.snapshot == null) TextButton(onClick = { viewModel.confirmImport(true) }) { Text("合并") }
+                TextButton(onClick = { viewModel.confirmImport(false) }) {
+                    Text("覆盖恢复", color = MaterialTheme.colorScheme.error)
+                }
             },
-            dismissButton = {
-                TextButton(onClick = { pendingImport = null }) { Text("取消") }
-            },
+            dismissButton = { TextButton(onClick = viewModel::dismissPreview) { Text("取消") } },
         )
     }
 }
@@ -867,7 +1031,7 @@ fun AboutScreen(onBack: () -> Unit) {
                         fontWeight = FontWeight.SemiBold,
                     )
                     Text(
-                        text = "版本 3.2.0",
+                        text = "版本 3.5.1",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

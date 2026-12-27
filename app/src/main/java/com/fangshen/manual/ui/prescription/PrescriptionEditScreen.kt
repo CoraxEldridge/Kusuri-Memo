@@ -50,7 +50,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fangshen.manual.FangShenApplication
 import com.fangshen.manual.model.Prescription
 import com.fangshen.manual.model.PrescriptionDrug
-import com.fangshen.manual.ui.theme.FangShenTheme
 import com.fangshen.manual.util.LongCapture
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -102,7 +101,7 @@ fun PrescriptionEditScreen(
                                 .drugRepository.drugs.first()
                             val shot = buildShotData(catalog, parsed)
                             LongCapture.capture(context, "处方_" + shot.name) {
-                                FangShenTheme { PrescriptionForCapture(shot) }
+                                PrescriptionForCapture(shot)
                             }
                         }
                     }) {
@@ -162,6 +161,10 @@ fun PrescriptionEditScreen(
                         label = { Text("剂量") },
                         singleLine = true,
                         placeholder = { Text("如 50 mg") },
+                        isError = parsePrescriptionDose(row.dose) == null,
+                        supportingText = if (parsePrescriptionDose(row.dose) == null) {
+                            { Text("请填写单个正数，可带单位") }
+                        } else null,
                         modifier = Modifier.weight(1f),
                     )
                     IconButton(onClick = { viewModel.removeDrug(index) }) {
@@ -180,16 +183,6 @@ fun PrescriptionEditScreen(
                     modifier = Modifier.padding(end = 6.dp),
                 )
                 Text("从药库添加药物（共 " + catalog.size + " 种，可搜索标签）")
-            }
-            if (showPicker) {
-                DrugPickerSheet(
-                    visible = true,
-                    onDismiss = { showPicker = false },
-                    onPick = { name, dose ->
-                        viewModel.addDrug(name, dose)
-                        showPicker = false
-                    },
-                )
             }
 
             SectionTitle("适应症")
@@ -246,6 +239,16 @@ fun PrescriptionEditScreen(
             Spacer(Modifier.padding(bottom = 24.dp))
         }
     }
+    DrugPickerSheet(
+        visible = showPicker,
+        onDismiss = { showPicker = false },
+        onPick = { name, dose ->
+            if (showPicker) {
+                showPicker = false
+                viewModel.addDrug(name, dose)
+            }
+        },
+    )
 }
 
 @Composable

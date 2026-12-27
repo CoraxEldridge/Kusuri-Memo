@@ -3,16 +3,29 @@ package com.fangshen.manual.model
 import org.json.JSONArray
 import org.json.JSONObject
 
+enum class ThemeMode(val label: String) {
+    SYSTEM("跟随系统"), LIGHT("浅色"), DARK("深色");
+
+    fun isDark(systemDark: Boolean): Boolean = when (this) {
+        SYSTEM -> systemDark
+        LIGHT -> false
+        DARK -> true
+    }
+}
+
 /**
  * 应用设置（全部带默认值，持久化在 data.json 的 settings 节点）。
  */
 data class AppSettings(
+    val favoriteDrugs: Set<String> = emptySet(),
+    val pinnedPrescriptions: Set<String> = emptySet(),
     /** 成瘾游标线常显（否则仅在高亮药物曲线时显示） */
     val showAddictionCursor: Boolean = false,
     /** 浓度图像的过渡动画（单位切换/数据变化时的渐变） */
     val chartAnimation: Boolean = true,
     /** 效应展示开关 */
     val effectDisplay: EffectDisplay = EffectDisplay(),
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
 )
 
 /**
@@ -112,14 +125,27 @@ data class CustomInteraction(
 // —— JSON 序列化 ——
 
 fun AppSettings.toJson(): JSONObject = JSONObject().apply {
+    put("favoriteDrugs", JSONArray(favoriteDrugs.toList()))
+    put("pinnedPrescriptions", JSONArray(pinnedPrescriptions.toList()))
     put("showAddictionCursor", showAddictionCursor)
     put("chartAnimation", chartAnimation)
+    put("themeMode", themeMode.name)
     put("effectDisplay", effectDisplay.toJson())
 }
 
+private fun JSONObject.stringSet(key: String): Set<String> {
+    val values = optJSONArray(key) ?: return emptySet()
+    return buildSet {
+        for (i in 0 until values.length()) (values.opt(i) as? String)?.takeIf { it.isNotBlank() }?.let(::add)
+    }
+}
+
 fun parseSettings(o: JSONObject): AppSettings = AppSettings(
+    favoriteDrugs = o.stringSet("favoriteDrugs"),
+    pinnedPrescriptions = o.stringSet("pinnedPrescriptions"),
     showAddictionCursor = o.optBoolean("showAddictionCursor", false),
     chartAnimation = o.optBoolean("chartAnimation", true),
+    themeMode = ThemeMode.entries.find { it.name == o.optString("themeMode") } ?: ThemeMode.SYSTEM,
     effectDisplay = o.optJSONObject("effectDisplay")?.let { parseEffectDisplay(it) } ?: EffectDisplay(),
 )
 
