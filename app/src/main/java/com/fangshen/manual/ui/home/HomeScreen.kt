@@ -51,6 +51,7 @@ import com.fangshen.manual.core.enzymeArrowsSuffix
 import com.fangshen.manual.data.entity.EntryEntity
 import com.fangshen.manual.engine.EffectEngine
 import com.fangshen.manual.model.EffectSeverity
+import com.fangshen.manual.model.ChartMode
 import com.fangshen.manual.model.EffectUrgency
 import com.fangshen.manual.model.EffectValence
 import com.fangshen.manual.FangShenApplication
@@ -197,7 +198,7 @@ fun HomeScreen(
                     ),
             ) {
                 // 浓度图固定在顶部，所有药物共用时间轴。
-                ConcentrationChart(
+                if (settings.chartMode != ChartMode.HIDDEN) ConcentrationChart(
                     drugs = state.drugs,
                     doses = state.chartDoses,
                     mode = settings.chartMode,

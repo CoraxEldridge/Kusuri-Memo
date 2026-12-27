@@ -161,6 +161,7 @@ fun ConcentrationChart(
                     ChartMode.BY_UNIT -> "按单位"
                     ChartMode.UNIFIED -> "mg/L"
                     ChartMode.RELATIVE -> "峰值 %"
+                    ChartMode.HIDDEN -> ""
                 },
                 modifier = Modifier.padding(end = 8.dp),
                 style = MaterialTheme.typography.labelMedium,
@@ -352,6 +353,7 @@ private fun ChartCanvas(
                 ChartMode.UNIFIED -> state.lineKey
                 ChartMode.BY_UNIT -> "${drug.doseUnit}:${state.lineKey}"
                 ChartMode.RELATIVE -> drug.id
+                ChartMode.HIDDEN -> drug.id
             }
         }
     }
