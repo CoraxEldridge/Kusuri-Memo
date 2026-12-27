@@ -18,7 +18,9 @@ Kusuri Memo（くすりメモ，药笔记）基于 [Function-Manual](https://git
 
 直接迁移要求两版签名一致且旧版支持迁移接口。也可以从旧版导出完整 ZIP，在新版「数据管理」里导入。新版可读取旧版 ZIP 和 JSON，旧版不支持新版导出的备份。
 
-## 首页浓度曲线
+## 1.1.0 首页浓度曲线
+
+[下载 1.1.0 Release APK](https://github.com/CoraxEldridge/Kusuri-Memo/releases/download/v1.1.0/Kusuri-Memo-com.kusuri.memo-2-1.1.0-release.apk)
 
 在「设置 → 显示 → 浓度曲线」选择显示方式。三种模式都包含当前时间范围内有数据的药物和代谢物，按住图表拖动可查看各条曲线的估算浓度。
 
