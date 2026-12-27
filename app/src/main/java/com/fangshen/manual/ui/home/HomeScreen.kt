@@ -146,6 +146,14 @@ fun HomeScreen(
                             Icon(Icons.Rounded.Menu, contentDescription = "菜单")
                         }
                     },
+                    actions = {
+                        val updates = com.fangshen.manual.ui.settings.LocalUpdates.current
+                        if (updates.auto && updates.update != null && !updates.checking) {
+                            androidx.compose.material3.TextButton(onClick = { updates.visible = true }) {
+                                Text("有更新")
+                            }
+                        }
+                    },
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = MaterialTheme.colorScheme.surface,
                         navigationIconContentColor = MaterialTheme.colorScheme.onSurface,

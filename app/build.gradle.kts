@@ -17,6 +17,8 @@ fun signingValue(key: String, env: String): String? =
 val releaseStorePassword = signingValue("storePassword", "FANGSHEN_STORE_PASSWORD")
 val releaseKeyAlias = signingValue("keyAlias", "FANGSHEN_KEY_ALIAS")
 val releaseKeyPassword = signingValue("keyPassword", "FANGSHEN_KEY_PASSWORD")
+// 仅供本地覆盖已使用本机调试证书安装的版本，保留 Release 的优化和非调试配置。
+val useLocalDebugSigning = providers.gradleProperty("kusuri.localDebugSigning").orNull == "true"
 
 android {
     namespace = "com.fangshen.manual"
@@ -34,23 +36,25 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.fangshen.manual"
+        applicationId = "com.kusuri.memo"
         minSdk = 24
         targetSdk = 35
-        versionCode = 18
-        versionName = "0.1.0"
+        versionCode = 1
+        versionName = "1.0.0"
         vectorDrawables { useSupportLibrary = true }
     }
 
     buildTypes {
         release {
+            isDebuggable = false
             isMinifyEnabled = true
             isShrinkResources = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            signingConfig = signingConfigs.findByName("release")
+            signingConfig = if (useLocalDebugSigning) signingConfigs.getByName("debug")
+                else signingConfigs.findByName("release")
         }
     }
     compileOptions {
@@ -62,6 +66,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     packaging {
         resources {

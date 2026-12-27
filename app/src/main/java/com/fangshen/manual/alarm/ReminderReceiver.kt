@@ -64,6 +64,6 @@ class ReminderReceiver : BroadcastReceiver() {
     }
 
     companion object {
-        const val ACTION_REMIND = "com.fangshen.manual.action.REMIND"
+        const val ACTION_REMIND = "com.kusuri.memo.action.REMIND"
     }
 }

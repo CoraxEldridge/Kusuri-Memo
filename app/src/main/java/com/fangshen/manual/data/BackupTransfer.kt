@@ -73,7 +73,23 @@ internal class BackupTransfer(private val context: Context, private val store: J
     }
 
     /** 仅使用预览中已校验的文件。原设备的 URI 不会用于读取或打开附件。 */
-    fun restore(bundle: BackupFiles, merge: Boolean): JsonData {
+    fun restore(bundle: BackupFiles, merge: Boolean): JsonData =
+        restoreWith(bundle) { rows -> store.importData(rows, bundle.folder, merge) }
+
+    /** 在同一个临界区决定是否合并并提交，避免迁移期间新增的数据被覆盖。 */
+    fun migrate(bundle: BackupFiles): Pair<JsonData, Boolean> = restoreWith(bundle) { incoming ->
+        synchronized(store) {
+            synchronized(documentLock) {
+                val merge = store.snapshot() != JsonData() || documentFolders.any { (name, suffix) ->
+                    val directory = store.dir.resolve(name)
+                    directory.exists() && checkNotNull(directory.listFiles()).any { it.name.endsWith(suffix) }
+                }
+                store.importData(incoming, bundle.folder, merge) to merge
+            }
+        }
+    }
+
+    private fun <T> restoreWith(bundle: BackupFiles, commit: (JsonData) -> T): T {
         bundle.requireComplete()
         val added = mutableListOf<File>()
         try {
@@ -97,7 +113,7 @@ internal class BackupTransfer(private val context: Context, private val store: J
                 val uri = FileProvider.getUriForFile(context, context.packageName + ".fileprovider", dest)
                 row.copy(attachmentUri = uri.toString())
             }
-            return store.importData(bundle.data.copy(entries = rows), bundle.folder, merge)
+            return commit(bundle.data.copy(entries = rows))
         } catch (e: Exception) {
             added.forEach { it.delete() }
             throw e

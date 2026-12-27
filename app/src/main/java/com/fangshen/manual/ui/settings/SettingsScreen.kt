@@ -32,12 +32,14 @@ import androidx.compose.runtime.collectAsState
 import com.fangshen.manual.FangShenApplication
 import com.fangshen.manual.model.ThemeMode
 import com.fangshen.manual.ui.LocalApplication
+import com.fangshen.manual.ui.LocalRefreshRate
+import com.fangshen.manual.ui.RefreshMode
 import com.fangshen.manual.ui.navigation.Routes
 
 /**
  * 设置：显示开关（游标线/精麻标识/效应分类）、数据管理入口。
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
@@ -82,6 +84,28 @@ fun SettingsScreen(
                         }
                         Text("深色模式使用黑白灰配色", style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+            item {
+                val refresh = LocalRefreshRate.current
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("刷新率", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            RefreshMode.entries.forEach { mode ->
+                                FilterChip(
+                                    selected = refresh.mode == mode,
+                                    onClick = { refresh.select(mode) },
+                                    label = { Text(mode.label) },
+                                )
+                            }
+                        }
+                        Text(when (refresh.mode) {
+                            RefreshMode.SMART -> "触摸或滚动时优先高刷，操作结束 2 秒后跟随系统。"
+                            RefreshMode.HIGH -> "优先使用当前分辨率下的最高刷新率，可能增加耗电。"
+                            RefreshMode.SYSTEM -> "由系统决定刷新率。"
+                        }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }

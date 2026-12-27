@@ -246,7 +246,7 @@ class JsonDataStore internal constructor(
         val root = JSONObject()
         root.put("schemaVersion", 1)
         root.put("exportedAt", System.currentTimeMillis())
-        root.put("app", "com.fangshen.manual")
+        root.put("app", EXPORT_APP_ID)
         root.put("note", "Kusuri Memo数据导出：服药记录 / 个人画像 / 自定义药物")
         root.put("entries", JSONArray(data.entries.map { it.toJson(data.doseOrigins[it.id]) }))
         root.put("profile", JSONArray(data.profile.map { it.toJson() }))
@@ -309,7 +309,8 @@ class JsonDataStore internal constructor(
     }
 }
 
-private const val EXPORT_APP_ID = "com.fangshen.manual"
+private const val EXPORT_APP_ID = "com.kusuri.memo"
+private const val LEGACY_APP_ID = "com.fangshen.manual"
 private const val EXPORT_SCHEMA_VERSION = 1
 
 /**
@@ -327,7 +328,7 @@ internal fun decodeImportJson(raw: String): JsonData {
     if (root.optInt("schemaVersion", -1) != EXPORT_SCHEMA_VERSION) {
         throw IllegalArgumentException("备份版本不受支持")
     }
-    if (root.optString("app") != EXPORT_APP_ID) {
+    if (root.optString("app") !in setOf(EXPORT_APP_ID, LEGACY_APP_ID)) {
         throw IllegalArgumentException("这不是Kusuri Memo导出的备份文件")
     }
     if (root.optJSONArray("entries") == null ||

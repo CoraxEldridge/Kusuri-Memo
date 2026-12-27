@@ -14,6 +14,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
@@ -64,6 +65,11 @@ import com.fangshen.manual.ui.stats.StatsScreen
 @Composable
 fun AppNav(application: Application) {
     val navController = rememberNavController()
+    val refresh = com.fangshen.manual.ui.LocalRefreshRate.current
+    val destination = navController.currentBackStackEntryAsState().value
+    androidx.compose.runtime.LaunchedEffect(destination) {
+        if (destination != null) refresh.interact()
+    }
     val dark = LocalDarkMode.current
     val view = LocalView.current
     SideEffect {
@@ -90,6 +96,7 @@ fun AppNav(application: Application) {
                 val vm: HomeViewModel = viewModel(
                     factory = HomeViewModel.provideFactory(application),
                 )
+                com.fangshen.manual.ui.settings.LegacyMigration(firstLaunch = true)
                 HomeScreen(
                     onNavigate = { route -> navController.navigate(route) },
                     viewModel = vm,
