@@ -11,9 +11,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalDensity
-import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -24,12 +22,11 @@ import com.fangshen.manual.ui.navigation.Routes
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SwipeRecord(
-    onDelete: (restore: () -> Unit) -> Unit,
+    onDelete: () -> Unit,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
     val density = LocalDensity.current
-    val scope = rememberCoroutineScope()
     // 滑动状态仅属于这次手势，撤销或重建列表时不要恢复已滑出的状态。
     val swipe = remember(density) {
         SwipeToDismissBoxState(
@@ -40,7 +37,8 @@ internal fun SwipeRecord(
     }
     LaunchedEffect(swipe, swipe.currentValue) {
         if (swipe.currentValue == SwipeToDismissBoxValue.EndToStart) {
-            onDelete { scope.launch { swipe.reset() } }
+            onDelete()
+            swipe.reset()
         }
     }
     SwipeToDismissBox(

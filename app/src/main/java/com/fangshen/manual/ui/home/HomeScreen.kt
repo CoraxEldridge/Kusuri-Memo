@@ -263,12 +263,7 @@ fun HomeScreen(
                                 }
                                 SwipeRecord(
                                     modifier = Modifier.animateItem(placementSpec = tween(180), fadeOutSpec = tween(100)),
-                                    onDelete = { restore ->
-                                        viewModel.removeRecords(listOf(entry)) { result ->
-                                            if (result.change == null) restore()
-                                            feedback(result)
-                                        }
-                                    },
+                                    onDelete = { pendingDelete = listOf(entry) },
                                 ) {
                                     EntryCard(
                                         entry = entry,
