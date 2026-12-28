@@ -1,3 +1,7 @@
 <resources>
     <string name="app_name">Kusuri Memo</string>
+    <string name="widget_title">快捷服药</string>
+    <string name="widget_4x1">快捷服药 4×1</string>
+    <string name="widget_4x2">快捷服药 4×2</string>
+    <string name="widget_description">点击处方记录服药，查看上次记录时间。</string>
 </resources>

@@ -4,7 +4,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 enum class ChartMode(val label: String, val description: String) {
-    BY_UNIT("按单位分行", "各行共用时间轴，纵轴分别显示 mg/L、g/L 或 µg/L。只显示有曲线的单位。"),
+    BY_UNIT("按单位分行", "每个有曲线的单位单独显示一张卡片，共用时间范围，各有独立的纵轴和图例。"),
     UNIFIED("统一 mg/L", "所有曲线换算为 mg/L 后叠加。浓度差距大时，较低的曲线会靠近底部。"),
     RELATIVE("相对峰值", "每条曲线在所选时段的峰值为 100%。适合比较变化趋势，拖动可查看实际浓度。"),
     HIDDEN("隐藏", "隐藏首页浓度曲线图，服药记录和效应仍正常显示。"),

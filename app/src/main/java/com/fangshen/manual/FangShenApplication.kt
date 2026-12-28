@@ -76,6 +76,7 @@ class FangShenApplication : Application() {
         contentRepository = ContentRepository(jsonDataStore, appScope)
         contentRepository.applyCustom()
         migrationSync = com.fangshen.manual.data.MigrationSync(this, jsonDataStore, appScope)
+        com.fangshen.manual.widget.observeWidgets(this, appScope)
     }
 
     @androidx.annotation.RequiresApi(26)

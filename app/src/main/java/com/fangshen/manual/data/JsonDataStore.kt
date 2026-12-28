@@ -189,6 +189,7 @@ class JsonDataStore internal constructor(
                 replace(file, toJsonString(next))
                 check(pending.delete())
                 _state.value = next
+                PrescriptionRepository.revision.value++
                 documentChanges.trySend(Unit)
             } catch (e: Exception) {
                 recoverImport()

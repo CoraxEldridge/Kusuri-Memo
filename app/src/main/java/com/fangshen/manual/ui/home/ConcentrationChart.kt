@@ -9,6 +9,7 @@ import com.fangshen.manual.ui.theme.gray
 import androidx.compose.foundation.clickable
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,6 +41,7 @@ import com.patrykandpatrick.vico.compose.common.component.rememberShapeComponent
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.key
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
@@ -189,66 +191,120 @@ fun ConcentrationChart(
                 }
             }
             val curves = sampled?.second.orEmpty()
-            val multipleUnits = curves.firstOrNull()?.let { first ->
-                curves.any { it.drug.doseUnit != first.drug.doseUnit }
-            } ?: false
             val dark = LocalDarkMode.current
             val inks = remember(curves, dark) { curveInks(curves, dark) }
-            val shown = remember(curves, hidden) { curves.filterNot { it.drug.id in hidden } }
-            val activeHighlight = highlightedDrugId?.takeIf { id -> shown.any { it.drug.id == id } }
-            val height = when {
-                shown.isEmpty() -> 56.dp
-                multipleUnits && mode == ChartMode.BY_UNIT -> (screenHeight / 3).dp
-                else -> (screenHeight / 3 - 54).coerceAtLeast(120).dp
+            val byUnit = mode == ChartMode.BY_UNIT
+            val groups = remember(curves, byUnit) {
+                curves.groupBy { if (byUnit) it.drug.doseUnit else null }
             }
-            Column {
-                Row(
-                    Modifier.fillMaxWidth().heightIn(min = 36.dp).horizontalScroll(rememberScrollState()),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (curves.isEmpty()) {
-                        Text(if (sampled == null) "正在计算…" else "当前范围内暂无浓度曲线",
-                            style = MaterialTheme.typography.bodySmall)
-                    }
-                    curves.forEach { (drug, _) ->
-                        val visible = drug.id !in hidden
-                        LegendItem(drug, inks.getValue(drug.id), multipleUnits && mode != ChartMode.UNIFIED, visible && (activeHighlight == null || activeHighlight == drug.id)) {
-                            hidden = hidden - drug.id
-                            onLegendClick(drug.id)
+            val compact = groups.size > 1
+            val background = if (dark) MaterialTheme.colorScheme.surfaceContainerLow else AlphaChartBg
+            val shape = RoundedCornerShape(16.dp)
+            if (curves.isEmpty()) {
+                Box(Modifier.heightIn(min = 36.dp), contentAlignment = Alignment.CenterStart) {
+                    Text(if (sampled == null) "正在计算…" else "当前范围内暂无浓度曲线",
+                        style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            // 横屏或分屏时限制卡片区高度，给下方记录保留滚动空间。
+            val stack = if (compact) Modifier.heightIn(max = (screenHeight * 0.5f).dp)
+                .verticalScroll(rememberScrollState()) else Modifier
+            Column(stack, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                groups.forEach { (unit, members) ->
+                    key(mode, unit) {
+                        val shown = remember(members, hidden) { members.filterNot { it.drug.id in hidden } }
+                        val activeHighlight = highlightedDrugId?.takeIf { id -> shown.any { it.drug.id == id } }
+                        val height = when {
+                            shown.isEmpty() -> 48.dp
+                            compact -> (screenHeight * 0.46f / groups.size - 40).coerceIn(76f, 150f).dp
+                            else -> (screenHeight / 3 - 54).coerceAtLeast(120).dp
                         }
-                        IconButton(
-                            modifier = Modifier.size(36.dp),
-                            onClick = {
-                                hidden = if (visible) hidden + drug.id else hidden - drug.id
-                                if (visible && highlightedDrugId == drug.id) onLegendClick(drug.id)
-                            },
-                        ) {
-                            Icon(if (visible) Icons.Rounded.Visibility else Icons.Rounded.VisibilityOff,
-                                (if (visible) "隐藏" else "显示") + drug.name, Modifier.size(17.dp))
+                        val card = if (byUnit) Modifier.clip(shape).background(background)
+                            .padding(horizontal = 6.dp, vertical = 2.dp) else Modifier
+                        Column(Modifier.fillMaxWidth().then(card)) {
+                            ChartLegend(
+                                unit = unit,
+                                members = members,
+                                inks = inks,
+                                hidden = hidden,
+                                activeHighlight = activeHighlight,
+                                showUnits = mode == ChartMode.RELATIVE && curves.any {
+                                    it.drug.doseUnit != curves.first().drug.doseUnit
+                                },
+                                compact = compact,
+                                onHiddenChange = { hidden = it },
+                                onLegendClick = onLegendClick,
+                            )
+                            Box(
+                                Modifier.fillMaxWidth().height(height)
+                                    .then(if (byUnit) Modifier else Modifier.clip(shape).background(background)),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                if (shown.isEmpty()) {
+                                    TextButton(onClick = { hidden = hidden - members.map { it.drug.id }.toSet() }) {
+                                        Text(if (unit == null) "显示全部曲线" else "显示全部 ${unit.axisLabel} 曲线")
+                                    }
+                                } else {
+                                    ChartCanvas(
+                                        curves = shown,
+                                        mode = mode,
+                                        compact = compact,
+                                        inks = inks,
+                                        range = range,
+                                        now = sampled!!.first,
+                                        pinned = pinned,
+                                        onPin = { pinned = it },
+                                        highlightedDrugId = activeHighlight,
+                                        toleranceStates = toleranceStates,
+                                        showAddictionCursor = showAddictionCursor,
+                                        chartAnimation = chartAnimation,
+                                    )
+                                }
+                            }
                         }
                     }
                 }
-                if (curves.isNotEmpty()) Box(
-                    Modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(16.dp))
-                        .background(if (dark) MaterialTheme.colorScheme.surfaceContainerLow else AlphaChartBg), contentAlignment = Alignment.Center,
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChartLegend(
+    unit: DoseUnit?,
+    members: List<Curve>,
+    inks: Map<String, CurveInk>,
+    hidden: Set<String>,
+    activeHighlight: String?,
+    showUnits: Boolean,
+    compact: Boolean,
+    onHiddenChange: (Set<String>) -> Unit,
+    onLegendClick: (String) -> Unit,
+) {
+    val size = if (compact) 30.dp else 36.dp
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        if (unit != null) {
+            Text(unit.axisLabel, Modifier.padding(end = 8.dp), style = MaterialTheme.typography.labelMedium)
+        }
+        Row(
+            Modifier.weight(1f).heightIn(min = size).horizontalScroll(rememberScrollState()),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            members.forEach { (drug, _) ->
+                val visible = drug.id !in hidden
+                LegendItem(drug, inks.getValue(drug.id), showUnits, visible && (activeHighlight == null || activeHighlight == drug.id)) {
+                    onHiddenChange(hidden - drug.id)
+                    onLegendClick(drug.id)
+                }
+                IconButton(
+                    modifier = Modifier.size(size),
+                    onClick = {
+                        onHiddenChange(if (visible) hidden + drug.id else hidden - drug.id)
+                        if (visible && activeHighlight == drug.id) onLegendClick(drug.id)
+                    },
                 ) {
-                    if (shown.isEmpty()) {
-                        TextButton(onClick = { hidden = emptySet() }) { Text("显示全部曲线") }
-                    } else {
-                        ChartCanvas(
-                            curves = shown,
-                            mode = mode,
-                            inks = inks,
-                            range = range,
-                            now = sampled!!.first,
-                            pinned = pinned,
-                            onPin = { pinned = it },
-                            highlightedDrugId = activeHighlight,
-                            toleranceStates = toleranceStates,
-                            showAddictionCursor = showAddictionCursor,
-                            chartAnimation = chartAnimation,
-                        )
-                    }
+                    Icon(if (visible) Icons.Rounded.Visibility else Icons.Rounded.VisibilityOff,
+                        (if (visible) "隐藏" else "显示") + drug.name, Modifier.size(17.dp))
                 }
             }
         }
@@ -292,6 +348,7 @@ private fun LegendItem(
 private fun ChartCanvas(
     curves: List<Curve>,
     mode: ChartMode,
+    compact: Boolean,
     inks: Map<String, CurveInk>,
     range: ChartWindow,
     pinned: Double?,
@@ -358,10 +415,10 @@ private fun ChartCanvas(
         }
     }
 
-    LaunchedEffect(curves, mode, range, visibleCursorLines, now) {
+    LaunchedEffect(curves, mode, range, visibleCursorLines, now, compact) {
         val xs = range.samples
         val projection = withContext(Dispatchers.Default) {
-            projectChart(curves, mode, visibleCursorLines.associate { (drug, state) -> drug.id to state.cursor })
+            projectChart(curves, mode, visibleCursorLines.associate { (drug, state) -> drug.id to state.cursor }, compact)
         }
         modelProducer.runTransaction {
             extras { extra ->

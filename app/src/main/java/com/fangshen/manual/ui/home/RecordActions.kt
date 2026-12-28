@@ -1,6 +1,9 @@
 package com.fangshen.manual.ui.home
 
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -9,9 +12,17 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -19,46 +30,54 @@ import com.fangshen.manual.core.formatEventTime
 import com.fangshen.manual.data.entity.EntryEntity
 import com.fangshen.manual.ui.navigation.Routes
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SwipeRecord(
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    val density = LocalDensity.current
-    // 滑动状态仅属于这次手势，撤销或重建列表时不要恢复已滑出的状态。
-    val swipe = remember(density) {
-        SwipeToDismissBoxState(
-            initialValue = SwipeToDismissBoxValue.Settled,
-            density = density,
-            positionalThreshold = { it * 0.5f },
-        )
-    }
-    LaunchedEffect(swipe, swipe.currentValue) {
-        if (swipe.currentValue == SwipeToDismissBoxValue.EndToStart) {
-            onDelete()
-            swipe.reset()
-        }
-    }
-    SwipeToDismissBox(
-        state = swipe,
-        modifier = modifier,
-        gesturesEnabled = swipe.currentValue == SwipeToDismissBoxValue.Settled,
-        enableDismissFromStartToEnd = false,
-        backgroundContent = {
-            if (swipe.dismissDirection == SwipeToDismissBoxValue.EndToStart) {
-                Box(
-                    Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 2.dp)
-                        .background(MaterialTheme.colorScheme.errorContainer, RoundedCornerShape(16.dp))
-                        .padding(end = 20.dp),
-                    contentAlignment = Alignment.CenterEnd,
-                ) {
-                    Icon(Icons.Rounded.Delete, contentDescription = "删除记录", tint = MaterialTheme.colorScheme.onErrorContainer)
+    val requestDelete by rememberUpdatedState(onDelete)
+    var distance by remember { mutableFloatStateOf(0f) }
+    Box(
+        modifier.padding(horizontal = 16.dp, vertical = 1.5.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .pointerInput(Unit) {
+                coroutineScope {
+                    var returnJob: Job? = null
+                    fun reset() {
+                        returnJob = launch {
+                            animate(distance, 0f, animationSpec = tween(160)) { value, _ ->
+                                distance = value
+                            }
+                        }
+                    }
+                    detectHorizontalDragGestures(
+                        onDragStart = {
+                            returnJob?.cancel()
+                            distance = 0f
+                        },
+                        onHorizontalDrag = { _, delta ->
+                            distance = (distance - delta).coerceIn(0f, size.width.toFloat())
+                        },
+                        onDragEnd = {
+                            // 只按松手时的实际位移判断，快速短滑不会触发确认。
+                            if (size.width > 0 && distance >= size.width * 2f / 3f) requestDelete()
+                            reset()
+                        },
+                        onDragCancel = { reset() },
+                    )
                 }
-            }
-        },
-    ) { content() }
+            },
+    ) {
+        Box(
+            Modifier.matchParentSize().graphicsLayer { alpha = if (distance > 0f) 1f else 0f }
+                .background(MaterialTheme.colorScheme.errorContainer).padding(end = 20.dp),
+            contentAlignment = Alignment.CenterEnd,
+        ) {
+            Icon(Icons.Rounded.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.onErrorContainer)
+        }
+        Box(Modifier.graphicsLayer { translationX = -distance }) { content() }
+    }
 }
 
 @Composable

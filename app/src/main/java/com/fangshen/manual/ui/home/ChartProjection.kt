@@ -35,6 +35,7 @@ internal fun projectChart(
     curves: List<Curve>,
     mode: ChartMode,
     cursorMg: Map<String, Double>,
+    compact: Boolean = false,
 ): ChartProjection {
     val ticks = sortedMapOf<Double, String>()
     val lines = mutableListOf<List<Double>>()
@@ -63,7 +64,7 @@ internal fun projectChart(
             // 各行零点之间留出标签间距，顶部只留半个刻度文字的高度。
             val height = if (index == 0) 0.94 - bottom else 0.76 / count
             val band = Band(bottom, height, peak)
-            val step = tickStep(peak, if (count == 1) 4 else 2)
+            val step = tickStep(peak, if (compact || count > 1) 2 else 4)
             for (i in 0..4) {
                 val value = i * step
                 if (value > peak) break

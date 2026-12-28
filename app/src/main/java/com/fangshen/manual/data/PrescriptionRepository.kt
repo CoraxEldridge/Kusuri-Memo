@@ -2,12 +2,16 @@ package com.fangshen.manual.data
 
 import android.content.Context
 import java.io.File
+import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
  * 处方仓库：JSON 文件存于外部私有目录 fangshen/prescriptions/，
  * 可直接通过 FileProvider 分享。
  */
 class PrescriptionRepository(private val context: Context) {
+    companion object {
+        internal val revision = MutableStateFlow(0L)
+    }
 
     private val dir: File
         get() {
@@ -27,6 +31,7 @@ class PrescriptionRepository(private val context: Context) {
 
     fun write(displayName: String, content: String) = synchronized(documentLock) {
         fileOf(displayName).writeText(content)
+        revision.value++
         documentChanges.trySend(Unit)
         Unit
     }
@@ -34,7 +39,12 @@ class PrescriptionRepository(private val context: Context) {
     fun exists(displayName: String): Boolean = fileOf(displayName).isFile
 
     fun delete(displayName: String): Boolean = synchronized(documentLock) {
-        fileOf(displayName).delete().also { if (it) documentChanges.trySend(Unit) }
+        fileOf(displayName).delete().also {
+            if (it) {
+                revision.value++
+                documentChanges.trySend(Unit)
+            }
+        }
     }
 
     fun fileOf(displayName: String): File {

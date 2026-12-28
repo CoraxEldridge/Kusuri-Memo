@@ -70,7 +70,6 @@ fun EntryCard(
         ),
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 1.5.dp)
             .pressableCard(onClick, onLongClick),
     ) {
         Row(
