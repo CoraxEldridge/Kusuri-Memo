@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -21,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Receipt
+import androidx.compose.material.icons.rounded.WineBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -88,6 +90,7 @@ fun HomeScreen(
     var highlightDrugId by remember { mutableStateOf<String?>(null) }
     var showDosingSheet by remember { mutableStateOf(false) }
     var showPrescriptions by remember { mutableStateOf(false) }
+    var showDrink by remember { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val feedback = rememberLedgerFeedback(snackbar)
     var actionTarget by remember { mutableStateOf<EntryEntity?>(null) }
@@ -170,6 +173,16 @@ fun HomeScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     FloatingActionButton(
+                        onClick = { showDrink = true },
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(Icons.Rounded.WineBar, contentDescription = null, modifier = Modifier.size(20.dp))
+                            Text("喝酒", style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                    FloatingActionButton(
                         onClick = {
                             prescriptionViewModel.refresh(quick = true)
                             showPrescriptions = true
@@ -215,7 +228,7 @@ fun HomeScreen(
                 val grouped by viewModel.timeline.collectAsStateWithLifecycle()
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = 144.dp),
+                    contentPadding = PaddingValues(bottom = 208.dp),
                 ) {
                     // 效应流式布局：紧跟在图像下方
                     item {
@@ -315,6 +328,16 @@ fun HomeScreen(
         },
     )
 
+    if (showDrink) {
+        DrinkDialog(
+            viewModel = viewModel,
+            onDismiss = { showDrink = false },
+            onRecorded = { result ->
+                showDrink = false
+                feedback(result)
+            },
+        )
+    }
     PrescriptionDoseSheet(
         visible = showPrescriptions,
         viewModel = prescriptionViewModel,
