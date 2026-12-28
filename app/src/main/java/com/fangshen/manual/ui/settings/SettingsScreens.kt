@@ -1036,6 +1036,16 @@ private fun DataCard(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AboutScreen(onBack: () -> Unit) {
+    var showEgg by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    if (showEgg) AboutEasterEgg(onDismiss = { showEgg = false })
+    var taps by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    var lastTap by remember { androidx.compose.runtime.mutableLongStateOf(0L) }
+    androidx.compose.runtime.LaunchedEffect(lastTap) {
+        if (taps > 0) {
+            kotlinx.coroutines.delay(2_000)
+            taps = 0
+        }
+    }
     SimpleScaffold(title = "关于", onBack = onBack) {
         Column(
             modifier = Modifier
@@ -1045,7 +1055,19 @@ fun AboutScreen(onBack: () -> Unit) {
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Card(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+            Card(
+                onClick = {
+                    val now = android.os.SystemClock.elapsedRealtime()
+                    taps = if (now - lastTap > 2_000L) 1 else taps + 1
+                    lastTap = now
+                    if (taps == 5) {
+                        taps = 0
+                        showEgg = true
+                    }
+                },
+                shape = RoundedCornerShape(20.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = "Kusuri Memo",
@@ -1053,7 +1075,10 @@ fun AboutScreen(onBack: () -> Unit) {
                         fontWeight = FontWeight.SemiBold,
                     )
                     Text(
-                        text = "版本 ${com.fangshen.manual.BuildConfig.VERSION_NAME} · ${com.fangshen.manual.BuildConfig.APPLICATION_ID}",
+                        text = when (taps) {
+                            3, 4 -> "再点 ${5 - taps} 次就能发现彩蛋"
+                            else -> "版本 ${com.fangshen.manual.BuildConfig.VERSION_NAME} · ${com.fangshen.manual.BuildConfig.APPLICATION_ID}"
+                        },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

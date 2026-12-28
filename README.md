@@ -6,11 +6,11 @@ Kusuri Memo（くすりメモ，药笔记）基于 [Function-Manual](https://git
 
 > 本软件为科普辅助工具，所有浓度曲线与效应推演均为**示意性估算**，不构成任何医疗建议。用药请遵医嘱。
 
-[下载 Kusuri Memo 1.2.2](https://github.com/CoraxEldridge/Kusuri-Memo/releases/download/v1.2.2/Kusuri-Memo-com.kusuri.memo-8-1.2.2-release.apk)
+[下载 Kusuri Memo 1.2.3](https://github.com/CoraxEldridge/Kusuri-Memo/releases/download/v1.2.3/Kusuri-Memo-com.kusuri.memo-9-1.2.3-release.apk)
 
-## 1.2.2 快捷记录饮酒
+## 1.2.3 首页与关于页
 
-点击首页右下角的「喝酒」，填写饮用量和酒精度即可单独记录饮酒。时间默认为现在，也可以补录。保存后支持撤销，待服用列表中的药物会继续保留。
+首页右下角保留快捷处方和加号。点击「＋」选择乙醇即可录入饮用量和酒精度，原来的日语提示也移到了这里。「关于」页新增一个可以离线播放的动画彩蛋。
 
 ## 1.2.1 乙醇录入
 

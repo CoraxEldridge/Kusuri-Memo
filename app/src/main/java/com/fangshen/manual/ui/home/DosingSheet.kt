@@ -32,43 +32,6 @@ import com.fangshen.manual.ui.entry.DoseDraft
 import com.fangshen.manual.core.Drink
 import com.fangshen.manual.core.isEthanol
 import com.fangshen.manual.ui.entry.DoseFields
-import com.fangshen.manual.ui.entry.DrinkFields
-
-@Composable
-internal fun DrinkDialog(
-    viewModel: HomeViewModel,
-    onDismiss: () -> Unit,
-    onRecorded: (LedgerResult) -> Unit,
-) {
-    var drink by remember { mutableStateOf(Drink()) }
-    var time by remember { mutableStateOf<Long?>(null) }
-    var error by remember { mutableStateOf<String?>(null) }
-    val saving = viewModel.saving
-    AlertDialog(
-        onDismissRequest = { if (!saving) onDismiss() },
-        title = { Text("记录饮酒") },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("今日は何を飲む？ ビール、ハイボール、それともシャンパン？", style = MaterialTheme.typography.bodyMedium)
-                DrinkFields(drink) { drink = it; error = null }
-                Text("饮酒时间  ${time?.let { formatEventTime(it) } ?: "现在"}")
-                DateTimePickers(time ?: System.currentTimeMillis()) { time = it; error = null }
-                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            }
-        },
-        confirmButton = {
-            TextButton(
-                enabled = !saving && drink.grams != null,
-                onClick = {
-                    viewModel.recordDrink(drink, time) { result ->
-                        if (result.change != null) onRecorded(result) else error = result.message
-                    }
-                },
-            ) { Text(if (saving) "保存中…" else "保存记录") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss, enabled = !saving) { Text("取消") } },
-    )
-}
 
 private enum class DrugFilter(val label: String) { ALL("全部药物"), RECENT("最近服用"), FAVORITE("收藏") }
 
@@ -263,6 +226,13 @@ fun DosingSheet(
                 title = { Text(drug.name) },
                 text = {
                     Column(Modifier.verticalScroll(rememberScrollState())) {
+                        if (draft.drink != null) {
+                            Text(
+                                "今日は何を飲む？ ビール、ハイボール、それともシャンパン？",
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.padding(bottom = 8.dp),
+                            )
+                        }
                         DoseFields(draft, drug) { draft = it }
                     }
                 },

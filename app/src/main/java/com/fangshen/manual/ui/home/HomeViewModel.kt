@@ -15,7 +15,6 @@ import com.fangshen.manual.data.LedgerResult
 import com.fangshen.manual.data.LedgerConflict
 import com.fangshen.manual.ui.entry.DoseDraft
 import com.fangshen.manual.core.Drink
-import com.fangshen.manual.core.isEthanol
 import com.fangshen.manual.model.DoseUnit
 import com.fangshen.manual.model.Route
 import com.fangshen.manual.model.effectiveRoutes
@@ -239,34 +238,6 @@ class HomeViewModel(
         if (saving) return
         doseQueue.clear()
         selectRecordTime(null)
-    }
-
-    // 快捷饮酒独立入账，保留尚未确认的待服用药物和时间。
-    fun recordDrink(drink: Drink, time: Long?, onDone: (LedgerResult) -> Unit) {
-        if (saving) return
-        val grams = drink.grams ?: return
-        val ethanol = uiState.value.drugs.firstOrNull { it.isEthanol }
-            ?: return onDone(LedgerResult("暂时无法读取乙醇信息，请稍后重试"))
-        val now = System.currentTimeMillis()
-        if (time != null && time > now) return onDone(LedgerResult("饮酒时间不能晚于现在"))
-        val entry = EntryEntity(
-            type = "DOSE", title = ethanol.name, content = drink.withNotes(),
-            drugId = ethanol.id, doseAmount = formatDoseBD(grams), doseUnit = DoseUnit.G.name,
-            route = Route.ORAL.name, attachmentUri = null, durationMs = null,
-            eventTime = time ?: now, createdAt = now, updatedAt = now,
-        )
-        saving = true
-        viewModelScope.launch {
-            val result = try {
-                val change = getApplication<FangShenApplication>().entryRepository.recordDoses(listOf(entry))
-                LedgerResult("已记录饮酒 · ${drink.label}", change)
-            } catch (_: java.io.IOException) {
-                LedgerResult("保存失败，请检查存储空间")
-            } finally {
-                saving = false
-            }
-            onDone(result)
-        }
     }
 
     /** 整组只写一次，失败时保留队列，等待用户核对或重试。 */
