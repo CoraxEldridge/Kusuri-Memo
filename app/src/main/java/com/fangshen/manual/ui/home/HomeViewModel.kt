@@ -14,6 +14,7 @@ import com.fangshen.manual.data.entity.EntryEntity
 import com.fangshen.manual.data.LedgerResult
 import com.fangshen.manual.data.LedgerConflict
 import com.fangshen.manual.ui.entry.DoseDraft
+import com.fangshen.manual.core.Drink
 import com.fangshen.manual.model.DoseUnit
 import com.fangshen.manual.model.Route
 import com.fangshen.manual.model.effectiveRoutes
@@ -70,12 +71,14 @@ data class QueueItem(
     val route: Route? = null,
     /** 长按自定义的单位 */
     val customUnit: DoseUnit? = null,
+    val drink: Drink? = null,
 ) {
     fun amount(drug: DrugInfo) = customAmount ?: drug.tabletDose?.multiply(tablets.toBigDecimal())
     fun toDraft(drug: DrugInfo) = DoseDraft(
         amount(drug)?.let(::formatDoseBD).orEmpty(),
         customUnit ?: drug.doseUnit,
         route ?: drug.effectiveRoutes().first(),
+        drink,
     )
 }
 
@@ -124,7 +127,8 @@ class HomeViewModel(
         val amount = draft.amount ?: return
         val index = doseQueue.indexOf(item)
         if (index >= 0) {
-            doseQueue[index] = item.copy(tablets = 0, customAmount = amount, customUnit = draft.unit, route = draft.route)
+            doseQueue[index] = item.copy(tablets = 0, customAmount = amount, customUnit = draft.unit,
+                route = draft.route, drink = draft.drink)
             queueError = null
         }
     }
@@ -214,10 +218,12 @@ class HomeViewModel(
     }
 
     /** 长按药物卡片（或无单片剂量的药物短按）：手动输入剂量加入待服用列表 */
-    fun addCustomDose(drug: DrugInfo, amount: BigDecimal, unit: DoseUnit = drug.doseUnit, route: Route? = null) {
+    fun addCustomDose(drug: DrugInfo, draft: DoseDraft) {
         if (saving) return
+        val amount = draft.amount ?: return
         queueError = null
-        doseQueue.add(QueueItem(id = ++queueIdSeq, drugId = drug.id, customAmount = amount, customUnit = unit, route = route))
+        doseQueue.add(QueueItem(id = ++queueIdSeq, drugId = drug.id, customAmount = amount,
+            customUnit = draft.unit, route = draft.route, drink = draft.drink))
     }
 
     fun removeQueueItem(item: QueueItem) {
@@ -250,7 +256,8 @@ class HomeViewModel(
             val amount = item.amount(drug)
             if (amount == null || amount.signum() <= 0) return@mapNotNull null
             EntryEntity(
-                type = "DOSE", title = drug.name, content = item.customAmount?.let { "手动输入剂量" },
+                type = "DOSE", title = drug.name,
+                content = item.drink?.withNotes() ?: item.customAmount?.let { "手动输入剂量" },
                 drugId = drug.id, doseAmount = formatDoseBD(amount),
                 doseUnit = (item.customUnit ?: drug.doseUnit).name,
                 route = (item.route ?: drug.effectiveRoutes().first()).name,

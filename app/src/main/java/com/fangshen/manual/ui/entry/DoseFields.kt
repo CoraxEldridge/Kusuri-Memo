@@ -13,6 +13,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.fangshen.manual.core.convertDose
+import com.fangshen.manual.core.Drink
+import com.fangshen.manual.core.drink
 import com.fangshen.manual.core.formatDoseBD
 import com.fangshen.manual.core.positiveDose
 import com.fangshen.manual.data.entity.EntryEntity
@@ -21,16 +23,47 @@ import com.fangshen.manual.model.DrugInfo
 import com.fangshen.manual.model.Route
 import com.fangshen.manual.model.effectiveRoutes
 
-data class DoseDraft(val text: String, val unit: DoseUnit, val route: Route) {
-    val amount get() = positiveDose(text)
+data class DoseDraft(val text: String, val unit: DoseUnit, val route: Route, val drink: Drink? = null) {
+    val amount get() = if (drink != null) drink.grams else positiveDose(text)
 
     companion object {
         fun from(entry: EntryEntity, drug: DrugInfo?) = DoseDraft(
             entry.doseAmount.orEmpty(),
             entry.doseUnit?.let { DoseUnit.fromName(it) } ?: drug?.doseUnit ?: DoseUnit.MG,
             entry.route?.let { Route.fromName(it) } ?: drug?.effectiveRoutes()?.first() ?: Route.ORAL,
+            entry.drink(),
         )
     }
+}
+
+@Composable
+internal fun DrinkFields(drink: Drink, onChange: (Drink) -> Unit) {
+    val keyboard = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+    OutlinedTextField(
+        value = drink.ml,
+        onValueChange = { onChange(drink.copy(ml = it.replace(',', '.'))) },
+        label = { Text("饮用量（mL）") },
+        placeholder = { Text("实际喝下的饮品体积") },
+        keyboardOptions = keyboard, singleLine = true,
+        isError = drink.ml.isNotEmpty() && drink.volume == null,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    OutlinedTextField(
+        value = drink.abv,
+        onValueChange = { onChange(drink.copy(abv = it.replace(',', '.'))) },
+        label = { Text("酒精度（% vol）") },
+        placeholder = { Text("例如 5% vol 填 5") },
+        keyboardOptions = keyboard, singleLine = true,
+        isError = drink.abv.isNotEmpty() && drink.percent == null,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    val grams = drink.grams
+    Text(when {
+        grams != null -> "折合纯乙醇约 ${formatDoseBD(grams)} g"
+        drink.ml.isNotEmpty() && drink.volume == null -> "饮用量须大于 0"
+        drink.abv.isNotEmpty() && drink.percent == null -> "酒精度须大于 0 且不超过 100"
+        else -> "请填写饮用量和瓶身标注的酒精度"
+    }, style = MaterialTheme.typography.bodyMedium)
 }
 
 /** 队列和台账共用输入与校验。保留历史途径，即便药库后来修改了途径列表。 */
@@ -38,6 +71,32 @@ data class DoseDraft(val text: String, val unit: DoseUnit, val route: Route) {
 internal fun DoseFields(draft: DoseDraft, drug: DrugInfo?, onChange: (DoseDraft) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     val routes = remember(drug) { (drug?.effectiveRoutes().orEmpty() + draft.route).distinct() }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (draft.drink != null) {
+            DrinkFields(draft.drink) { onChange(draft.copy(drink = it)) }
+        } else MassFields(draft, drug, onChange)
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Text("给药途径", modifier = Modifier.weight(1f))
+            Box {
+                TextButton(onClick = { expanded = true }) {
+                    Text(draft.route.label)
+                    Icon(Icons.Rounded.ArrowDropDown, contentDescription = null)
+                }
+                DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                    routes.forEach { route ->
+                        DropdownMenuItem(text = { Text(route.label) }, onClick = {
+                            onChange(draft.copy(route = route))
+                            expanded = false
+                        })
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MassFields(draft: DoseDraft, drug: DrugInfo?, onChange: (DoseDraft) -> Unit) {
     val amount = draft.amount
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         OutlinedTextField(
@@ -61,23 +120,6 @@ internal fun DoseFields(draft: DoseDraft, drug: DrugInfo?, onChange: (DoseDraft)
                     onClick = { onChange(draft.copy(unit = unit)) },
                     label = { Text(unit.shortLabel) },
                 )
-            }
-        }
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Text("给药途径", modifier = Modifier.weight(1f))
-            Box {
-                TextButton(onClick = { expanded = true }) {
-                    Text(draft.route.label)
-                    Icon(Icons.Rounded.ArrowDropDown, contentDescription = null)
-                }
-                DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                    routes.forEach { route ->
-                        DropdownMenuItem(text = { Text(route.label) }, onClick = {
-                            onChange(draft.copy(route = route))
-                            expanded = false
-                        })
-                    }
-                }
             }
         }
     }

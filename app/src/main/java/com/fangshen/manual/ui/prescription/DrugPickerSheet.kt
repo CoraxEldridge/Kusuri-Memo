@@ -1,5 +1,9 @@
 package com.fangshen.manual.ui.prescription
 
+import com.fangshen.manual.core.Drink
+import com.fangshen.manual.core.isEthanol
+import com.fangshen.manual.ui.entry.DrinkFields
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -119,7 +123,7 @@ private fun DrugPickerContent(onDismiss: () -> Unit, onPick: (String, String) ->
                         drug = drug,
                         onClick = {
                             val perTablet = drug.tabletDose
-                            if (perTablet != null && perTablet > BigDecimal.ZERO) {
+                            if (!drug.isEthanol && perTablet != null && perTablet > BigDecimal.ZERO) {
                                 onPick(
                                     drug.name,
                                     formatDoseBD(perTablet) + " " + drug.doseUnit.label,
@@ -145,6 +149,7 @@ private fun DrugPickerContent(onDismiss: () -> Unit, onPick: (String, String) ->
 
     doseFor?.let { drug ->
         PrescriptionDoseDialog(
+            ethanol = drug.isEthanol,
             drugName = drug.name,
             unitLabel = drug.doseUnit.label,
             onConfirm = { doseText ->
@@ -159,19 +164,23 @@ private fun DrugPickerContent(onDismiss: () -> Unit, onPick: (String, String) ->
 /** 无单片剂量（或长按自定义）时输入处方的剂量文本，如 "37.5 mg"。 */
 @Composable
 private fun PrescriptionDoseDialog(
+    ethanol: Boolean,
     drugName: String,
     unitLabel: String,
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
     var text by remember { mutableStateOf("") }
+    var drink by remember { mutableStateOf(Drink()) }
+    val amount = if (ethanol) drink.grams else com.fangshen.manual.core.positiveDose(text)
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("输入剂量") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(text = drugName, fontWeight = FontWeight.SemiBold)
-                OutlinedTextField(
+                if (ethanol) DrinkFields(drink) { drink = it }
+                else OutlinedTextField(
                     value = text,
                     onValueChange = { v -> text = v },
                     label = { Text("剂量（单位：" + unitLabel + "）") },
@@ -187,11 +196,8 @@ private fun PrescriptionDoseDialog(
         },
         confirmButton = {
             Button(
-                enabled = com.fangshen.manual.core.positiveDose(text) != null,
-                onClick = {
-                    val cleaned = text.trim()
-                    if (cleaned.isNotEmpty()) onConfirm(cleaned + " " + unitLabel)
-                },
+                enabled = amount != null,
+                onClick = { amount?.let { onConfirm(formatDoseBD(it) + " " + unitLabel) } },
             ) { Text("添加") }
         },
         dismissButton = {

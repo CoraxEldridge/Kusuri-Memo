@@ -6,7 +6,11 @@ Kusuri Memo（くすりメモ，药笔记）基于 [Function-Manual](https://git
 
 > 本软件为科普辅助工具，所有浓度曲线与效应推演均为**示意性估算**，不构成任何医疗建议。用药请遵医嘱。
 
-[下载 Kusuri Memo 1.2.0](https://github.com/CoraxEldridge/Kusuri-Memo/releases/download/v1.2.0/Kusuri-Memo-com.kusuri.memo-6-1.2.0-release.apk)
+[下载 Kusuri Memo 1.2.1](https://github.com/CoraxEldridge/Kusuri-Memo/releases/download/v1.2.1/Kusuri-Memo-com.kusuri.memo-7-1.2.1-release.apk)
+
+## 1.2.1 乙醇录入
+
+选择乙醇后，填写实际饮用量（mL）和酒精度（% vol），应用会自动换算并显示纯乙醇克数。酒标上的 5% vol 填 5。手动添加的新记录保留饮用量和酒精度，方便编辑或再次记录。旧记录和处方仍按原有质量单位保存。
 
 ## Kusuri Memo 1.0.0 · 新包名
 

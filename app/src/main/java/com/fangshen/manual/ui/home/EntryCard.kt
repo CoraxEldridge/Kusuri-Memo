@@ -1,5 +1,7 @@
 package com.fangshen.manual.ui.home
 
+import com.fangshen.manual.core.drink
+
 import com.fangshen.manual.ui.theme.drugMarkerColor
 import com.fangshen.manual.ui.theme.LocalDarkMode
 import androidx.compose.foundation.layout.size
@@ -120,7 +122,7 @@ fun EntryCard(
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Text(
-                        text = formatDoseBD(entry.doseAmount?.toBigDecimalOrNull() ?: java.math.BigDecimal.ZERO) + " " + doseUnitShort(entry.doseUnit),
+                        text = entry.drink()?.label ?: (formatDoseBD(entry.doseAmount?.toBigDecimalOrNull() ?: java.math.BigDecimal.ZERO) + " " + doseUnitShort(entry.doseUnit)),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                     )

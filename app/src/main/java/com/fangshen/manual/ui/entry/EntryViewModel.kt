@@ -1,5 +1,9 @@
 package com.fangshen.manual.ui.entry
 
+import com.fangshen.manual.core.Drink
+import com.fangshen.manual.core.drink
+import com.fangshen.manual.core.isEthanol
+
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -110,7 +114,8 @@ class EntryEditViewModel(
                         dose = if (entry.type == "DOSE") DoseDraft.from(entry, drug) else null,
                         drug = drug,
                         title = entry.title,
-                        content = entry.content ?: "",
+                        content = if (entry.drink() != null) entry.content.orEmpty().substringAfter('\n', "")
+                            else entry.content.orEmpty(),
                         eventTime = entry.eventTime,
                         notify = entry.notify,
                         repeatDays = entry.repeatDays,
@@ -181,7 +186,7 @@ class EntryEditViewModel(
                 doseUnit = f.dose?.unit?.name ?: existing.doseUnit,
                 route = f.dose?.route?.name ?: existing.route,
                 title = title.ifBlank { defaultTitle() },
-                content = f.content.ifBlank { null },
+                content = f.dose?.drink?.withNotes(f.content) ?: f.content.ifBlank { null },
                 attachmentUri = f.attachmentUri,
                 durationMs = f.durationMs,
                 eventTime = f.eventTime,
@@ -238,6 +243,7 @@ class DoseRecordViewModel(
         val drugs: List<DrugInfo> = emptyList(),
         val selectedDrugId: String? = null,
         val amountText: String = "",
+        val drink: Drink = Drink(),
         val routeName: String = "ORAL",
         val eventTime: Long = System.currentTimeMillis(),
         val warnings: List<InteractionEngine.Warning> = emptyList(),
@@ -245,7 +251,7 @@ class DoseRecordViewModel(
     )
 
     private val selectedDrugId = MutableStateFlow(initialDrugId)
-    private val amountText = MutableStateFlow("")
+    private val doseInput = MutableStateFlow("" to Drink())
     private val routeName = MutableStateFlow("ORAL")
     private val eventTime = MutableStateFlow(System.currentTimeMillis())
     private val error = MutableStateFlow<String?>(null)
@@ -271,12 +277,13 @@ class DoseRecordViewModel(
         Triple(drugList, drugId, warnings)
     }.flowOn(Dispatchers.Default)
 
-    val uiState = combine(selection, amountText, routeName, eventTime, error) {
+    val uiState = combine(selection, doseInput, routeName, eventTime, error) {
         (drugList, drugId, warnings), amount, route, time, message ->
         UiState(
             drugs = drugList,
             selectedDrugId = drugId,
-            amountText = amount,
+            amountText = amount.first,
+            drink = amount.second,
             routeName = route,
             eventTime = time,
             warnings = warnings,
@@ -288,8 +295,15 @@ class DoseRecordViewModel(
         initialValue = UiState(),
     )
 
-    fun selectDrug(id: String) { selectedDrugId.value = id }
-    fun setAmount(text: String) { amountText.value = text }
+    fun selectDrug(id: String) {
+        if (selectedDrugId.value != id) {
+            doseInput.value = "" to Drink()
+            error.value = null
+            selectedDrugId.value = id
+        }
+    }
+    fun setDrink(value: Drink) { doseInput.value = "" to value }
+    fun setAmount(text: String) { doseInput.value = text to Drink() }
     fun setRoute(name: String) { routeName.value = name }
     fun setTime(millis: Long) { eventTime.value = millis }
 
@@ -299,7 +313,8 @@ class DoseRecordViewModel(
         if (saveJob?.isActive == true) return
         val state = uiState.value
         val drug = state.drugs.firstOrNull { it.id == state.selectedDrugId }
-        val amount = positiveDose(state.amountText)
+        val beverage = state.drink.takeIf { drug?.isEthanol == true }
+        val amount = if (beverage == null) positiveDose(state.amountText) else beverage.grams
         when {
             drug == null -> { error.value = "请选择药物"; return }
             amount == null || amount <= java.math.BigDecimal.ZERO ->
@@ -311,7 +326,7 @@ class DoseRecordViewModel(
                     val entry = EntryEntity(
                         type = "DOSE",
                         title = drug.name,
-                        content = null,
+                        content = beverage?.withNotes(),
                         drugId = drug.id,
                         doseAmount = amount.stripTrailingZeros().toPlainString(),
                         doseUnit = drug.doseUnit.name,

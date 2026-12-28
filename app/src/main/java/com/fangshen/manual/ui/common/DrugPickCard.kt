@@ -1,5 +1,7 @@
 package com.fangshen.manual.ui.common
 
+import com.fangshen.manual.core.isEthanol
+
 import com.fangshen.manual.ui.theme.drugMarkerColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -85,7 +87,11 @@ fun DrugPickCard(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
-                    text = if (hasTablet) formatDoseBD(drug.tabletDose!!) + " " + drug.doseUnit.shortLabel else "—",
+                    text = when {
+                        drug.isEthanol -> "mL · % vol"
+                        hasTablet -> formatDoseBD(drug.tabletDose!!) + " " + drug.doseUnit.shortLabel
+                        else -> "—"
+                    },
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                 )

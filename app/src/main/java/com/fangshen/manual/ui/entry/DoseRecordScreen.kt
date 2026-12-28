@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fangshen.manual.core.formatDose
 import com.fangshen.manual.core.formatEventTime
+import com.fangshen.manual.core.isEthanol
 import com.fangshen.manual.model.Route
 import com.fangshen.manual.ui.components.IconTextRow
 import java.util.Calendar
@@ -110,13 +111,16 @@ fun DoseRecordScreen(
             }
             if (selected != null) {
                 Text(
-                    text = "分类：${selected.managementClass.label} · 单位：${selected.doseUnit.label} · " +
+                    text = "分类：${selected.managementClass.label} · " +
+                        (if (selected.isEthanol) "" else "单位：${selected.doseUnit.label} · ") +
                         "半衰期 ${selected.halfLifeHours} 小时",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            OutlinedTextField(
+            if (selected?.isEthanol == true) {
+                DrinkFields(state.drink, viewModel::setDrink)
+            } else OutlinedTextField(
                 value = state.amountText,
                 onValueChange = viewModel::setAmount,
                 label = { Text("剂量（${selected?.doseUnit?.label ?: "单位"}）") },
@@ -202,6 +206,7 @@ fun DoseRecordScreen(
             }
             Button(
                 onClick = { viewModel.save(onDone = onBack) },
+                enabled = selected?.isEthanol != true || state.drink.grams != null,
                 shape = RoundedCornerShape(50),
                 modifier = Modifier.fillMaxWidth(),
             ) {

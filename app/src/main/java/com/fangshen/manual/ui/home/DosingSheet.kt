@@ -29,6 +29,8 @@ import com.fangshen.manual.model.effectiveRoutes
 import com.fangshen.manual.ui.common.DrugPickCard
 import com.fangshen.manual.ui.entry.DateTimePickers
 import com.fangshen.manual.ui.entry.DoseDraft
+import com.fangshen.manual.core.Drink
+import com.fangshen.manual.core.isEthanol
 import com.fangshen.manual.ui.entry.DoseFields
 
 private enum class DrugFilter(val label: String) { ALL("全部药物"), RECENT("最近服用"), FAVORITE("收藏") }
@@ -138,7 +140,7 @@ fun DosingSheet(
                             onFavorite = { viewModel.toggleFavorite(drug.id) },
                             onClick = {
                                 focus.clearFocus()
-                                if (drug.tabletDose?.signum() == 1) viewModel.takeTablet(drug)
+                                if (!drug.isEthanol && drug.tabletDose?.signum() == 1) viewModel.takeTablet(drug)
                                 else editing = EditDose(drug)
                             },
                             onLongClick = { focus.clearFocus(); editing = EditDose(drug) },
@@ -216,7 +218,8 @@ fun DosingSheet(
         }
         editing?.let { (drug, item) ->
             var draft by remember(drug, item) {
-                mutableStateOf(item?.toDraft(drug) ?: DoseDraft("", drug.doseUnit, drug.effectiveRoutes().first()))
+                mutableStateOf(item?.toDraft(drug) ?: DoseDraft("", drug.doseUnit, drug.effectiveRoutes().first(),
+                    drink = if (drug.isEthanol) Drink() else null))
             }
             AlertDialog(
                 onDismissRequest = { editing = null },
@@ -228,7 +231,7 @@ fun DosingSheet(
                 },
                 confirmButton = {
                     TextButton(enabled = draft.amount != null && !viewModel.saving, onClick = {
-                        if (item == null) viewModel.addCustomDose(drug, draft.amount!!, draft.unit, draft.route)
+                        if (item == null) viewModel.addCustomDose(drug, draft)
                         else viewModel.replaceDose(item, draft)
                         editing = null
                     }) { Text(if (item == null) "加入待服用" else "保存修改") }
@@ -254,7 +257,8 @@ private fun QueueRow(
         Column(Modifier.weight(1f).clickable(enabled = enabled, onClickLabel = "修改剂量和给药途径", onClick = onEdit)
             .padding(vertical = 8.dp)) {
             Text(drug.name + suffix, style = MaterialTheme.typography.titleSmall)
-            Text("${draft.text} ${draft.unit.shortLabel} · ${draft.route.label}", style = MaterialTheme.typography.bodySmall)
+            val label = draft.drink?.label ?: "${draft.text} ${draft.unit.shortLabel}"
+            Text("$label · ${draft.route.label}", style = MaterialTheme.typography.bodySmall)
         }
         if (item.customAmount == null) {
             IconButton(onClick = { onAdjust(-1) }, enabled = enabled && item.tablets > 1) {

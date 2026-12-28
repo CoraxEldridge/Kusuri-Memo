@@ -347,7 +347,7 @@ fun HomeScreen(
             onRepeat = {
                 actionTarget = null
                 if (drug != null) {
-                    draft.amount?.let { viewModel.addCustomDose(drug, it, draft.unit, draft.route) }
+                    viewModel.addCustomDose(drug, draft)
                     showDosingSheet = true
                 }
             },
