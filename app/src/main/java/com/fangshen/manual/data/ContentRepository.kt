@@ -29,6 +29,7 @@ class ContentRepository(private val store: JsonDataStore, private val scope: kot
     val state: StateFlow<JsonData> = store.state
 
     val settings: AppSettings get() = store.snapshot().settings
+    val visualMode = state.map { it.settings.visualMode }.distinctUntilChanged()
     val themeMode = state.map { it.settings.themeMode }.distinctUntilChanged()
 
     // —— 设置 ——

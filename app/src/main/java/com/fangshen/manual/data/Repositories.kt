@@ -129,6 +129,8 @@ class EntryRepository(private val store: JsonDataStore) {
 
 class ProfileRepository(private val store: JsonDataStore) {
 
+    fun currentValues(): Map<String, String> = store.snapshot().profile.associate { it.key to it.valueText }
+
     val values: Flow<Map<String, String>> = store.state.map { it.profile }.distinctUntilChanged().map { profile ->
         profile.associate { e -> e.key to e.valueText }
     }
@@ -138,9 +140,12 @@ class ProfileRepository(private val store: JsonDataStore) {
         com.fangshen.manual.ui.profile.disorderFlags(map["disorders"])
     }
 
-    suspend fun put(key: String, value: String) = store.write {
-        val others = it.profile.filter { e -> e.key != key }
-        it.copy(profile = others + ProfileEntity(key, value, System.currentTimeMillis())) to Unit
+    suspend fun put(key: String, value: String) = putAll(mapOf(key to value))
+
+    suspend fun putAll(values: Map<String, String>) = store.write { data ->
+        val others = data.profile.filterNot { it.key in values }
+        val now = System.currentTimeMillis()
+        data.copy(profile = others + values.map { (key, value) -> ProfileEntity(key, value, now) }) to Unit
     }
 
     suspend fun clear() = store.write {

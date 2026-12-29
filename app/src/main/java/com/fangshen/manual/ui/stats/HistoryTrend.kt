@@ -11,10 +11,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.fangshen.manual.core.pickerDay
 import com.fangshen.manual.data.entity.EntryEntity
+import com.fangshen.manual.ui.components.MemoCard
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import ui.feice.mochi.basic.MochiChip
 
 internal fun shiftDate(time: Long, days: Int): Long =
     Calendar.getInstance().apply { timeInMillis = time; add(Calendar.DATE, days) }.timeInMillis
@@ -35,12 +37,12 @@ internal fun HistoryTrend(
     val dates = remember(byDay, end, days) { dailyCounts(byDay, end, days) }
     val peak = dates.maxOf { it.second }.coerceAtLeast(1)
     val label = remember { SimpleDateFormat("M/d", Locale.CHINA) }
-    Card {
+    MemoCard {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("服药记录趋势", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                 listOf(7, 30).forEach { span ->
-                    FilterChip(days == span, { days = span }, { Text("$span 天") })
+                    MochiChip(label = "$span 天", selected = days == span, onClick = { days = span })
                 }
             }
             Text("${label.format(Date(dates.first().first))} 至 ${label.format(Date(end))}  ·  " +

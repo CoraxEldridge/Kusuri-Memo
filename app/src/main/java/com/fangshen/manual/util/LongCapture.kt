@@ -48,8 +48,12 @@ object LongCapture {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
             // 软件层：确保整棵视图能 draw 到普通（非硬件）Canvas 上
             setLayerType(View.LAYER_TYPE_SOFTWARE, null)
-            val mode = (activity.application as FangShenApplication).contentRepository.settings.themeMode
-            setContent { FangShenTheme(mode) { Surface(content = content) } }
+            val settings = (activity.application as FangShenApplication).contentRepository.settings
+            setContent {
+                FangShenTheme(settings.themeMode, settings.visualMode) {
+                    Surface(content = content)
+                }
+            }
         }
         // 不可见容器：不会在屏幕上出现任何闪烁，但能让组合正常执行
         val container = FrameLayout(activity).apply { visibility = View.INVISIBLE }

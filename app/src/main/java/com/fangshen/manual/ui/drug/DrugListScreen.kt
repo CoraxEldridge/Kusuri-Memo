@@ -1,6 +1,5 @@
 package com.fangshen.manual.ui.drug
 
-import com.fangshen.manual.ui.theme.drugMarkerColor
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -21,18 +20,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.fangshen.manual.ui.components.MemoIconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -41,18 +34,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fangshen.manual.model.DrugInfo
 import com.fangshen.manual.model.ManagementClass
 import com.fangshen.manual.model.SubjectiveTagColors
-import com.fangshen.manual.util.LongCapture
+import com.fangshen.manual.ui.common.DrugSearch
+import com.fangshen.manual.ui.components.MemoButton
+import com.fangshen.manual.ui.components.MemoDialog
+import com.fangshen.manual.ui.components.MemoFab
 import com.fangshen.manual.ui.components.Tag
 import com.fangshen.manual.ui.navigation.Routes
+import com.fangshen.manual.ui.theme.drugMarkerColor
+import com.fangshen.manual.util.LongCapture
+import ui.feice.mochi.basic.MochiSurface
 
 /** 未归类（没有主观标签的药物）的分组名 */
 private const val UNGROUPED = "未分类"
@@ -78,17 +77,15 @@ fun DrugListScreen(
             TopAppBar(
                 title = { Text("药物管理", fontWeight = FontWeight.SemiBold) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    MemoIconButton(onClick = onBack) {
                         Icon(Icons.Rounded.ArrowBack, contentDescription = "返回")
                     }
                 },
             )
         },
         floatingActionButton = {
-            FloatingActionButton(
+            MemoFab(
                 onClick = { onNavigate(Routes.drugEdit("new")) },
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             ) {
                 Icon(Icons.Rounded.Add, contentDescription = "添加药物")
             }
@@ -99,16 +96,9 @@ fun DrugListScreen(
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
-            OutlinedTextField(
-                value = state.query,
-                onValueChange = viewModel::setQuery,
-                placeholder = { Text("搜索药物、类别或分子标签") },
-                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-                singleLine = true,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-            )
+            DrugSearch(state.query, viewModel::setQuery, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp))
+            val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+            androidx.compose.runtime.LaunchedEffect(state.query) { listState.scrollToItem(0) }
             if (state.visible.isEmpty()) {
                 Box(
                     contentAlignment = Alignment.Center,
@@ -126,6 +116,7 @@ fun DrugListScreen(
             // 按第一个主观标签分组：内置标签按固定顺序，其余按名称，无标签归入“未分类”
             val groups = remember(state.visible) { groupByFirstTag(state.visible) }
             LazyColumn(
+                state = listState,
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(
                     start = 16.dp, end = 16.dp, bottom = 96.dp,
                 ),
@@ -181,20 +172,20 @@ private fun DrugActionDialog(
     onDelete: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
+    MemoDialog(
         onDismissRequest = onDismiss,
         title = { Text(drug.name) },
         text = {
-            Column {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 // 内置药物不支持编辑/删除
                 if (!drug.isBuiltin) {
-                    TextButton(onClick = onEdit, modifier = Modifier.fillMaxWidth()) {
+                    MemoButton(onClick = onEdit, modifier = Modifier.fillMaxWidth()) {
                         Text(
                             "编辑",
                             textAlign = androidx.compose.ui.text.style.TextAlign.Start,
                         )
                     }
-                    TextButton(onClick = onDelete, modifier = Modifier.fillMaxWidth()) {
+                    MemoButton(onClick = onDelete, modifier = Modifier.fillMaxWidth()) {
                         Text("删除", color = MaterialTheme.colorScheme.error)
                     }
                 } else {
@@ -205,13 +196,13 @@ private fun DrugActionDialog(
                         modifier = Modifier.padding(bottom = 4.dp),
                     )
                 }
-                TextButton(onClick = onScreenshot, modifier = Modifier.fillMaxWidth()) {
+                MemoButton(onClick = onScreenshot, modifier = Modifier.fillMaxWidth()) {
                     Text(
                         "截图保存到相册",
                         textAlign = androidx.compose.ui.text.style.TextAlign.Start,
                     )
                 }
-                TextButton(onClick = onShare, modifier = Modifier.fillMaxWidth()) {
+                MemoButton(onClick = onShare, modifier = Modifier.fillMaxWidth()) {
                     Text(
                         "分享为 .json",
                         textAlign = androidx.compose.ui.text.style.TextAlign.Start,
@@ -221,7 +212,7 @@ private fun DrugActionDialog(
         },
         confirmButton = {},
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("取消") }
+            MemoButton(onClick = onDismiss) { Text("取消") }
         },
     )
 }
@@ -234,10 +225,8 @@ private data class TagGroup(
 )
 
 private fun groupByFirstTag(drugs: List<DrugInfo>): List<TagGroup> {
-    // 隐藏条目（活性代谢物）不进入药库分组
-    val visible = drugs.filter { !it.hiddenFromCatalog }
     val buckets = LinkedHashMap<String, MutableList<DrugInfo>>()
-    for (drug in visible) {
+    for (drug in drugs) {
         val raw = drug.subjectiveTags.firstOrNull()
         val key = if (raw == null) UNGROUPED else SubjectiveTagColors.canonicalOf(raw)
         buckets.getOrPut(key) { mutableListOf() } += drug
@@ -284,7 +273,8 @@ private fun TagGroupHeader(group: TagGroup) {
 @OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
 private fun DrugRow(drug: DrugInfo, onClick: () -> Unit, onLongClick: () -> Unit) {
-    Card(
+    MochiSurface(
+        color = MaterialTheme.colorScheme.surfaceContainer,
         shape = RoundedCornerShape(20.dp),
         modifier = Modifier
             .fillMaxWidth()

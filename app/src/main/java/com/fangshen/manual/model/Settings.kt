@@ -3,6 +3,25 @@ package com.fangshen.manual.model
 import org.json.JSONArray
 import org.json.JSONObject
 
+enum class VisualMode(val label: String, val description: String) {
+    LIGHTWEIGHT("轻量", "使用纯色首页按钮，关闭页面转场和曲线动画，减少控件动效。"),
+    BALANCED("均衡", "页面轻滑淡入，按钮按压反馈适中。"),
+    EXPRESSIVE("灵动", "页面切换时前后层次更明显，按钮按压和回弹幅度更大。"),
+}
+
+enum class ButtonFinish(val label: String, val description: String) {
+    SOLID("纯色", "不采集背景，优先保持滑动流畅。"),
+    FROSTED("磨砂", "柔化按钮下方的内容，减少视觉干扰。"),
+    GLASS("玻璃", "透出背景并折射边缘，可能增加耗电。"),
+}
+
+enum class ChartWindow(val label: String, val hours: Int, val stepMinutes: Int) {
+    HALF_DAY("12h", 12, 3), DAY("24h", 24, 5), TWO_DAYS("48h", 48, 10), WEEK("7天", 168, 15);
+
+    val ticks = listOf(0.0, hours / 4.0, hours / 2.0)
+    val samples by lazy { (-hours * 15..hours * 45 step stepMinutes).map { it / 60.0 } }
+}
+
 enum class ChartMode(val label: String, val description: String) {
     BY_UNIT("按单位分行", "每个有曲线的单位单独显示一张卡片，共用时间范围，各有独立的纵轴和图例。"),
     UNIFIED("统一 mg/L", "所有曲线换算为 mg/L 后叠加。浓度差距大时，较低的曲线会靠近底部。"),
@@ -34,7 +53,17 @@ data class AppSettings(
     val effectDisplay: EffectDisplay = EffectDisplay(),
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val chartMode: ChartMode = ChartMode.BY_UNIT,
-)
+    val chartWindow: ChartWindow = ChartWindow.TWO_DAYS,
+    val hiddenCurveIds: Set<String> = emptySet(),
+    val buttonFinish: ButtonFinish = ButtonFinish.SOLID,
+    val visualMode: VisualMode = VisualMode.BALANCED,
+) {
+    fun effectiveFinish(shaders: Boolean) =
+        if (shaders && visualMode != VisualMode.LIGHTWEIGHT) buttonFinish else ButtonFinish.SOLID
+
+    fun animateChart(reduceMotion: Boolean) =
+        chartAnimation && visualMode != VisualMode.LIGHTWEIGHT && !reduceMotion
+}
 
 /**
  * 效应条/词典的显示等级：按"急/慢 × 正/负/中立"分类，外加效应包。
@@ -137,8 +166,12 @@ fun AppSettings.toJson(): JSONObject = JSONObject().apply {
     put("pinnedPrescriptions", JSONArray(pinnedPrescriptions.toList()))
     put("showAddictionCursor", showAddictionCursor)
     put("chartAnimation", chartAnimation)
+    put("visualMode", visualMode.name)
     put("themeMode", themeMode.name)
     put("chartMode", chartMode.name)
+    put("chartWindow", chartWindow.name)
+    put("hiddenCurveIds", JSONArray(hiddenCurveIds.toList()))
+    put("buttonFinish", buttonFinish.name)
     put("effectDisplay", effectDisplay.toJson())
 }
 
@@ -154,7 +187,11 @@ fun parseSettings(o: JSONObject): AppSettings = AppSettings(
     pinnedPrescriptions = o.stringSet("pinnedPrescriptions"),
     showAddictionCursor = o.optBoolean("showAddictionCursor", false),
     chartAnimation = o.optBoolean("chartAnimation", true),
+    visualMode = VisualMode.entries.find { it.name == o.optString("visualMode") } ?: VisualMode.BALANCED,
     themeMode = ThemeMode.entries.find { it.name == o.optString("themeMode") } ?: ThemeMode.SYSTEM,
+    buttonFinish = ButtonFinish.entries.find { it.name == o.optString("buttonFinish") } ?: ButtonFinish.SOLID,
+    chartWindow = ChartWindow.entries.find { it.name == o.optString("chartWindow") } ?: ChartWindow.TWO_DAYS,
+    hiddenCurveIds = o.stringSet("hiddenCurveIds"),
     chartMode = ChartMode.entries.find { it.name == o.optString("chartMode") } ?: ChartMode.BY_UNIT,
     effectDisplay = o.optJSONObject("effectDisplay")?.let { parseEffectDisplay(it) } ?: EffectDisplay(),
 )

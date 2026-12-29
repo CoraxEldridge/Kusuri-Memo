@@ -1,12 +1,13 @@
 package com.fangshen.manual.ui.prescription
 
+import ui.feice.mochi.anim.mochiReduceMotion
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -17,28 +18,24 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowBack
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.fangshen.manual.ui.components.MemoIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,6 +47,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.fangshen.manual.ui.components.MemoCard
+import com.fangshen.manual.ui.components.MemoDialog
+import com.fangshen.manual.ui.components.MemoFab
+import com.fangshen.manual.ui.components.MemoTextButton
 import com.fangshen.manual.util.LongCapture
 import kotlinx.coroutines.launch
 
@@ -87,17 +88,15 @@ fun PrescriptionListScreen(
             TopAppBar(
                 title = { Text("处方", fontWeight = FontWeight.SemiBold) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    MemoIconButton(onClick = onBack) {
                         Icon(Icons.Rounded.ArrowBack, contentDescription = "返回")
                     }
                 },
             )
         },
         floatingActionButton = {
-            FloatingActionButton(
+            MemoFab(
                 onClick = { showCreate = true },
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             ) {
                 Icon(Icons.Rounded.Add, contentDescription = "添加新的处方")
             }
@@ -138,7 +137,7 @@ fun PrescriptionListScreen(
             }
             items(items = items, key = { it.displayName }) { summary ->
                 PrescriptionCard(
-                    modifier = Modifier.animateItem(placementSpec = androidx.compose.animation.core.tween(180)),
+                    modifier = (if (mochiReduceMotion()) Modifier else Modifier.animateItem(placementSpec = androidx.compose.animation.core.tween(180))),
                     summary = summary,
                     onClick = {
                         viewModel.addToDoseRecords(summary.displayName, onResult = feedback)
@@ -188,7 +187,7 @@ private fun PrescriptionCard(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
 ) {
-    Card(
+    MemoCard(
         shape = RoundedCornerShape(20.dp),
         modifier = modifier
             .fillMaxWidth()
@@ -218,7 +217,7 @@ private fun CreatePrescriptionDialog(
     onConfirm: (String) -> Unit,
 ) {
     var name by remember { mutableStateOf("") }
-    AlertDialog(
+    MemoDialog(
         onDismissRequest = onDismiss,
         title = { Text("新建处方") },
         text = {
@@ -231,13 +230,13 @@ private fun CreatePrescriptionDialog(
             )
         },
         confirmButton = {
-            TextButton(
+            MemoTextButton(
                 onClick = { onConfirm(name) },
                 enabled = name.isNotBlank(),
             ) { Text("创建并编辑") }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("取消") }
+            MemoTextButton(onClick = onDismiss) { Text("取消") }
         },
     )
 }
@@ -250,28 +249,28 @@ private fun PrescriptionActionDialog(
     onShare: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
+    MemoDialog(
         onDismissRequest = onDismiss,
         title = { Text("处方操作") },
         text = {
             Column {
-                TextButton(onClick = onEdit, modifier = Modifier.fillMaxWidth()) {
+                MemoTextButton(onClick = onEdit, modifier = Modifier.fillMaxWidth()) {
                     Text("编辑", textAlign = androidx.compose.ui.text.style.TextAlign.Start)
                 }
-                TextButton(onClick = onScreenshot, modifier = Modifier.fillMaxWidth()) {
+                MemoTextButton(onClick = onScreenshot, modifier = Modifier.fillMaxWidth()) {
                     Text("截图保存到相册", textAlign = androidx.compose.ui.text.style.TextAlign.Start)
                 }
-                TextButton(onClick = onShare, modifier = Modifier.fillMaxWidth()) {
+                MemoTextButton(onClick = onShare, modifier = Modifier.fillMaxWidth()) {
                     Text("分享", textAlign = androidx.compose.ui.text.style.TextAlign.Start)
                 }
-                TextButton(onClick = onDelete, modifier = Modifier.fillMaxWidth()) {
+                MemoTextButton(onClick = onDelete, modifier = Modifier.fillMaxWidth()) {
                     Text("删除", color = MaterialTheme.colorScheme.error)
                 }
             }
         },
         confirmButton = {},
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("取消") }
+            MemoTextButton(onClick = onDismiss) { Text("取消") }
         },
     )
 }

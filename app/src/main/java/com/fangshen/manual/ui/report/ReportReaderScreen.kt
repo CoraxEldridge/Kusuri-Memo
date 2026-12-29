@@ -11,15 +11,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.fangshen.manual.ui.components.MemoIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,6 +30,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fangshen.manual.model.ReportCharacter
+import com.fangshen.manual.ui.components.MemoDialog
+import com.fangshen.manual.ui.components.MemoTextButton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -56,7 +56,7 @@ fun ReportReaderScreen(
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    MemoIconButton(onClick = onBack) {
                         Icon(Icons.Rounded.ArrowBack, contentDescription = "返回")
                     }
                 },
@@ -96,12 +96,12 @@ fun ReportReaderScreen(
     }
 
     noteCharacter?.let { c ->
-        AlertDialog(
+        MemoDialog(
             onDismissRequest = { noteCharacter = null },
             title = { Text(c.name) },
             text = { Text(c.note.orEmpty()) },
             confirmButton = {
-                TextButton(onClick = { noteCharacter = null }) { Text("知道了") }
+                MemoTextButton(onClick = { noteCharacter = null }) { Text("知道了") }
             },
         )
     }

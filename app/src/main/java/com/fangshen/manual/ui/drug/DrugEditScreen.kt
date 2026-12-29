@@ -12,34 +12,25 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.ArrowDropUp
-import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import com.fangshen.manual.model.attributeLevelLabel
-import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.fangshen.manual.ui.components.MemoIconButton
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -48,13 +39,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fangshen.manual.model.DoseUnit
 import com.fangshen.manual.model.ManagementClass
 import com.fangshen.manual.model.Neurotransmitters
 import com.fangshen.manual.model.Route
+import com.fangshen.manual.model.attributeLevelLabel
+import com.fangshen.manual.ui.components.MemoButton
+import com.fangshen.manual.ui.components.MemoCard
+import com.fangshen.manual.ui.components.MemoSwitch
+import com.fangshen.manual.ui.components.MemoTextButton
+import ui.feice.mochi.basic.MochiChip
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -71,7 +70,7 @@ fun DrugEditScreen(
             TopAppBar(
                 title = { Text(if (form.id == 0L) "添加药物" else "编辑药物") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    MemoIconButton(onClick = onBack) {
                         Icon(Icons.Rounded.ArrowBack, contentDescription = "返回")
                     }
                 },
@@ -212,7 +211,7 @@ fun DrugEditScreen(
             ) {
                 val currentRoutes = form.routes.ifEmpty { listOf(form.route) }
                 Route.entries.forEach { r ->
-                    FilterChip(
+                    MochiChip(
                         selected = r.name in currentRoutes,
                         onClick = {
                             viewModel.update { f ->
@@ -224,13 +223,14 @@ fun DrugEditScreen(
                                 )
                             }
                         },
-                        label = { Text(r.label) },
+                        label = r.label,
                     )
                 }
             }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Switch(
+                MemoSwitch(
+                    label = "成瘾性",
                     checked = form.addictive,
                     onCheckedChange = { v -> viewModel.update { it.copy(addictive = v) } },
                 )
@@ -263,7 +263,7 @@ fun DrugEditScreen(
                             label = { Text("交叉耐药组（共享谁的耐药性）") },
                             singleLine = true,
                             trailingIcon = {
-                                IconButton(onClick = { groupExpanded = !groupExpanded }) {
+                                MemoIconButton(onClick = { groupExpanded = !groupExpanded }) {
                                     Icon(
                                         imageVector = Icons.Rounded.ArrowDropDown,
                                         contentDescription = "选择共享耐药组的药",
@@ -321,7 +321,7 @@ fun DrugEditScreen(
             SectionTitle("活性代谢物")
 
             form.metabolites.forEachIndexed { index, row ->
-                Card(
+                MemoCard(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(
@@ -339,7 +339,7 @@ fun DrugEditScreen(
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
                                 trailingIcon = {
-                                    IconButton(onClick = { metaExpanded = true }) {
+                                    MemoIconButton(onClick = { metaExpanded = true }) {
                                         Icon(Icons.Rounded.ArrowDropDown, contentDescription = "从药库选择")
                                     }
                                 },
@@ -387,13 +387,13 @@ fun DrugEditScreen(
                                 modifier = Modifier.weight(1f),
                             )
                         }
-                        TextButton(
+                        MemoTextButton(
                             onClick = { viewModel.update { it.copy(metabolites = it.metabolites.toMutableList().also { list -> list.removeAt(index) }) } },
                         ) { Text("移除该代谢物") }
                     }
                 }
             }
-            TextButton(
+            MemoTextButton(
                 onClick = { viewModel.update { it.copy(metabolites = it.metabolites + MetaboliteRow()) } },
                 modifier = Modifier.fillMaxWidth(),
             ) { Text("+ 添加活性代谢物") }
@@ -401,7 +401,7 @@ fun DrugEditScreen(
             SectionTitle("展示属性")
 
             form.attributes.forEachIndexed { index, row ->
-                Card(modifier = Modifier.fillMaxWidth()) {
+                MemoCard(modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.fillMaxWidth().padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -465,13 +465,13 @@ fun DrugEditScreen(
                                 }
                             }
                         }
-                        TextButton(
+                        MemoTextButton(
                             onClick = { viewModel.update { it.copy(attributes = it.attributes.toMutableList().also { list -> list.removeAt(index) }) } },
                         ) { Text("移除该属性") }
                     }
                 }
             }
-            TextButton(
+            MemoTextButton(
                 onClick = { viewModel.update { it.copy(attributes = it.attributes + AttributeRow()) } },
                 modifier = Modifier.fillMaxWidth(),
             ) { Text("+ 添加展示属性") }
@@ -532,32 +532,31 @@ fun DrugEditScreen(
                         singleLine = true,
                         modifier = Modifier.weight(0.7f),
                     )
-                    IconButton(onClick = {
+                    MemoIconButton(onClick = {
                         viewModel.update { f -> f.copy(rules = f.rules.toMutableList().also { it.removeAt(index) }) }
                     }) {
                         Icon(Icons.Rounded.Close, contentDescription = "删除规则")
                     }
                 }
             }
-            TextButton(onClick = {
+            MemoTextButton(onClick = {
                 viewModel.update { it.copy(rules = it.rules + DoseRuleRow()) }
             }) { Text("+ 添加效应线") }
 
-            Button(
+            MemoButton(
+                primary = true,
                 onClick = {
                     viewModel.save(
                         onSuccess = { _ -> onBack() },
                         onError = { message -> viewModel.update { it.copy(error = message) } },
                     )
                 },
-                shape = RoundedCornerShape(50),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text("保存")
             }
-            OutlinedButton(
+            MemoButton(
                 onClick = onBack,
-                shape = RoundedCornerShape(50),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text("取消")
@@ -622,7 +621,7 @@ private fun ChipListEditor(
                 singleLine = true,
                 modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = {
+            MemoTextButton(onClick = {
                 if (text.isNotBlank()) {
                     onAdd(text.trim())
                     text = ""
@@ -664,7 +663,7 @@ private fun EnumDropdown(
             label = { Text(label) },
             singleLine = true,
             trailingIcon = {
-                IconButton(onClick = { expanded = !expanded }) {
+                MemoIconButton(onClick = { expanded = !expanded }) {
                     Icon(
                         imageVector = if (expanded) Icons.Rounded.ArrowDropUp
                         else Icons.Rounded.ArrowDropDown,

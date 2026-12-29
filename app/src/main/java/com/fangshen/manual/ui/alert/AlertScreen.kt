@@ -10,32 +10,27 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Remove
-import androidx.compose.material3.AlertDialog
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.fangshen.manual.ui.components.MemoIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -44,27 +39,32 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.runtime.collectAsState
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.fangshen.manual.FangShenApplication
-import com.fangshen.manual.model.CustomInteraction
 import com.fangshen.manual.engine.InteractionEngine
-import com.fangshen.manual.ui.LocalApplication
 import com.fangshen.manual.model.AlertRule
+import com.fangshen.manual.model.CustomInteraction
 import com.fangshen.manual.model.DrugCatalog
 import com.fangshen.manual.model.DrugInfo
 import com.fangshen.manual.model.EffectCatalog
+import com.fangshen.manual.ui.LocalApplication
+import com.fangshen.manual.ui.components.MemoCard
+import com.fangshen.manual.ui.components.MemoDialog
+import com.fangshen.manual.ui.components.MemoFab
+import com.fangshen.manual.ui.components.MemoSwitch
+import com.fangshen.manual.ui.components.MemoTextButton
 import com.fangshen.manual.ui.profile.DISORDER_ITEMS
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import androidx.compose.material.icons.rounded.Close
+import ui.feice.mochi.basic.MochiChip
 
 /** 匹配值的展示标签：药物名优先，其余视为标签 */
 fun matcherLabel(value: String, drugNames: List<String>): String =
@@ -151,7 +151,7 @@ fun AlertScreen(
             TopAppBar(
                 title = { Text("预警", fontWeight = FontWeight.SemiBold) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    MemoIconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回")
                     }
                 },
@@ -163,10 +163,8 @@ fun AlertScreen(
             )
         },
         floatingActionButton = {
-            FloatingActionButton(
+            MemoFab(
                 onClick = { editing = AlertRule(id = 0, name = "", drug = "", effect = "", weight = 1) },
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             ) { Icon(Icons.Rounded.Add, contentDescription = "添加预警规则") }
         },
     ) { padding ->
@@ -179,7 +177,7 @@ fun AlertScreen(
             contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 16.dp),
         ) {
             item {
-                Card(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+                MemoCard(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -236,15 +234,15 @@ fun AlertScreen(
         )
     }
     pendingDelete?.let { rule ->
-        AlertDialog(
+        MemoDialog(
             onDismissRequest = { pendingDelete = null },
             title = { Text("删除规则") },
             text = { Text("确认删除「${rule.name}」吗？") },
             confirmButton = {
-                TextButton(onClick = { viewModel.delete(rule); pendingDelete = null }) { Text("删除") }
+                MemoTextButton(onClick = { viewModel.delete(rule); pendingDelete = null }) { Text("删除") }
             },
             dismissButton = {
-                TextButton(onClick = { pendingDelete = null }) { Text("取消") }
+                MemoTextButton(onClick = { pendingDelete = null }) { Text("取消") }
             },
         )
     }
@@ -258,7 +256,7 @@ private fun AlertRuleCard(
     onEdit: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    Card(
+    MemoCard(
         shape = RoundedCornerShape(20.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -273,8 +271,8 @@ private fun AlertRuleCard(
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.weight(1f),
                 )
-                Switch(checked = rule.enabled, onCheckedChange = { onToggle() })
-                IconButton(onClick = onDelete) {
+                MemoSwitch(label = "启用规则：${rule.name}", checked = rule.enabled, onCheckedChange = { onToggle() })
+                MemoIconButton(onClick = onDelete) {
                     Icon(Icons.Rounded.Delete, contentDescription = "删除")
                 }
             }
@@ -339,7 +337,7 @@ private fun AlertRuleDialog(
     var weightMin by remember { mutableStateOf(rule.conditionWeightMin?.toString() ?: "") }
     var weightMax by remember { mutableStateOf(rule.conditionWeightMax?.toString() ?: "") }
 
-    AlertDialog(
+    MemoDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (rule.id == 0L) "添加预警规则" else "编辑预警规则") },
         text = {
@@ -413,15 +411,15 @@ private fun AlertRuleDialog(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    FilterChip(
+                    MochiChip(
                         selected = conditionSex == "MALE",
                         onClick = { conditionSex = if (conditionSex == "MALE") null else "MALE" },
-                        label = { Text("男") },
+                        label = "男",
                     )
-                    FilterChip(
+                    MochiChip(
                         selected = conditionSex == "FEMALE",
                         onClick = { conditionSex = if (conditionSex == "FEMALE") null else "FEMALE" },
-                        label = { Text("女") },
+                        label = "女",
                     )
                 }
                 Row(
@@ -450,7 +448,7 @@ private fun AlertRuleDialog(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text("权重", style = MaterialTheme.typography.bodyMedium)
-                    IconButton(onClick = { weight = (weight - 1).coerceIn(-9, 9) }) {
+                    MemoIconButton(onClick = { weight = (weight - 1).coerceIn(-9, 9) }) {
                         Icon(Icons.Rounded.Remove, contentDescription = "减少")
                     }
                     Text(
@@ -459,16 +457,16 @@ private fun AlertRuleDialog(
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(horizontal = 8.dp),
                     )
-                    IconButton(onClick = { weight = (weight + 1).coerceIn(-9, 9) }) {
+                    MemoIconButton(onClick = { weight = (weight + 1).coerceIn(-9, 9) }) {
                         Icon(Icons.Rounded.Add, contentDescription = "增加")
                     }
                 }
             }
         },
         confirmButton = {
-            TextButton(
+            MemoTextButton(
                 onClick = {
-                    if (name.isBlank() || drugA.isBlank() || effect.isBlank()) return@TextButton
+                    if (name.isBlank() || drugA.isBlank() || effect.isBlank()) return@MemoTextButton
                     onConfirm(
                         rule.copy(
                             name = name.trim(),
@@ -489,7 +487,7 @@ private fun AlertRuleDialog(
             ) { Text("保存") }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("取消") }
+            MemoTextButton(onClick = onDismiss) { Text("取消") }
         },
     )
 }
@@ -498,15 +496,15 @@ private fun AlertRuleDialog(
 @Composable
 private fun KindSelector(isProfile: Boolean, onProfileChange: (Boolean) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        androidx.compose.material3.FilterChip(
+        MochiChip(
             selected = !isProfile,
             onClick = { onProfileChange(false) },
-            label = { Text("联用") },
+            label = "联用",
         )
-        androidx.compose.material3.FilterChip(
+        MochiChip(
             selected = isProfile,
             onClick = { onProfileChange(true) },
-            label = { Text("画像") },
+            label = "画像",
         )
     }
 }
@@ -515,15 +513,15 @@ private fun KindSelector(isProfile: Boolean, onProfileChange: (Boolean) -> Unit)
 @Composable
 private fun SideKindToggle(isTag: Boolean, onToggle: (Boolean) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        androidx.compose.material3.FilterChip(
+        MochiChip(
             selected = !isTag,
             onClick = { onToggle(false) },
-            label = { Text("药物") },
+            label = "药物",
         )
-        androidx.compose.material3.FilterChip(
+        MochiChip(
             selected = isTag,
             onClick = { onToggle(true) },
-            label = { Text("标签") },
+            label = "标签",
         )
     }
 }
@@ -623,7 +621,7 @@ private fun CustomInteractionSection() {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         pairs.forEach { pair ->
-            Card(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+            MemoCard(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(14.dp),
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
@@ -640,20 +638,21 @@ private fun CustomInteractionSection() {
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    Switch(
+                    MemoSwitch(
+                        label = "启用联用配对：${pair.title}",
                         checked = pair.enabled,
                         onCheckedChange = { v ->
                             val current = app.contentRepository.state.value.customInteractions
                             app.contentRepository.saveCustomInteraction(pair.copy(enabled = v))
                         },
                     )
-                    IconButton(onClick = { app.contentRepository.deleteCustomInteraction(pair) }) {
+                    MemoIconButton(onClick = { app.contentRepository.deleteCustomInteraction(pair) }) {
                         Icon(Icons.Rounded.Close, contentDescription = "删除配对")
                     }
                 }
             }
         }
-        TextButton(onClick = { editing = "new" to CustomInteraction("", "", "", "", true) }) {
+        MemoTextButton(onClick = { editing = "new" to CustomInteraction("", "", "", "", true) }) {
             Text("+ 添加联用配对")
         }
     }
@@ -681,7 +680,7 @@ private fun CustomInteractionDialog(
     var b by remember { mutableStateOf(initial.matcherB) }
     var title by remember { mutableStateOf(initial.title) }
     var message by remember { mutableStateOf(initial.message) }
-    AlertDialog(
+    MemoDialog(
         onDismissRequest = onDismiss,
         title = { Text("联用配对") },
         text = {
@@ -713,13 +712,13 @@ private fun CustomInteractionDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = {
+            MemoTextButton(onClick = {
                 if (a.isNotBlank() && b.isNotBlank()) {
                     onConfirm(CustomInteraction(a.trim(), b.trim(), title.trim(), message.trim(), true))
                 }
             }) { Text("保存") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+        dismissButton = { MemoTextButton(onClick = onDismiss) { Text("取消") } },
     )
 }
 
@@ -735,7 +734,7 @@ private fun BuiltinInteractionSection() {
             modifier = Modifier.padding(vertical = 6.dp),
         )
         InteractionEngine.BUILTIN_INTERACTIONS.forEach { (title, message) ->
-            Card(
+            MemoCard(
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier
                     .fillMaxWidth()

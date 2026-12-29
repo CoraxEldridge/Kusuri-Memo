@@ -1,7 +1,5 @@
 package com.fangshen.manual.ui.drug
 
-import com.fangshen.manual.ui.theme.LocalDarkMode
-import com.fangshen.manual.ui.theme.drugMarkerColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,15 +8,12 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.layout.fillMaxHeight
-import com.fangshen.manual.model.DrugAttribute
-import com.fangshen.manual.model.attributeLevelLabel
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,9 +24,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.fangshen.manual.core.formatDoseBD
+import com.fangshen.manual.model.DrugAttribute
 import com.fangshen.manual.model.DrugInfo
 import com.fangshen.manual.model.SubjectiveTagColors
+import com.fangshen.manual.model.attributeLevelLabel
+import com.fangshen.manual.ui.components.MemoCard
 import com.fangshen.manual.ui.components.Tag
+import com.fangshen.manual.ui.theme.LocalDarkMode
+import com.fangshen.manual.ui.theme.drugMarkerColor
 
 /**
  * 药物资料整页渲染：药物详情页与“长截图”共用这一份。
@@ -191,7 +191,7 @@ fun DrugDetailContent(drug: DrugInfo, modifier: Modifier = Modifier) {
 
 @Composable
 fun SectionCard(title: String, content: @Composable () -> Unit) {
-    Card(
+    MemoCard(
         shape = RoundedCornerShape(20.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -232,6 +232,7 @@ fun TagRow(title: String, tags: List<String>, color: Color) {
         )
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
             modifier = Modifier.padding(top = 4.dp),
         ) {
             tags.forEach { tag -> Tag(text = tag, color = color) }

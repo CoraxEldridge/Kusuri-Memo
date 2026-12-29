@@ -14,16 +14,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.fangshen.manual.ui.components.MemoIconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -31,6 +28,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.fangshen.manual.ui.components.MemoButton
+import com.fangshen.manual.ui.components.MemoTextButton
 
 /**
  * 报告编辑页：结构化表单（与药物编辑页同一风格），
@@ -56,7 +55,7 @@ fun ReportEditScreen(
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    MemoIconButton(onClick = onBack) {
                         Icon(Icons.Rounded.ArrowBack, contentDescription = "返回")
                     }
                 },
@@ -134,12 +133,12 @@ fun ReportEditScreen(
                         singleLine = true,
                         modifier = Modifier.weight(1.4f),
                     )
-                    IconButton(onClick = { viewModel.removeCharacter(index) }) {
+                    MemoIconButton(onClick = { viewModel.removeCharacter(index) }) {
                         Icon(Icons.Rounded.Close, contentDescription = "删除该报告者")
                     }
                 }
             }
-            TextButton(onClick = { viewModel.addCharacter() }) {
+            MemoTextButton(onClick = { viewModel.addCharacter() }) {
                 Text("+ 添加报告者")
             }
 
@@ -171,7 +170,7 @@ fun ReportEditScreen(
                             fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.weight(1f),
                         )
-                        IconButton(onClick = { viewModel.removeFragment(index) }) {
+                        MemoIconButton(onClick = { viewModel.removeFragment(index) }) {
                             Icon(Icons.Rounded.Close, contentDescription = "删除该片段")
                         }
                     }
@@ -226,7 +225,7 @@ fun ReportEditScreen(
                                                 singleLine = true,
                                                 modifier = Modifier.weight(1f),
                                             )
-                                            IconButton(onClick = { viewModel.removeItem(index, itemIndex) }) {
+                                            MemoIconButton(onClick = { viewModel.removeItem(index, itemIndex) }) {
                                                 Icon(Icons.Rounded.Close, contentDescription = "删除该句")
                                             }
                                         }
@@ -252,25 +251,25 @@ fun ReportEditScreen(
                                             label = { Text("居中事件（如：她睡着了）") },
                                             modifier = Modifier.weight(1f),
                                         )
-                                        IconButton(onClick = { viewModel.removeItem(index, itemIndex) }) {
+                                        MemoIconButton(onClick = { viewModel.removeItem(index, itemIndex) }) {
                                             Icon(Icons.Rounded.Close, contentDescription = "删除该事件")
                                         }
                                     }
                                 }
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                TextButton(onClick = {
+                                MemoTextButton(onClick = {
                                     viewModel.addSay(index, form.name.ifBlank { form.characters.firstOrNull()?.name ?: "" })
                                 }) { Text("+ 对话") }
-                                TextButton(onClick = { viewModel.addEvent(index) }) { Text("+ 事件") }
+                                MemoTextButton(onClick = { viewModel.addEvent(index) }) { Text("+ 事件") }
                             }
                         }
                     }
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = { viewModel.addSceneFragment() }) { Text("+ 场景片段") }
-                TextButton(onClick = { viewModel.addDialogFragment() }) { Text("+ 对话片段") }
+                MemoTextButton(onClick = { viewModel.addSceneFragment() }) { Text("+ 场景片段") }
+                MemoTextButton(onClick = { viewModel.addDialogFragment() }) { Text("+ 对话片段") }
             }
             SectionTitle("结语")
             OutlinedTextField(
@@ -282,14 +281,13 @@ fun ReportEditScreen(
             )
 
             Spacer(Modifier.height(4.dp))
-            Button(
+            MemoButton(
+                primary = true,
                 onClick = { viewModel.save(onBack) },
-                shape = RoundedCornerShape(50),
                 modifier = Modifier.fillMaxWidth(),
             ) { Text("保存") }
-            OutlinedButton(
+            MemoButton(
                 onClick = onBack,
-                shape = RoundedCornerShape(50),
                 modifier = Modifier.fillMaxWidth(),
             ) { Text("取消") }
             Spacer(Modifier.padding(bottom = 24.dp))

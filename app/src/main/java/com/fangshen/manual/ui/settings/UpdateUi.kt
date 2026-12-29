@@ -9,8 +9,6 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -20,13 +18,17 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.fangshen.manual.BuildConfig
 import com.fangshen.manual.data.Update
 import com.fangshen.manual.data.downloadUpdate
 import com.fangshen.manual.data.latestUpdate
-import kotlinx.coroutines.*
+import com.fangshen.manual.ui.components.MemoButton
+import com.fangshen.manual.ui.components.MemoDialog
+import com.fangshen.manual.ui.components.MemoSwitch
 import java.io.File
-import com.fangshen.manual.BuildConfig
+import kotlinx.coroutines.*
 import org.json.JSONObject
+import ui.feice.mochi.basic.MochiSurface
 
 internal val LocalUpdates = staticCompositionLocalOf<UpdateModel> { error("缺少更新服务") }
 
@@ -111,16 +113,17 @@ internal class UpdateModel(private val app: Application) : AndroidViewModel(app)
 @Composable
 internal fun UpdateCard() {
     val model = LocalUpdates.current
-    Card(Modifier.fillMaxWidth()) {
+    MochiSurface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainer) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("自动检查更新", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                Switch(checked = model.auto, onCheckedChange = model::toggle)
+                val label = "自动检查更新"
+                Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                MemoSwitch(label = label, checked = model.auto, onCheckedChange = model::toggle)
             }
             Text("进入应用时每天最多检查一次 GitHub 正式版。下载前会征求确认，不上传服药数据。",
                 style = MaterialTheme.typography.bodyMedium)
             if (model.status.isNotEmpty()) Text(model.status, style = MaterialTheme.typography.bodySmall)
-            OutlinedButton(onClick = { model.checkUpdates(true) }, enabled = !model.checking && model.progress == null) {
+            MemoButton(onClick = { model.checkUpdates(true) }, enabled = !model.checking && model.progress == null) {
                 Text(if (model.checking) "检查中…" else "检查更新")
             }
         }
@@ -153,11 +156,11 @@ internal fun UpdateDialog(model: UpdateModel) {
         if (allowed()) install() else model.errorText = "请允许此应用安装更新后重试。"
     }
     val percent = model.progress
-    AlertDialog(
+    MemoDialog(
         onDismissRequest = { if (percent == null) model.visible = false },
         title = { Text("Kusuri Memo ${info.version}") },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(info.notes.ifBlank { "有新版本可用" })
                 if (percent != null) {
                     LinearProgressIndicator(progress = { percent / 100f }, modifier = Modifier.fillMaxWidth())
@@ -168,7 +171,7 @@ internal fun UpdateDialog(model: UpdateModel) {
             }
         },
         confirmButton = {
-            if (percent == null) TextButton(onClick = {
+            if (percent == null) MemoButton(primary = true, onClick = {
                 if (model.apk == null) model.download(info)
                 else if (allowed()) install()
                 else try {
@@ -179,7 +182,7 @@ internal fun UpdateDialog(model: UpdateModel) {
             }) { Text(if (model.apk == null) "下载更新（${info.size / 1048576} MB）" else "安装更新") }
         },
         dismissButton = {
-            TextButton(onClick = { if (percent == null) model.visible = false else model.cancel() }) {
+            MemoButton(onClick = { if (percent == null) model.visible = false else model.cancel() }) {
                 Text(if (percent == null) "稍后" else "取消下载")
             }
         })

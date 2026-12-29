@@ -1,9 +1,6 @@
 package com.fangshen.manual.ui.report
 
-import com.fangshen.manual.ui.theme.LocalDarkMode
 import androidx.compose.foundation.background
-import androidx.compose.ui.Alignment
-import androidx.compose.material3.Surface
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,19 +16,20 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.fangshen.manual.model.DialogItem
 import com.fangshen.manual.model.Report
@@ -40,7 +38,9 @@ import com.fangshen.manual.model.ReportFragment
 import com.fangshen.manual.model.flatFragments
 import com.fangshen.manual.model.hasNote
 import com.fangshen.manual.model.titleText
+import com.fangshen.manual.ui.components.MemoCard
 import com.fangshen.manual.ui.markdown.parseInlineMd
+import com.fangshen.manual.ui.theme.LocalDarkMode
 
 /** 整篇报告的正文渲染：阅读页与“长截图”共用这一份 */
 @Composable
@@ -182,7 +182,7 @@ val QuoteBar = Color(0xFFBDBDBD)
 /** 场景片段：时间 + 地点标题，描述正文 */
 @Composable
 private fun SceneCard(fragment: ReportFragment.Scene) {
-    Card(
+    MemoCard(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant,
@@ -225,7 +225,7 @@ private fun SceneCard(fragment: ReportFragment.Scene) {
  */
 @Composable
 private fun DialogBlock(fragment: ReportFragment.Dialog, author: String) {
-    Card(
+    MemoCard(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant,

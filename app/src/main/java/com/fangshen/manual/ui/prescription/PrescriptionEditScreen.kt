@@ -14,32 +14,28 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.fangshen.manual.ui.components.MemoIconButton
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,6 +46,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fangshen.manual.FangShenApplication
 import com.fangshen.manual.model.Prescription
 import com.fangshen.manual.model.PrescriptionDrug
+import com.fangshen.manual.ui.components.MemoButton
+import com.fangshen.manual.ui.components.MemoTextButton
 import com.fangshen.manual.util.LongCapture
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -69,6 +67,7 @@ fun PrescriptionEditScreen(
     val catalog by (context.applicationContext as FangShenApplication)
         .drugRepository.drugs
         .collectAsStateWithLifecycle(emptyList())
+    val visibleCount = remember(catalog) { catalog.count { !it.hiddenFromCatalog } }
     var indText by remember { mutableStateOf("") }
 
     Scaffold(
@@ -83,12 +82,12 @@ fun PrescriptionEditScreen(
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    MemoIconButton(onClick = onBack) {
                         Icon(Icons.Rounded.ArrowBack, contentDescription = "返回")
                     }
                 },
                 actions = {
-                    IconButton(onClick = {
+                    MemoIconButton(onClick = {
                         captureScope.launch {
                             val parsed = Prescription(
                                 name = form.name.ifEmpty { displayName },
@@ -167,14 +166,13 @@ fun PrescriptionEditScreen(
                         } else null,
                         modifier = Modifier.weight(1f),
                     )
-                    IconButton(onClick = { viewModel.removeDrug(index) }) {
+                    MemoIconButton(onClick = { viewModel.removeDrug(index) }) {
                         Icon(Icons.Rounded.Close, contentDescription = "删除该药物")
                     }
                 }
             }
-            OutlinedButton(
+            MemoButton(
                 onClick = { showPicker = true },
-                shape = RoundedCornerShape(50),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Icon(
@@ -182,7 +180,7 @@ fun PrescriptionEditScreen(
                     contentDescription = null,
                     modifier = Modifier.padding(end = 6.dp),
                 )
-                Text("从药库添加药物（共 " + catalog.size + " 种，可搜索标签）")
+                Text("从药库添加药物（共 $visibleCount 种，可搜索标签）")
             }
 
             SectionTitle("适应症")
@@ -216,7 +214,7 @@ fun PrescriptionEditScreen(
                     placeholder = { Text("如 双相情感障碍") },
                     modifier = Modifier.weight(1f),
                 )
-                TextButton(onClick = {
+                MemoTextButton(onClick = {
                     viewModel.addIndication(indText)
                     indText = ""
                 }) { Text("添加") }
@@ -226,14 +224,13 @@ fun PrescriptionEditScreen(
             AnalysisCard(analysis)
 
             Spacer(Modifier.height(4.dp))
-            Button(
+            MemoButton(
+                primary = true,
                 onClick = { viewModel.save(onBack) },
-                shape = RoundedCornerShape(50),
                 modifier = Modifier.fillMaxWidth(),
             ) { Text("保存") }
-            OutlinedButton(
+            MemoButton(
                 onClick = onBack,
-                shape = RoundedCornerShape(50),
                 modifier = Modifier.fillMaxWidth(),
             ) { Text("取消") }
             Spacer(Modifier.padding(bottom = 24.dp))

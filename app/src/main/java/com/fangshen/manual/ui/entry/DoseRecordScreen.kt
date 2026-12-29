@@ -14,8 +14,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.Warning
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -23,11 +21,10 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.fangshen.manual.ui.components.MemoIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TimePickerDialog
 import androidx.compose.material3.rememberDatePickerState
@@ -47,6 +44,9 @@ import com.fangshen.manual.core.formatEventTime
 import com.fangshen.manual.core.isEthanol
 import com.fangshen.manual.model.Route
 import com.fangshen.manual.ui.components.IconTextRow
+import com.fangshen.manual.ui.components.MemoButton
+import com.fangshen.manual.ui.components.MemoCard
+import com.fangshen.manual.ui.components.MemoTextButton
 import java.util.Calendar
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -88,7 +88,7 @@ fun DoseRecordScreen(
                     isError = state.selectedDrugId == null,
                     supportingText = { if (state.selectedDrugId == null) Text("必选") },
                     trailingIcon = {
-                        IconButton(onClick = { expanded = !expanded }) {
+                        MemoIconButton(onClick = { expanded = !expanded }) {
                             Icon(Icons.Rounded.ArrowDropDown, contentDescription = null)
                         }
                     },
@@ -139,7 +139,7 @@ fun DoseRecordScreen(
                     label = { Text("给药途径") },
                     singleLine = true,
                     trailingIcon = {
-                        IconButton(onClick = { expanded = !expanded }) {
+                        MemoIconButton(onClick = { expanded = !expanded }) {
                             Icon(Icons.Rounded.ArrowDropDown, contentDescription = null)
                         }
                     },
@@ -167,13 +167,13 @@ fun DoseRecordScreen(
                 label = { Text("服药时间") },
                 singleLine = true,
                 trailingIcon = {
-                    TextButton(onClick = { showDatePicker = true }) { Text("修改") }
+                    MemoTextButton(onClick = { showDatePicker = true }) { Text("修改") }
                 },
                 modifier = Modifier.fillMaxWidth(),
             )
             if (state.warnings.isNotEmpty()) {
                 state.warnings.forEach { warning ->
-                    Card(
+                    MemoCard(
                         shape = RoundedCornerShape(20.dp),
                         colors = CardDefaults.cardColors(
                             containerColor = MaterialTheme.colorScheme.errorContainer,
@@ -204,10 +204,10 @@ fun DoseRecordScreen(
                     }
                 }
             }
-            Button(
+            MemoButton(
+                primary = true,
                 onClick = { viewModel.save(onDone = onBack) },
                 enabled = selected?.isEthanol != true || state.drink.grams != null,
-                shape = RoundedCornerShape(50),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text("保存记录")
@@ -228,7 +228,7 @@ fun DoseRecordScreen(
         DatePickerDialog(
             onDismissRequest = { showDatePicker = false },
             confirmButton = {
-                TextButton(onClick = {
+                MemoTextButton(onClick = {
                     datePickerState.selectedDateMillis?.let { dateMillis ->
                         viewModel.setTime(com.fangshen.manual.core.changeLocalDate(state.eventTime, dateMillis))
                     }
@@ -237,7 +237,7 @@ fun DoseRecordScreen(
                 }) { Text("下一步") }
             },
             dismissButton = {
-                TextButton(onClick = { showDatePicker = false }) { Text("取消") }
+                MemoTextButton(onClick = { showDatePicker = false }) { Text("取消") }
             },
         ) {
             DatePicker(state = datePickerState)
@@ -254,7 +254,7 @@ fun DoseRecordScreen(
             onDismissRequest = { showTimePicker = false },
             title = { Text("选择时间") },
             confirmButton = {
-                TextButton(onClick = {
+                MemoTextButton(onClick = {
                     val cal = Calendar.getInstance().apply {
                         timeInMillis = state.eventTime
                         set(Calendar.HOUR_OF_DAY, timePickerState.hour)
@@ -265,7 +265,7 @@ fun DoseRecordScreen(
                 }) { Text("确定") }
             },
             dismissButton = {
-                TextButton(onClick = { showTimePicker = false }) { Text("取消") }
+                MemoTextButton(onClick = { showTimePicker = false }) { Text("取消") }
             },
         ) {
             TimePicker(state = timePickerState)
@@ -286,7 +286,7 @@ private fun ScaffoldContainer(
             androidx.compose.material3.TopAppBar(
                 title = { Text(title, fontWeight = FontWeight.SemiBold) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    MemoIconButton(onClick = onBack) {
                         Icon(Icons.Rounded.ArrowBack, contentDescription = "返回")
                     }
                 },

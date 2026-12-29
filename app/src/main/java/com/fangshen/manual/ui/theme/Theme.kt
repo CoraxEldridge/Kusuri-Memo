@@ -1,5 +1,8 @@
 package com.fangshen.manual.ui.theme
 
+import com.fangshen.manual.model.VisualMode
+import ui.feice.mochi.anim.LocalMochiReduceMotion
+import ui.feice.mochi.anim.mochiReduceMotion
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
@@ -8,118 +11,158 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.fangshen.manual.model.ThemeMode
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
+import ui.feice.mochi.ios.Ios
+import ui.feice.mochi.ios.IosPalette
+import ui.feice.mochi.ios.iosColorScheme
+import ui.feice.mochi.shape.MochiRoundedRectangle
+import ui.feice.mochi.theme.MochiGraphics
+import ui.feice.mochi.theme.MochiLooks
+import ui.feice.mochi.theme.MochiTheme
 
+internal val LocalVisualMode = staticCompositionLocalOf { VisualMode.BALANCED }
 internal val LocalDarkMode = staticCompositionLocalOf { false }
 
-internal fun gray(level: Int) = Color(level, level, level)
+internal fun iosDarkDrugColor(color: Color): Color = when {
+    color == Color.Black -> IosPalette.Dark.gray
+    color.luminance() < 0.18f -> lerp(color, Color.White, 0.46f)
+    else -> color
+}
 
-// 包括错误提示、选中态和反色控件，所有 Material 色值都保持中性。
-internal val DarkColors = darkColorScheme(
-    primary = gray(238),
-    onPrimary = gray(20),
-    primaryContainer = gray(70),
-    onPrimaryContainer = Color.White,
-    inversePrimary = gray(53),
-    secondary = gray(209),
-    onSecondary = gray(24),
-    secondaryContainer = gray(59),
-    onSecondaryContainer = gray(248),
-    tertiary = gray(195),
-    onTertiary = gray(16),
-    tertiaryContainer = gray(51),
-    onTertiaryContainer = gray(244),
-    background = gray(13),
-    onBackground = gray(242),
-    surface = gray(18),
-    onSurface = gray(242),
-    surfaceVariant = gray(48),
-    onSurfaceVariant = gray(197),
-    surfaceTint = Color.Transparent,
-    inverseSurface = gray(233),
-    inverseOnSurface = gray(23),
-    error = Color.White,
-    onError = gray(16),
-    errorContainer = gray(76),
-    onErrorContainer = Color.White,
-    outline = gray(142),
-    outlineVariant = gray(79),
-    scrim = Color.Black,
-    surfaceBright = gray(62),
-    surfaceDim = gray(14),
-    surfaceContainerLowest = gray(8),
-    surfaceContainerLow = gray(24),
-    surfaceContainer = gray(30),
-    surfaceContainerHigh = gray(37),
-    surfaceContainerHighest = gray(46),
-)
-
-/** 药物分类标记只在浅色主题中使用原来的标签颜色。 */
 @Composable
 internal fun drugMarkerColor(original: Color): Color =
-    if (LocalDarkMode.current) DarkColors.onSurfaceVariant else original
+    if (LocalDarkMode.current) iosDarkDrugColor(original) else original
 
-val LightColors = lightColorScheme(
-    primary = Color(0xFF6750A4),
-    onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFEADDFF),
-    onPrimaryContainer = Color(0xFF21005D),
-    secondary = Color(0xFF625B71),
-    onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFE8DEF8),
-    onSecondaryContainer = Color(0xFF1D192B),
-    tertiary = Color(0xFF7D5260),
-    onTertiary = Color(0xFFFFFFFF),
-    tertiaryContainer = Color(0xFFFFD8E4),
-    onTertiaryContainer = Color(0xFF31111D),
-    error = Color(0xFFB3261E),
-    onError = Color(0xFFFFFFFF),
-    errorContainer = Color(0xFFF9DEDC),
-    onErrorContainer = Color(0xFF410E0B),
-    background = Color(0xFFFEF7FF),
-    onBackground = Color(0xFF1D1B20),
-    surface = Color(0xFFFEF7FF),
-    onSurface = Color(0xFF1D1B20),
-    surfaceVariant = Color(0xFFE7E0EC),
-    onSurfaceVariant = Color(0xFF49454F),
-    outline = Color(0xFF79747E),
-    outlineVariant = Color(0xFFCAC4D0),
-    surfaceTint = Color(0xFF6750A4),
-    inverseSurface = Color(0xFF322F35),
-    inverseOnSurface = Color(0xFFF5EFF7),
-    inversePrimary = Color(0xFFD0BCFF),
-    surfaceContainerLow = Color(0xFFF7F2FA),
-    surfaceContainer = Color(0xFFF3EDF7),
-    surfaceContainerHigh = Color(0xFFECE6F0),
-    surfaceContainerHighest = Color(0xFFE6E0E9),
-)
+private val IosLightScheme = iosColorScheme(isDark = false)
 
-val AppShapes = Shapes(
-    extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(4.dp),
-    small = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
-    medium = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
-    large = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
-    extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
+// Material 页面沿用同一组 iOS 颜色。分组卡片使用白色，与浅灰页面区分。
+internal val IosMaterialLightColors = with(IosLightScheme) {
+    lightColorScheme(
+        primary = primary,
+        onPrimary = onPrimary,
+        primaryContainer = Color(0xFFDDEEFF),
+        onPrimaryContainer = Color(0xFF003A70),
+        secondary = Color(0xFF515159),
+        onSecondary = Color.White,
+        secondaryContainer = Color(0xFFE5E5EA),
+        onSecondaryContainer = onSurface,
+        tertiary = tertiary,
+        onTertiary = onTertiary,
+        tertiaryContainer = Color(0xFFE8E7FC),
+        onTertiaryContainer = onSurface,
+        background = background,
+        onBackground = onBackground,
+        surface = surface,
+        onSurface = onSurface,
+        surfaceVariant = surfaceVariant,
+        onSurfaceVariant = onSurfaceVariant,
+        surfaceTint = Color.Transparent,
+        inverseSurface = inverseSurface,
+        inverseOnSurface = inverseOnSurface,
+        inversePrimary = inversePrimary,
+        error = error,
+        onError = onError,
+        errorContainer = Color(0xFFFFE4E3),
+        onErrorContainer = Color(0xFF821613),
+        outline = Color(0xFF777780),
+        outlineVariant = outline,
+        scrim = scrim,
+        surfaceBright = surfaceBright,
+        surfaceDim = surfaceDim,
+        surfaceContainerLowest = surfaceContainerLowest,
+        surfaceContainerLow = Color(0xFFF6F6FA),
+        surfaceContainer = surfaceContainerLowest,
+        surfaceContainerHigh = surfaceContainerHigh,
+        surfaceContainerHighest = surfaceContainerHighest,
+    )
+}
+
+internal val IosMaterialDarkColors = with(iosColorScheme(isDark = true)) {
+    darkColorScheme(
+        primary = primary,
+        onPrimary = background,
+        primaryContainer = lerp(surfaceContainer, primary, 0.28f),
+        onPrimaryContainer = lerp(primary, Color.White, 0.55f),
+        secondary = secondary,
+        onSecondary = background,
+        secondaryContainer = surfaceContainerHigh,
+        onSecondaryContainer = onSurface,
+        tertiary = tertiary,
+        onTertiary = background,
+        tertiaryContainer = lerp(surfaceContainer, tertiary, 0.27f),
+        onTertiaryContainer = lerp(tertiary, Color.White, 0.57f),
+        background = background,
+        onBackground = onBackground,
+        surface = surfaceContainer,
+        onSurface = onSurface,
+        surfaceVariant = surfaceVariant,
+        onSurfaceVariant = onSurfaceVariant,
+        surfaceTint = Color.Transparent,
+        inverseSurface = inverseSurface,
+        inverseOnSurface = inverseOnSurface,
+        inversePrimary = inversePrimary,
+        error = error,
+        onError = background,
+        errorContainer = lerp(surfaceContainer, error, 0.22f),
+        onErrorContainer = lerp(error, Color.White, 0.55f),
+        outline = IosPalette.Dark.gray,
+        outlineVariant = outline,
+        scrim = scrim,
+        surfaceBright = surfaceBright,
+        surfaceDim = surfaceDim,
+        surfaceContainerLowest = surfaceContainerLowest,
+        surfaceContainerLow = surfaceContainerLow,
+        surfaceContainer = surfaceContainer,
+        surfaceContainerHigh = surfaceContainerHigh,
+        surfaceContainerHighest = surfaceContainerHighest,
+    )
+}
+
+private val IosMaterialShapes = Shapes(
+    extraSmall = MochiRoundedRectangle(6.dp),
+    small = MochiRoundedRectangle(10.dp),
+    medium = MochiRoundedRectangle(14.dp),
+    large = MochiRoundedRectangle(20.dp),
+    extraLarge = MochiRoundedRectangle(28.dp),
 )
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun FangShenTheme(
     mode: ThemeMode,
+    visuals: VisualMode = VisualMode.BALANCED,
     content: @Composable () -> Unit,
 ) {
     val dark = mode.isDark(isSystemInDarkTheme())
-    CompositionLocalProvider(LocalDarkMode provides dark) {
+    val reduceMotion = mochiReduceMotion() || visuals == VisualMode.LIGHTWEIGHT
+    CompositionLocalProvider(
+        LocalDarkMode provides dark,
+        LocalVisualMode provides visuals,
+        LocalMochiReduceMotion provides reduceMotion,
+    ) {
         MaterialExpressiveTheme(
-            colorScheme = if (dark) DarkColors else LightColors,
-            shapes = AppShapes,
+            colorScheme = if (dark) IosMaterialDarkColors else IosMaterialLightColors,
+            shapes = IosMaterialShapes,
             typography = MapleTypography,
-            motionScheme = MotionScheme.expressive(),
-            content = content,
-        )
+            motionScheme = MotionScheme.standard(),
+        ) {
+            val glassSupported = MochiGraphics.shaders
+            val look = remember(glassSupported, visuals) {
+                MochiLooks.Ios.customize {
+                    if (!glassSupported || visuals == VisualMode.LIGHTWEIGHT) glass = null
+                    if (visuals == VisualMode.LIGHTWEIGHT) topBar = null
+                }
+            }
+            MochiTheme(look = look, isDark = dark, systemBarAppearance = false) {
+                content()
+            }
+        }
     }
 }

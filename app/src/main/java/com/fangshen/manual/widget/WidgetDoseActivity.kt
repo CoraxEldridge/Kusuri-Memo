@@ -48,7 +48,8 @@ class WidgetDoseActivity : ComponentActivity() {
             }
             repeat?.let { previous ->
                 val app = application as FangShenApplication
-                FangShenTheme(app.contentRepository.settings.themeMode) {
+                val settings = app.contentRepository.settings
+                FangShenTheme(settings.themeMode, settings.visualMode) {
                     ConfirmDialog(
                         title = "确认再次记录？",
                         message = "处方「$name」已于 ${formatEventTime(previous.recordedAt)} 记录，距今不足 5 分钟。是否再记一组？",

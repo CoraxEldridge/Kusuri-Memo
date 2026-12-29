@@ -1,24 +1,58 @@
 package com.fangshen.manual.ui.theme
 
+import com.fangshen.manual.model.VisualMode
+import com.fangshen.manual.model.ButtonFinish
+import com.fangshen.manual.model.toJson
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import com.fangshen.manual.data.JsonData
 import com.fangshen.manual.data.JsonDataStore
 import com.fangshen.manual.data.decodeImportJson
 import com.fangshen.manual.model.AppSettings
 import com.fangshen.manual.model.EffectSeverity
+import com.fangshen.manual.model.EffectValence
+import com.fangshen.manual.model.SubjectiveTagColors
 import com.fangshen.manual.model.ThemeMode
 import com.fangshen.manual.model.parseSettings
-import com.fangshen.manual.ui.common.darkEffectColors
-import com.fangshen.manual.ui.home.darkCurveInks
+import com.fangshen.manual.ui.common.iosDarkEffectColors
 import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import ui.feice.mochi.ios.IosPalette
 
 class DarkThemeTest {
     @get:Rule val temp = TemporaryFolder()
+
+    @Test fun oldAppearanceIsIgnoredWithoutChangingOtherPreferences() {
+        val settings = AppSettings(
+            themeMode = ThemeMode.DARK,
+            visualMode = VisualMode.LIGHTWEIGHT,
+            buttonFinish = ButtonFinish.GLASS,
+        )
+        for (old in listOf("STANDARD", "IOS", "future")) {
+            val restored = parseSettings(settings.toJson().put("appearance", old))
+            assertEquals(settings, restored)
+            assertFalse(restored.toJson().has("appearance"))
+        }
+    }
+
+    @Test fun visualModesPreservePreferencesThroughRestartAndBackup() {
+        val store = JsonDataStore(temp.root)
+        for (mode in VisualMode.entries) {
+            val settings = AppSettings(visualMode = mode, buttonFinish = ButtonFinish.GLASS)
+            store.importData(JsonData(settings = settings))
+            assertEquals(settings, JsonDataStore(temp.root).snapshot().settings)
+            assertEquals(settings, decodeImportJson(store.exportJsonString()).settings)
+            assertEquals(ButtonFinish.SOLID, settings.effectiveFinish(false))
+            assertFalse(settings.animateChart(true))
+            assertFalse(settings.copy(chartAnimation = false).animateChart(false))
+            assertEquals(mode != VisualMode.LIGHTWEIGHT, settings.animateChart(false))
+            assertEquals(mode != VisualMode.LIGHTWEIGHT, settings.effectiveFinish(true) == ButtonFinish.GLASS)
+        }
+    }
 
     @Test fun explicitChoiceOverridesSystemAndOldSettingsFollowSystem() {
         for (system in listOf(true, false)) {
@@ -39,9 +73,13 @@ class DarkThemeTest {
         }
     }
 
-    private fun assertGray(color: Color) {
-        assertEquals(color.toString(), color.red, color.green, 0f)
-        assertEquals(color.toString(), color.green, color.blue, 0f)
+    @Test fun buttonFinishSurvivesSettingsRoundTripAndDefaultsToSolid() {
+        assertEquals(ButtonFinish.SOLID, parseSettings(JSONObject()).buttonFinish)
+        assertEquals(ButtonFinish.SOLID, parseSettings(JSONObject().put("buttonFinish", "future")).buttonFinish)
+        for (finish in ButtonFinish.entries) {
+            val settings = AppSettings(buttonFinish = finish, themeMode = ThemeMode.DARK)
+            assertEquals(settings, parseSettings(settings.toJson()))
+        }
     }
 
     private fun contrast(a: Color, b: Color): Float {
@@ -50,43 +88,40 @@ class DarkThemeTest {
         return (maxOf(x, y) + 0.05f) / (minOf(x, y) + 0.05f)
     }
 
-    @Test fun materialPaletteIsNeutralIncludingErrorsAndInverseColors() = with(DarkColors) {
-        listOf(
-            primary, onPrimary, primaryContainer, onPrimaryContainer, inversePrimary,
-            secondary, onSecondary, secondaryContainer, onSecondaryContainer,
-            tertiary, onTertiary, tertiaryContainer, onTertiaryContainer,
-            background, onBackground, surface, onSurface, surfaceVariant, onSurfaceVariant,
-            surfaceTint, inverseSurface, inverseOnSurface, error, onError, errorContainer,
-            onErrorContainer, outline, outlineVariant, scrim, surfaceBright, surfaceDim,
-            surfaceContainerLowest, surfaceContainerLow, surfaceContainer,
-            surfaceContainerHigh, surfaceContainerHighest,
-        ).forEach(::assertGray)
-        assertTrue(background.luminance() < 0.01f)
-        assertNotEquals(LightColors.primary.red, LightColors.primary.blue)
-    }
-
-    @Test fun textAndEffectLabelsHaveReadableContrast() = with(DarkColors) {
-        val pairs = listOf(
-            primary to onPrimary, secondary to onSecondary, tertiary to onTertiary,
-            primaryContainer to onPrimaryContainer, secondaryContainer to onSecondaryContainer,
-            tertiaryContainer to onTertiaryContainer, surface to onSurface, surfaceVariant to onSurfaceVariant,
-            surfaceContainerHighest to onSurfaceVariant, background to onBackground,
-            error to onError, errorContainer to onErrorContainer, inverseSurface to inverseOnSurface,
-        ) + EffectSeverity.entries.map(::darkEffectColors)
-        pairs.forEach { (bg, fg) ->
-            assertGray(bg)
-            assertGray(fg)
-            assertTrue("Low contrast $bg / $fg", contrast(bg, fg) >= 4.5f)
+    @Test fun iosDarkThemeUsesAnIosAccentOnDarkSurfaces() = with(IosMaterialDarkColors) {
+        assertEquals(Color.Black, background)
+        assertEquals(IosPalette.Dark.blue, primary)
+        assertTrue(surfaceContainer.luminance() > background.luminance())
+        assertTrue(contrast(primary, onPrimary) >= 4.5f)
+        assertTrue(contrast(surfaceContainerHighest, onSurfaceVariant.compositeOver(surfaceContainerHighest)) >= 4.5f)
+        SubjectiveTagColors.BUILT_IN_ORDER.plus("自定义标签").forEach { tag ->
+            val color = iosDarkDrugColor(Color(SubjectiveTagColors.colorOf(tag)))
+            assertTrue("Low contrast marker: $tag", contrast(surfaceContainerLow, color) >= 3f)
         }
     }
 
-    @Test fun curvesUseDifferentLinePatternsAndRemainVisible() {
-        assertTrue(darkCurveInks.any { it.dash == 0 })
-        assertTrue(darkCurveInks.any { it.dash > 0 })
-        assertEquals(darkCurveInks.size, darkCurveInks.distinct().size)
-        darkCurveInks.forEach {
-            assertGray(it.color)
-            assertTrue(contrast(DarkColors.surfaceContainerLow, it.color) >= 3f)
+    @Test fun iosDarkEffectLabelsKeepTheirColorAndContrast() {
+        EffectSeverity.entries.forEach { severity ->
+            EffectValence.entries.plus(null).forEach { valence ->
+                listOf(false, true).forEach { isPack ->
+                    val (bg, fg) = iosDarkEffectColors(severity, valence, isPack)
+                    assertTrue("Low contrast $severity / $valence / pack=$isPack", contrast(bg, fg) >= 4.5f)
+                }
+            }
+        }
+        assertNotEquals(
+            iosDarkEffectColors(EffectSeverity.MODERATE, EffectValence.POSITIVE, false).first,
+            iosDarkEffectColors(EffectSeverity.MODERATE, EffectValence.NEGATIVE, false).first,
+        )
+    }
+
+    @Test fun lightAndDarkSurfacesKeepReadableText() {
+        for (scheme in listOf(IosMaterialLightColors, IosMaterialDarkColors)) {
+            with(scheme) {
+                assertTrue(contrast(background, onBackground.compositeOver(background)) >= 4.5f)
+                assertTrue(contrast(surface, onSurface.compositeOver(surface)) >= 4.5f)
+                assertTrue(contrast(surfaceContainer, onSurface.compositeOver(surfaceContainer)) >= 4.5f)
+            }
         }
     }
 }

@@ -2,6 +2,9 @@ package com.fangshen.manual.data
 
 import com.fangshen.manual.data.entity.EntryEntity
 import com.fangshen.manual.model.AppSettings
+import com.fangshen.manual.model.ChartWindow
+import com.fangshen.manual.model.parseSettings
+import org.json.JSONObject
 import com.fangshen.manual.model.DoseUnit
 import com.fangshen.manual.model.DrugCatalog
 import com.fangshen.manual.model.Route
@@ -30,6 +33,26 @@ class LedgerChangesTest {
         eventTime = time - 60_000, createdAt = time, updatedAt = time,
     )
     private val pair = listOf(row, row.copy(title = other.name, drugId = other.id))
+
+    @Test fun chartChoicesSurviveReopeningAndShowingOneCurve() = runBlocking {
+        val store = JsonDataStore(temp.root)
+        ChartWindow.entries.forEach { range ->
+            val settings = AppSettings(chartWindow = range, hiddenCurveIds = setOf(drug.id, other.id))
+            store.write { it.copy(settings = settings) to Unit }
+            assertEquals(settings, JsonDataStore(temp.root).snapshot().settings)
+        }
+        store.write { it.copy(settings = it.settings.copy(hiddenCurveIds = it.settings.hiddenCurveIds - drug.id)) to Unit }
+        val restored = JsonDataStore(temp.root).snapshot().settings
+        assertEquals(ChartWindow.WEEK, restored.chartWindow)
+        assertEquals(setOf(other.id), restored.hiddenCurveIds)
+    }
+
+    @Test fun legacyChartSettingsDefaultTo48HoursAndVisibleCurves() {
+        val legacy = parseSettings(JSONObject())
+        assertEquals(ChartWindow.TWO_DAYS, legacy.chartWindow)
+        assertTrue(legacy.hiddenCurveIds.isEmpty())
+        assertEquals(legacy, parseSettings(JSONObject().put("chartWindow", "unknown")))
+    }
 
     @Test fun simultaneousGroupsCanBeUndoneIndependently() = runBlocking {
         val store = JsonDataStore(temp.root)

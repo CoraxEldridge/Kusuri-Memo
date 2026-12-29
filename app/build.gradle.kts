@@ -1,3 +1,4 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.util.Properties
 
 plugins {
@@ -22,7 +23,7 @@ val useLocalDebugSigning = providers.gradleProperty("kusuri.localDebugSigning").
 
 android {
     namespace = "com.fangshen.manual"
-    compileSdk = 35
+    compileSdk = 36
 
     if (releaseStorePassword != null && releaseKeyAlias != null && releaseKeyPassword != null) {
         signingConfigs {
@@ -39,8 +40,8 @@ android {
         applicationId = "com.kusuri.memo"
         minSdk = 24
         targetSdk = 35
-        versionCode = 9
-        versionName = "1.2.3"
+        versionCode = 17
+        versionName = "2.0.0"
         vectorDrawables { useSupportLibrary = true }
     }
 
@@ -61,9 +62,6 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions {
-        jvmTarget = "17"
-    }
     buildFeatures {
         compose = true
         buildConfig = true
@@ -72,6 +70,12 @@ android {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_17)
     }
 }
 
@@ -88,15 +92,15 @@ dependencies {
     implementation(libs.androidx.ui.tooling.preview)
     implementation(libs.androidx.foundation)
     implementation(libs.androidx.material3)
+    implementation(libs.mochi.ios)
+    implementation(libs.collections.immutable)
+    implementation(libs.coroutines.android)
     implementation(libs.androidx.material.icons.extended)
     implementation(libs.androidx.navigation.compose)
 
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
-
-    implementation(libs.vico.compose)
-    implementation(libs.vico.compose.m3)
 
     testImplementation(libs.junit)
     testImplementation(libs.org.json)

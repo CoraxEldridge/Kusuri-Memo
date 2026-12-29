@@ -1,5 +1,6 @@
 package com.fangshen.manual.ui.drug
 
+import com.fangshen.manual.ui.common.matchingDrugs
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -26,13 +27,7 @@ data class DrugListUiState(
     val drugs: List<DrugInfo> = emptyList(),
     val query: String = "",
 ) {
-    val visible: List<DrugInfo> get() = if (query.isBlank()) drugs else
-        drugs.filter {
-            it.name.contains(query, ignoreCase = true) ||
-                it.subjectiveTags.any { tag -> tag.contains(query, ignoreCase = true) } ||
-                it.effectTags.any { tag -> tag.contains(query, ignoreCase = true) } ||
-                it.moleculeTag.contains(query, ignoreCase = true)
-        }
+    val visible = drugs.matchingDrugs(query)
 }
 
 class DrugListViewModel(

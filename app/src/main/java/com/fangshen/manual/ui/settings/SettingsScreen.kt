@@ -1,41 +1,43 @@
 package com.fangshen.manual.ui.settings
 
-import androidx.compose.foundation.clickable
+import com.fangshen.manual.model.VisualMode
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.fangshen.manual.ui.components.MemoIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.runtime.collectAsState
 import com.fangshen.manual.FangShenApplication
-import com.fangshen.manual.model.ThemeMode
+import com.fangshen.manual.model.ButtonFinish
 import com.fangshen.manual.model.ChartMode
+import com.fangshen.manual.model.ThemeMode
 import com.fangshen.manual.ui.LocalApplication
 import com.fangshen.manual.ui.LocalRefreshRate
 import com.fangshen.manual.ui.RefreshMode
+import com.fangshen.manual.ui.components.MemoSwitch
 import com.fangshen.manual.ui.navigation.Routes
+import ui.feice.mochi.basic.MochiChip
+import ui.feice.mochi.basic.MochiSurface
+import ui.feice.mochi.theme.MochiGraphics
 
 /**
  * 设置：显示开关（游标线/精麻标识/效应分类）、数据管理入口。
@@ -49,13 +51,14 @@ fun SettingsScreen(
     val app = LocalApplication.current as FangShenApplication
     val jsonData by app.contentRepository.state.collectAsState()
     val settings = jsonData.settings
+    val light = settings.visualMode == VisualMode.LIGHTWEIGHT
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text("设置", fontWeight = FontWeight.SemiBold) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    MemoIconButton(onClick = onBack) {
                         Icon(Icons.Rounded.ArrowBack, contentDescription = "返回")
                     }
                 },
@@ -71,34 +74,89 @@ fun SettingsScreen(
         ) {
             item { SectionTitle("显示") }
             item {
-                Card(Modifier.fillMaxWidth()) {
+                MochiSurface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainer) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text("外观", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
                             ThemeMode.entries.forEach { mode ->
-                                FilterChip(
+                                MochiChip(
                                     selected = mode == settings.themeMode,
                                     onClick = { app.contentRepository.updateSettings { it.copy(themeMode = mode) } },
-                                    label = { Text(mode.label) },
+                                    label = mode.label,
                                 )
                             }
                         }
-                        Text("深色模式使用黑白灰配色", style = MaterialTheme.typography.bodySmall,
+                    }
+                }
+            }
+            item {
+                MochiSurface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainer) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("全局视觉档位", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            VisualMode.entries.forEach { mode ->
+                                MochiChip(
+                                    label = mode.label,
+                                    selected = settings.visualMode == mode,
+                                    onClick = { app.contentRepository.updateSettings { it.copy(visualMode = mode) } },
+                                )
+                            }
+                        }
+                        Text(settings.visualMode.description, style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
             item {
+                MochiSurface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainer) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("首页按钮材质", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            ButtonFinish.entries.forEach { finish ->
+                                MochiChip(
+                                    label = finish.label,
+                                    selected = settings.effectiveFinish(MochiGraphics.shaders) == finish,
+                                    enabled = !light && (finish == ButtonFinish.SOLID || MochiGraphics.shaders),
+                                    onClick = { app.contentRepository.updateSettings { it.copy(buttonFinish = finish) } },
+                                )
+                            }
+                        }
+                        Text(
+                            when {
+                                !MochiGraphics.shaders -> "此设备暂不支持玻璃效果，使用纯色。"
+                                light -> "轻量模式暂用纯色，切换档位后恢复${settings.buttonFinish.label}。"
+                                else -> settings.buttonFinish.description
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+            item {
                 val refresh = LocalRefreshRate.current
-                Card(Modifier.fillMaxWidth()) {
+                MochiSurface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainer) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text("刷新率", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
                             RefreshMode.entries.forEach { mode ->
-                                FilterChip(
+                                MochiChip(
                                     selected = refresh.mode == mode,
                                     onClick = { refresh.select(mode) },
-                                    label = { Text(mode.label) },
+                                    label = mode.label,
                                 )
                             }
                         }
@@ -111,15 +169,18 @@ fun SettingsScreen(
                 }
             }
             item {
-                Card(Modifier.fillMaxWidth()) {
+                MochiSurface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainer) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text("浓度曲线", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
                             ChartMode.entries.forEach { mode ->
-                                FilterChip(
+                                MochiChip(
                                     selected = settings.chartMode == mode,
                                     onClick = { app.contentRepository.updateSettings { it.copy(chartMode = mode) } },
-                                    label = { Text(mode.label) },
+                                    label = mode.label,
                                 )
                             }
                         }
@@ -138,8 +199,9 @@ fun SettingsScreen(
             item {
                 SwitchRow(
                     title = "浓度图像动画",
-                    subtitle = "关闭后切换图像瞬时完成",
-                    checked = settings.chartAnimation,
+                    subtitle = if (light) "轻量模式暂时关闭，切换档位后恢复原设置。" else "关闭后切换图像瞬时完成",
+                    enabled = !light,
+                    checked = !light && settings.chartAnimation,
                 ) { app.contentRepository.updateSettings { current -> current.copy(chartAnimation = it) } }
             }
 
@@ -182,10 +244,10 @@ fun SettingsScreen(
 
             item { SectionTitle("数据") }
             item {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onNavigate(Routes.DATA_MANAGEMENT) },
+                MochiSurface(
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = { onNavigate(Routes.DATA_MANAGEMENT) },
                 ) {
                     Row(
                     modifier = Modifier
@@ -227,9 +289,10 @@ private fun SwitchRow(
     title: String,
     subtitle: String,
     checked: Boolean,
+    enabled: Boolean = true,
     onChange: (Boolean) -> Unit,
 ) {
-    Card {
+    MochiSurface(color = MaterialTheme.colorScheme.surfaceContainer) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -237,7 +300,7 @@ private fun SwitchRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Column(modifier = Modifier.padding(end = 12.dp)) {
+            Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
                 Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 Text(
                     subtitle,
@@ -245,7 +308,7 @@ private fun SwitchRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Switch(checked = checked, onCheckedChange = onChange)
+            MemoSwitch(label = title, checked = checked, enabled = enabled, onCheckedChange = onChange)
         }
     }
 }
@@ -263,8 +326,9 @@ private fun EffectLevelRow(title: String, level: Int, onChange: (Int) -> Unit) {
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold,
         )
-        Row(
+        FlowRow(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
             modifier = Modifier.padding(top = 4.dp),
         ) {
             EffectChip(label = "关", selected = level == 0) { onChange(0) }
@@ -277,10 +341,10 @@ private fun EffectLevelRow(title: String, level: Int, onChange: (Int) -> Unit) {
 
 @Composable
 private fun EffectChip(label: String, selected: Boolean, onClick: () -> Unit) {
-    FilterChip(
+    MochiChip(
         selected = selected,
         onClick = onClick,
-        label = { Text(label) },
+        label = label,
     )
 }
 

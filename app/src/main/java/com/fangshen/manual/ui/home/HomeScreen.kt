@@ -1,9 +1,11 @@
 package com.fangshen.manual.ui.home
 
+import ui.feice.mochi.anim.mochiReduceMotion
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,61 +14,71 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Receipt
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.fangshen.manual.ui.components.MemoIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import com.fangshen.manual.ui.common.acutePulse
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.animation.core.tween
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.fangshen.manual.FangShenApplication
 import com.fangshen.manual.core.enzymeArrowsSuffix
 import com.fangshen.manual.data.entity.EntryEntity
 import com.fangshen.manual.engine.EffectEngine
-import com.fangshen.manual.model.EffectSeverity
+import com.fangshen.manual.model.ButtonFinish
 import com.fangshen.manual.model.ChartMode
+import com.fangshen.manual.model.EffectSeverity
 import com.fangshen.manual.model.EffectUrgency
 import com.fangshen.manual.model.EffectValence
-import com.fangshen.manual.FangShenApplication
 import com.fangshen.manual.model.effectCategory
 import com.fangshen.manual.model.enabledIn
 import com.fangshen.manual.ui.LocalApplication
-import com.fangshen.manual.ui.components.ConfirmDialog
-import com.fangshen.manual.ui.drawer.AppDrawer
-import com.fangshen.manual.ui.effect.EffectDetailSheet
+import com.fangshen.manual.ui.common.acutePulse
 import com.fangshen.manual.ui.common.effectGroupColors
 import com.fangshen.manual.ui.common.rememberLedgerFeedback
-import com.fangshen.manual.ui.prescription.PrescriptionRepeatDialog
+import com.fangshen.manual.ui.components.ConfirmDialog
+import com.fangshen.manual.ui.components.MemoTextButton
+import com.fangshen.manual.ui.drawer.AppDrawer
+import com.fangshen.manual.ui.effect.EffectDetailSheet
 import com.fangshen.manual.ui.entry.DoseDraft
 import com.fangshen.manual.ui.navigation.Routes
 import com.fangshen.manual.ui.prescription.PrescriptionListViewModel
+import com.fangshen.manual.ui.prescription.PrescriptionRepeatDialog
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonDefaults
+import ui.feice.mochi.basic.MochiFloatingActionButton
+import ui.feice.mochi.effect.glass.LocalMochiBackdrop
+import ui.feice.mochi.effect.glass.mochiBackdropSource
+import ui.feice.mochi.effect.glass.rememberMochiBackdrop
+import ui.feice.mochi.theme.LocalMochiMaterials
+import ui.feice.mochi.theme.MochiGlass
+import ui.feice.mochi.theme.MochiGlassStyle
+import ui.feice.mochi.theme.MochiGraphics
+import ui.feice.mochi.theme.MochiMaterials
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -136,6 +148,17 @@ fun HomeScreen(
         }
     }
 
+    val finish = settings.effectiveFinish(MochiGraphics.shaders)
+    val backdrop = if (finish == ButtonFinish.SOLID) null else rememberMochiBackdrop(MaterialTheme.colorScheme.background)
+    val materials = remember(finish) {
+        val style = when (finish) {
+            ButtonFinish.SOLID -> null
+            ButtonFinish.FROSTED -> MochiGlassStyle.Frosted
+            ButtonFinish.GLASS -> MochiGlassStyle.Regular
+        }
+        MochiMaterials(control = style?.let { MochiGlass(style = it, adaptive = false) }, scrollEdge = null)
+    }
+
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
@@ -143,14 +166,14 @@ fun HomeScreen(
                 TopAppBar(
                     title = { Text("Kusuri Memo", fontWeight = FontWeight.SemiBold) },
                     navigationIcon = {
-                        IconButton(onClick = { drawerOpen = true }) {
+                        MemoIconButton(onClick = { drawerOpen = true }) {
                             Icon(Icons.Rounded.Menu, contentDescription = "菜单")
                         }
                     },
                     actions = {
                         val updates = com.fangshen.manual.ui.settings.LocalUpdates.current
                         if (updates.auto && updates.update != null && !updates.checking) {
-                            androidx.compose.material3.TextButton(onClick = { updates.visible = true }) {
+                            MemoTextButton(onClick = { updates.visible = true }) {
                                 Text("有更新")
                             }
                         }
@@ -165,26 +188,37 @@ fun HomeScreen(
             },
             snackbarHost = { SnackbarHost(snackbar) },
             floatingActionButton = {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                CompositionLocalProvider(
+                    LocalMochiBackdrop provides backdrop,
+                    LocalMochiMaterials provides materials,
                 ) {
-                    FloatingActionButton(
-                        onClick = {
-                            prescriptionViewModel.refresh(quick = true)
-                            showPrescriptions = true
-                        },
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Icon(Icons.Rounded.Receipt, contentDescription = "按处方服药")
-                    }
-                    FloatingActionButton(
-                        onClick = { showDosingSheet = true },
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    ) {
-                        Icon(Icons.Rounded.Add, contentDescription = "服药")
+                        MochiFloatingActionButton(
+                            size = 56.dp,
+                            onClick = {
+                                prescriptionViewModel.refresh(quick = true)
+                                showPrescriptions = true
+                            },
+                            colors = MochiButtonDefaults.colors().copy(
+                                container = MaterialTheme.colorScheme.secondaryContainer,
+                                content = MaterialTheme.colorScheme.onSecondaryContainer,
+                            ),
+                        ) {
+                            Icon(Icons.Rounded.Receipt, contentDescription = "按处方服药", tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                        }
+                        MochiFloatingActionButton(
+                            size = 56.dp,
+                            onClick = { showDosingSheet = true },
+                            colors = MochiButtonDefaults.colors().copy(
+                                container = MaterialTheme.colorScheme.primaryContainer,
+                                content = MaterialTheme.colorScheme.onPrimaryContainer,
+                            ),
+                        ) {
+                            Icon(Icons.Rounded.Add, contentDescription = "服药", tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                        }
                     }
                 }
             },
@@ -192,22 +226,35 @@ fun HomeScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(
-                        top = innerPadding.calculateTopPadding(),
-                        bottom = innerPadding.calculateBottomPadding(),
-                    ),
+                    .mochiBackdropSource(backdrop)
+                    .padding(innerPadding),
             ) {
                 // 浓度图固定在顶部，所有药物共用时间轴。
-                if (settings.chartMode != ChartMode.HIDDEN) ConcentrationChart(
+                val chartVisible = settings.chartMode != ChartMode.HIDDEN
+                if (chartVisible) ConcentrationChart(
                     drugs = state.drugs,
                     doses = state.chartDoses,
                     mode = settings.chartMode,
+                    window = settings.chartWindow,
+                    onWindowChange = { range ->
+                        app.contentRepository.updateSettings { it.copy(chartWindow = range) }
+                    },
+                    hiddenCurveIds = settings.hiddenCurveIds,
+                    onToggleCurve = { id ->
+                        app.contentRepository.updateSettings {
+                            val hidden = it.hiddenCurveIds
+                            it.copy(hiddenCurveIds = if (id in hidden) hidden - id else hidden + id)
+                        }
+                    },
+                    onShowCurves = { ids ->
+                        app.contentRepository.updateSettings { it.copy(hiddenCurveIds = it.hiddenCurveIds - ids) }
+                    },
                     highlightedDrugId = highlightDrugId,
                     onLegendClick = { id ->
                         highlightDrugId = if (highlightDrugId == id) null else id
                     },
                     showAddictionCursor = settings.showAddictionCursor,
-                    chartAnimation = settings.chartAnimation,
+                    chartAnimation = settings.animateChart(mochiReduceMotion()),
                     toleranceStates = state.effectResult.toleranceStates,
                     now = state.now,
                 )
@@ -217,10 +264,10 @@ fun HomeScreen(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(bottom = 144.dp),
                 ) {
-                    // 效应流式布局：紧跟在图像下方
                     item {
                         EffectPanel(
                             activeEffects = filteredEffects,
+                            spacingAboveLabels = if (chartVisible) 6.dp else 0.dp,
                             onEffectClick = { name -> effectSheetName = name; showEffect = true },
                         )
                     }
@@ -248,8 +295,8 @@ fun HomeScreen(
                                     text = dayLabel,
                                     style = MaterialTheme.typography.labelLarge,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.animateItem(placementSpec = tween(180))
-                                        .padding(start = 16.dp, end = 16.dp, top = 3.dp, bottom = 4.dp),
+                                    modifier = (if (mochiReduceMotion()) Modifier else Modifier.animateItem(placementSpec = tween(180)))
+                                        .padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 4.dp),
                                 )
                             }
                             items(
@@ -262,7 +309,7 @@ fun HomeScreen(
                                     drug?.let { enzymeArrowsSuffix(it, state.activeDoseDrugs) }.orEmpty()
                                 }
                                 SwipeRecord(
-                                    modifier = Modifier.animateItem(placementSpec = tween(180), fadeOutSpec = tween(100)),
+                                    modifier = (if (mochiReduceMotion()) Modifier else Modifier.animateItem(placementSpec = tween(180), fadeOutSpec = tween(100))),
                                     onDelete = { pendingDelete = listOf(entry) },
                                 ) {
                                     EntryCard(
@@ -386,6 +433,7 @@ fun HomeScreen(
 @Composable
 private fun EffectPanel(
     activeEffects: List<EffectEngine.EffectGroup>,
+    spacingAboveLabels: Dp,
     onEffectClick: (String) -> Unit,
 ) {
     val groups = remember(activeEffects) {
@@ -403,14 +451,14 @@ private fun EffectPanel(
             text = "暂无活跃效应",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = 16.dp, top = 5.dp, bottom = 5.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 5.dp),
         )
         return
     }
     FlowRow(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 11.dp, end = 11.dp),
+            .padding(start = 16.dp, top = spacingAboveLabels, end = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(3.dp),
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
@@ -436,19 +484,19 @@ private fun EffectChip(
     val isAcute = group.isPack ||
         (!group.displayChronic && group.def?.urgency == EffectUrgency.ACUTE)
     val (bg, fg) = effectGroupColors(group)
-    Surface(
-        // 微微圆角的矩形（不是全圆角胶囊）
-        shape = RoundedCornerShape(8.dp),
-        color = bg,
-        contentColor = fg,
-        modifier = Modifier
-            .acutePulse(isAcute)
-            .clickable { onClick() },
+    MochiButton(
+        onClick = onClick,
+        modifier = Modifier.acutePulse(isAcute),
+        cornerRadius = 8.dp,
+        minHeight = 30.dp,
+        contentPadding = PaddingValues(horizontal = 7.dp, vertical = 5.dp),
+        colors = MochiButtonDefaults.colors().copy(container = bg, content = fg),
+        behavior = MochiButtonDefaults.behavior(yieldToScroll = true),
     ) {
         Text(
             text = prefix + group.name,
+            color = fg,
             style = MaterialTheme.typography.labelLarge,
-            modifier = Modifier.padding(7.dp),
         )
     }
 }

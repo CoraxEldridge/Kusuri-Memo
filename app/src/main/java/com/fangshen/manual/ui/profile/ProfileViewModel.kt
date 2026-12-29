@@ -7,7 +7,9 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.fangshen.manual.FangShenApplication
 import com.fangshen.manual.data.ProfileRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
@@ -162,14 +164,16 @@ data class ProfileUiState(
     val usedCategories: Int get() = groups.count { it.count > 0 }
 }
 
+enum class PhysicalSaveState { IDLE, SAVING, SAVED, FAILED }
+
 class ProfileViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repo: ProfileRepository = getApplication<FangShenApplication>().profileRepository
 
     /** 障碍记录存放在 profile 表的 "disorders" 键下：{类别: [{name, note, time}]} */
-    val uiState: StateFlow<ProfileUiState> = repo.values.map { map ->
+    private fun profileState(map: Map<String, String>): ProfileUiState {
         val root = runCatching { JSONObject(map[KEY_DISORDERS] ?: "{}") }.getOrDefault(JSONObject())
-        ProfileUiState(
+        return ProfileUiState(
             sex = map[KEY_SEX]?.ifBlank { null },
             weightKg = map[KEY_WEIGHT]?.ifBlank { null }?.toIntOrNull(),
             heightCm = map[KEY_HEIGHT]?.toIntOrNull(),
@@ -184,7 +188,13 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
                 )
             },
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ProfileUiState())
+    }
+
+    val uiState: StateFlow<ProfileUiState> = repo.values.map(::profileState)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), profileState(repo.currentValues()))
+
+    private val saveState = MutableStateFlow(PhysicalSaveState.IDLE)
+    val physicalSaveState: StateFlow<PhysicalSaveState> = saveState
 
     /** 点选/取消某个细分条目 */
     fun toggleItem(category: String, name: String) {
@@ -215,10 +225,21 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
 
     /** 保存身体基本数据（性别/体重/身高，供联用预警的画像条件使用） */
     fun savePhysical(sex: String?, weightKg: Int?, heightCm: Int?) {
+        if (saveState.value == PhysicalSaveState.SAVING) return
+        saveState.value = PhysicalSaveState.SAVING
         viewModelScope.launch {
-            repo.put(KEY_SEX, sex.orEmpty())
-            repo.put(KEY_WEIGHT, weightKg?.toString().orEmpty())
-            repo.put(KEY_HEIGHT, heightCm?.toString().orEmpty())
+            try {
+                repo.putAll(mapOf(
+                    KEY_SEX to sex.orEmpty(),
+                    KEY_WEIGHT to weightKg?.toString().orEmpty(),
+                    KEY_HEIGHT to heightCm?.toString().orEmpty(),
+                ))
+                saveState.value = PhysicalSaveState.SAVED
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                saveState.value = PhysicalSaveState.FAILED
+            }
         }
     }
 

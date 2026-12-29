@@ -8,9 +8,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,17 +20,20 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
-import androidx.compose.material3.Card
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.fangshen.manual.ui.components.MemoIconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -38,23 +41,20 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.fangshen.manual.FangShenApplication
+import com.fangshen.manual.model.CustomEffect
+import com.fangshen.manual.model.CustomPack
 import com.fangshen.manual.model.EffectCatalog
 import com.fangshen.manual.model.EffectDef
 import com.fangshen.manual.model.EffectUrgency
 import com.fangshen.manual.model.EffectValence
-import com.fangshen.manual.ui.theme.LocalDarkMode
 import com.fangshen.manual.ui.LocalApplication
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.collectAsState
-import com.fangshen.manual.FangShenApplication
-import com.fangshen.manual.model.CustomEffect
-import com.fangshen.manual.model.CustomPack
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material3.FilterChip
-import androidx.compose.runtime.remember
+import com.fangshen.manual.ui.components.MemoCard
+import com.fangshen.manual.ui.components.MemoDialog
+import com.fangshen.manual.ui.components.MemoSwitch
+import com.fangshen.manual.ui.components.MemoTextButton
+import com.fangshen.manual.ui.theme.LocalDarkMode
+import ui.feice.mochi.basic.MochiChip
 
 /**
  * 手册：效应词典。按正面/负面/中立列出全部效应定义与其通俗描述，
@@ -71,7 +71,7 @@ fun HandbookScreen(
             TopAppBar(
                 title = { Text("手册", fontWeight = FontWeight.SemiBold) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    MemoIconButton(onClick = onBack) {
                         Icon(Icons.Rounded.ArrowBack, contentDescription = "返回")
                     }
                 },
@@ -134,7 +134,7 @@ private fun SectionTitle(text: String) {
 @Composable
 private fun ExpandablePack(pack: String, members: List<String>) {
     var expanded by rememberSaveable { mutableStateOf(false) }
-    Card(
+    MemoCard(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
@@ -171,7 +171,7 @@ private fun ExpandablePack(pack: String, members: List<String>) {
 @Composable
 private fun EffectCard(def: EffectDef) {
     var expanded by rememberSaveable { mutableStateOf(false) }
-    Card(
+    MemoCard(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
@@ -185,6 +185,7 @@ private fun EffectCard(def: EffectDef) {
             )
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(5.dp),
                 modifier = Modifier.padding(top = 6.dp),
             ) {
                 TagChip(
@@ -263,7 +264,7 @@ private fun CustomContentSection() {
             )
         }
         jsonData.customEffects.forEach { effect ->
-            Card(
+            MemoCard(
                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
                     .clickable { editingEffect = effect },
             ) {
@@ -281,14 +282,14 @@ private fun CustomContentSection() {
                             )
                         }
                     }
-                    IconButton(onClick = { app.contentRepository.deleteCustomEffect(effect.name) }) {
+                    MemoIconButton(onClick = { app.contentRepository.deleteCustomEffect(effect.name) }) {
                         Icon(Icons.Rounded.Close, contentDescription = "删除自定义效应")
                     }
                 }
             }
         }
         jsonData.customPacks.forEach { pack ->
-            Card(
+            MemoCard(
                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
                     .clickable { editingPack = pack },
             ) {
@@ -304,17 +305,17 @@ private fun CustomContentSection() {
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    IconButton(onClick = { app.contentRepository.deleteCustomPack(pack.name) }) {
+                    MemoIconButton(onClick = { app.contentRepository.deleteCustomPack(pack.name) }) {
                         Icon(Icons.Rounded.Close, contentDescription = "删除自定义效应包")
                     }
                 }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(onClick = { editingEffect = CustomEffect("", EffectValence.POSITIVE, false, "") }) {
+            MemoTextButton(onClick = { editingEffect = CustomEffect("", EffectValence.POSITIVE, false, "") }) {
                 Text("+ 自定义效应")
             }
-            TextButton(onClick = { editingPack = CustomPack("", emptyList(), "") }) {
+            MemoTextButton(onClick = { editingPack = CustomPack("", emptyList(), "") }) {
                 Text("+ 自定义效应包")
             }
         }
@@ -354,7 +355,7 @@ private fun CustomEffectDialog(
     var chronic by remember { mutableStateOf(initial.chronic) }
     var valence by remember { mutableStateOf(initial.valence) }
     var inverseOf by remember { mutableStateOf(initial.inverseOf ?: "") }
-    AlertDialog(
+    MemoDialog(
         onDismissRequest = onDismiss,
         title = { Text("自定义效应") },
         text = {
@@ -372,21 +373,19 @@ private fun CustomEffectDialog(
                     minLines = 2,
                 )
                 Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    Switch(checked = chronic, onCheckedChange = { chronic = it })
+                    MemoSwitch(label = "慢性效应", checked = chronic, onCheckedChange = { chronic = it })
                     Text("慢性效应（长期形成）")
                 }
                 Text("效价", style = MaterialTheme.typography.labelLarge)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     EffectValence.entries.forEach { v ->
-                        FilterChip(
+                        MochiChip(
                             selected = valence == v,
                             onClick = { valence = v },
-                            label = {
-                                Text(when (v) {
-                                    EffectValence.POSITIVE -> "正面"
-                                    EffectValence.NEGATIVE -> "负面"
-                                    EffectValence.NEUTRAL -> "中立"
-                                })
+                            label = when (v) {
+                                EffectValence.POSITIVE -> "正面"
+                                EffectValence.NEGATIVE -> "负面"
+                                EffectValence.NEUTRAL -> "中立"
                             },
                         )
                     }
@@ -400,11 +399,11 @@ private fun CustomEffectDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = {
+            MemoTextButton(onClick = {
                 onConfirm(CustomEffect(name.trim(), valence, chronic, description.trim(), inverseOf.ifBlank { null }))
             }) { Text("保存") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+        dismissButton = { MemoTextButton(onClick = onDismiss) { Text("取消") } },
     )
 }
 
@@ -418,7 +417,7 @@ private fun CustomPackDialog(
     var name by remember { mutableStateOf(initial.name) }
     var members by remember { mutableStateOf(initial.members.joinToString("\n")) }
     var description by remember { mutableStateOf(initial.description) }
-    AlertDialog(
+    MemoDialog(
         onDismissRequest = onDismiss,
         title = { Text("自定义效应包") },
         text = {
@@ -444,10 +443,10 @@ private fun CustomPackDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = {
+            MemoTextButton(onClick = {
                 onConfirm(CustomPack(name.trim(), members.split("\n").map { it.trim() }.filter { it.isNotBlank() }, description.trim()))
             }) { Text("保存") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+        dismissButton = { MemoTextButton(onClick = onDismiss) { Text("取消") } },
     )
 }

@@ -18,8 +18,7 @@ import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconToggleButton
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import ui.feice.mochi.basic.MochiSurface
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -43,11 +42,9 @@ fun DrugPickCard(
     val hasTablet = drug.tabletDose?.let { it > java.math.BigDecimal.ZERO } == true
     // 分类按药物标签中的第一个标签（如“抗精神病剂”“心境稳定剂”“抗抑郁剂”）
     val classify = drug.subjectiveTags.firstOrNull() ?: drug.managementClass.label
-    Card(
+    MochiSurface(
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        ),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 3.dp)

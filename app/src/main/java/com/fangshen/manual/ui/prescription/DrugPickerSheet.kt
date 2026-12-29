@@ -2,6 +2,11 @@ package com.fangshen.manual.ui.prescription
 
 import com.fangshen.manual.core.Drink
 import com.fangshen.manual.core.isEthanol
+import com.fangshen.manual.ui.common.DrugSearch
+import com.fangshen.manual.ui.common.matchingDrugs
+import com.fangshen.manual.ui.components.MemoButton
+import com.fangshen.manual.ui.components.MemoDialog
+import com.fangshen.manual.ui.components.MemoTextButton
 import com.fangshen.manual.ui.entry.DrinkFields
 
 import androidx.compose.foundation.layout.Arrangement
@@ -9,30 +14,26 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -46,6 +47,8 @@ import com.fangshen.manual.FangShenApplication
 import com.fangshen.manual.core.formatDoseBD
 import com.fangshen.manual.model.DrugInfo
 import com.fangshen.manual.ui.common.DrugPickCard
+import com.fangshen.manual.ui.common.DrugSearch
+import com.fangshen.manual.ui.common.matchingDrugs
 import com.fangshen.manual.ui.home.BottomModalPanel
 import java.math.BigDecimal
 
@@ -94,30 +97,12 @@ private fun DrugPickerContent(onDismiss: () -> Unit, onPick: (String, String) ->
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(top = 17.dp, bottom = 8.dp),
             )
-            OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
-                label = { Text("搜索药物、类别或标签") },
-                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-                singleLine = true,
-                shape = RoundedCornerShape(50),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 8.dp),
-            )
-            val filtered = catalog
-                .filter { !it.hiddenFromCatalog }
-                .filter {
-                query.isBlank() ||
-                    it.name.contains(query.trim(), ignoreCase = true) ||
-                    it.subjectiveTags.any { tag -> tag.contains(query.trim(), ignoreCase = true) } ||
-                    it.moleculeTag.contains(query.trim(), ignoreCase = true)
-                }
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-            ) {
+            DrugSearch(query, { query = it }, Modifier.fillMaxWidth().padding(bottom = 8.dp))
+            val filtered = remember(catalog, query) { catalog.matchingDrugs(query) }
+            val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+            androidx.compose.runtime.LaunchedEffect(query) { listState.scrollToItem(0) }
+            LazyColumn(modifier = Modifier.fillMaxWidth().weight(1f), state = listState) {
+                if (filtered.isEmpty()) item { Text("没有匹配的药物", modifier = Modifier.padding(12.dp)) }
                 items(filtered, key = { it.id }) { drug ->
                     DrugPickCard(
                         drug = drug,
@@ -142,7 +127,7 @@ private fun DrugPickerContent(onDismiss: () -> Unit, onPick: (String, String) ->
                     .padding(vertical = 10.dp),
                 horizontalArrangement = Arrangement.End,
             ) {
-                Button(onClick = onDismiss) { Text("完成") }
+                MemoButton(primary = true, onClick = onDismiss) { Text("完成") }
             }
         }
     }
@@ -173,7 +158,7 @@ private fun PrescriptionDoseDialog(
     var text by remember { mutableStateOf("") }
     var drink by remember { mutableStateOf(Drink()) }
     val amount = if (ethanol) drink.grams else com.fangshen.manual.core.positiveDose(text)
-    AlertDialog(
+    MemoDialog(
         onDismissRequest = onDismiss,
         title = { Text("输入剂量") },
         text = {
@@ -195,13 +180,14 @@ private fun PrescriptionDoseDialog(
             }
         },
         confirmButton = {
-            Button(
+            MemoButton(
+                primary = true,
                 enabled = amount != null,
                 onClick = { amount?.let { onConfirm(formatDoseBD(it) + " " + unitLabel) } },
             ) { Text("添加") }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("取消") }
+            MemoTextButton(onClick = onDismiss) { Text("取消") }
         },
     )
 }

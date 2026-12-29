@@ -64,7 +64,11 @@ class MainActivity : ComponentActivity() {
                 val repo = app.contentRepository
                 repo.themeMode.collectAsStateWithLifecycle(initialValue = repo.settings.themeMode).value
             } else ThemeMode.SYSTEM
-            FangShenTheme(mode) {
+            val visuals = if (startup == FangShenApplication.Startup.READY) {
+                val repo = app.contentRepository
+                repo.visualMode.collectAsStateWithLifecycle(initialValue = repo.settings.visualMode).value
+            } else com.fangshen.manual.model.VisualMode.BALANCED
+            FangShenTheme(mode, visuals) {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     when (startup) {
                         FangShenApplication.Startup.READY -> {

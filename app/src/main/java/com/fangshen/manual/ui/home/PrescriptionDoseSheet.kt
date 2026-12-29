@@ -1,5 +1,6 @@
 package com.fangshen.manual.ui.home
 
+import ui.feice.mochi.anim.mochiReduceMotion
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
@@ -13,11 +14,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -26,9 +25,11 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.fangshen.manual.ui.components.MemoButton
+import com.fangshen.manual.ui.prescription.PrescriptionHeading
 import com.fangshen.manual.ui.prescription.PrescriptionListViewModel
 import com.fangshen.manual.ui.prescription.RxDrugRow
-import com.fangshen.manual.ui.prescription.PrescriptionHeading
+import ui.feice.mochi.basic.MochiSurface
 
 @Composable
 internal fun PrescriptionDoseSheet(
@@ -44,18 +45,18 @@ internal fun PrescriptionDoseSheet(
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .animateContentSize(tween(180))
+                .animateContentSize(tween(if (mochiReduceMotion()) 0 else 180))
                 .heightIn(min = 164.dp, max = (LocalConfiguration.current.screenHeightDp * 3 / 4).dp),
             shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         ) {
             Column(Modifier.navigationBarsPadding().padding(horizontal = 16.dp)) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("按处方服药", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                    TextButton(onClick = onManage, enabled = visible) { Text("管理处方") }
+                    Text("按处方服药", modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                    MemoButton(onClick = onManage, enabled = visible) { Text("管理处方") }
                 }
                 Text(
                     text = when {
@@ -65,7 +66,7 @@ internal fun PrescriptionDoseSheet(
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(bottom = 12.dp),
+                    modifier = Modifier.padding(top = 6.dp, bottom = 12.dp),
                 )
                 if (!loading && prescriptions.isNotEmpty()) {
                     LazyColumn(
@@ -73,10 +74,11 @@ internal fun PrescriptionDoseSheet(
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         items(prescriptions, key = { it.displayName }) { prescription ->
-                            Card(
+                            MochiSurface(
+                                color = MaterialTheme.colorScheme.surfaceContainer,
                                 onClick = { onSelect(prescription.displayName) },
                                 enabled = visible && prescription.rows.any { it.recordable },
-                                modifier = Modifier.fillMaxWidth().animateItem(placementSpec = tween(180)),
+                                modifier = (if (mochiReduceMotion()) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().animateItem(placementSpec = tween(180))),
                                 shape = RoundedCornerShape(20.dp),
                             ) {
                                 Column(

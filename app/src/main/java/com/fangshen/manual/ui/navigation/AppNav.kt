@@ -1,7 +1,15 @@
 package com.fangshen.manual.ui.navigation
 
 import android.app.Application
-import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import com.fangshen.manual.model.VisualMode
+import com.fangshen.manual.ui.theme.LocalVisualMode
+import ui.feice.mochi.anim.mochiReduceMotion
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -65,6 +73,11 @@ import com.fangshen.manual.ui.stats.StatsScreen
 @Composable
 fun AppNav(application: Application) {
     val navController = rememberNavController()
+    val reduce = mochiReduceMotion()
+    val expressive = LocalVisualMode.current == VisualMode.EXPRESSIVE
+    val direction = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
+    val duration = if (expressive) 280 else 210
+    val travel = if (expressive) 3 else 7
     val refresh = com.fangshen.manual.ui.LocalRefreshRate.current
     val destination = navController.currentBackStackEntryAsState().value
     androidx.compose.runtime.LaunchedEffect(destination) {
@@ -87,10 +100,28 @@ fun AppNav(application: Application) {
         NavHost(
             navController = navController,
             startDestination = Routes.HOME,
-            enterTransition = { slideInHorizontally(animationSpec = tween(220)) { it / 6 } + fadeIn(tween(180)) },
-            exitTransition = { fadeOut(tween(140)) },
-            popEnterTransition = { fadeIn(tween(180)) },
-            popExitTransition = { slideOutHorizontally(animationSpec = tween(220)) { it / 6 } + fadeOut(tween(140)) },
+            enterTransition = {
+                if (reduce) EnterTransition.None else
+                    slideInHorizontally(tween(duration)) { direction * it / travel } + fadeIn(tween(160))
+            },
+            exitTransition = {
+                when {
+                    reduce -> ExitTransition.None
+                    expressive -> scaleOut(tween(duration), targetScale = 0.95f) + fadeOut(tween(190))
+                    else -> fadeOut(tween(120))
+                }
+            },
+            popEnterTransition = {
+                when {
+                    reduce -> EnterTransition.None
+                    expressive -> scaleIn(tween(duration), initialScale = 0.95f) + fadeIn(tween(190))
+                    else -> fadeIn(tween(160))
+                }
+            },
+            popExitTransition = {
+                if (reduce) ExitTransition.None else
+                    slideOutHorizontally(tween(duration)) { direction * it / travel } + fadeOut(tween(150))
+            },
         ) {
             composable(Routes.HOME) {
                 val vm: HomeViewModel = viewModel(

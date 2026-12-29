@@ -1,12 +1,16 @@
 package com.fangshen.manual.ui.drawer
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
@@ -23,17 +27,22 @@ import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Warning
+import androidx.compose.material3.DrawerDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.fangshen.manual.ui.components.MemoIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.NavigationDrawerItem
+import androidx.compose.material3.NavigationDrawerItemColors
 import androidx.compose.material3.NavigationDrawerItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.fangshen.manual.ui.navigation.Routes
@@ -43,10 +52,19 @@ fun AppDrawer(
     onNavigate: (String) -> Unit,
     onClose: () -> Unit,
 ) {
-    // windowInsets 清零：M3 默认会把面板缩进系统栏，导致底部漏出一条阴影缝；
-    // 顶部间距自行处理（状态栏下方 10dp）
+    val container = DrawerDefaults.modalContainerColor
+    val foreground = MaterialTheme.colorScheme.onSurface
+    val descriptionColor = foreground.copy(alpha = 0.67f).compositeOver(container)
+    val dividerColor = foreground.copy(alpha = 0.22f).compositeOver(container)
+    val itemColors = NavigationDrawerItemDefaults.colors(
+        unselectedIconColor = foreground.copy(alpha = 0.76f).compositeOver(container),
+        unselectedTextColor = foreground.copy(alpha = 0.90f).compositeOver(container),
+    )
+    // 面板覆盖系统栏，只有内容应用安全边距。
     ModalDrawerSheet(
-        modifier = Modifier.fillMaxWidth(0.82f),
+        modifier = Modifier.fillMaxWidth(0.82f).fillMaxHeight(),
+        drawerContainerColor = container,
+        drawerContentColor = foreground,
         windowInsets = WindowInsets(0, 0, 0, 0),
     ) {
         Column(
@@ -71,24 +89,31 @@ fun AppDrawer(
                     Text(
                         text = "精神活性物质用药手册",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = descriptionColor,
                     )
                 }
-                IconButton(onClick = onClose) {
+                MemoIconButton(onClick = onClose) {
                     Icon(Icons.Rounded.Close, contentDescription = "关闭")
                 }
             }
             Spacer(Modifier.height(16.dp))
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            HorizontalDivider(color = dividerColor)
             Spacer(Modifier.height(8.dp))
         }
-        Column(modifier = Modifier.padding(horizontal = 12.dp)) {
+        Column(
+            modifier = Modifier.weight(1f)
+                .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 12.dp),
+        ) {
             DrawerItem(
                 label = "统计",
                 description = "服药历史、报告与种类统计",
                 icon = Icons.Rounded.MenuBook,
                 route = Routes.STATS,
                 onNavigate = onNavigate,
+                descriptionColor = descriptionColor,
+                colors = itemColors,
             )
             DrawerItem(
                 label = "报告",
@@ -96,6 +121,8 @@ fun AppDrawer(
                 icon = Icons.Rounded.Article,
                 route = Routes.REPORTS,
                 onNavigate = onNavigate,
+                descriptionColor = descriptionColor,
+                colors = itemColors,
             )
             DrawerItem(
                 label = "个人画像",
@@ -103,6 +130,8 @@ fun AppDrawer(
                 icon = Icons.Rounded.Person,
                 route = Routes.PROFILE,
                 onNavigate = onNavigate,
+                descriptionColor = descriptionColor,
+                colors = itemColors,
             )
             DrawerItem(
                 label = "预警",
@@ -110,6 +139,8 @@ fun AppDrawer(
                 icon = Icons.Rounded.NotificationsActive,
                 route = Routes.ALERTS,
                 onNavigate = onNavigate,
+                descriptionColor = descriptionColor,
+                colors = itemColors,
             )
             DrawerItem(
                 label = "药物管理",
@@ -117,6 +148,8 @@ fun AppDrawer(
                 icon = Icons.Rounded.Medication,
                 route = Routes.DRUG_LIST,
                 onNavigate = onNavigate,
+                descriptionColor = descriptionColor,
+                colors = itemColors,
             )
             DrawerItem(
                 label = "手册",
@@ -124,6 +157,8 @@ fun AppDrawer(
                 icon = Icons.Rounded.AutoStories,
                 route = Routes.HANDBOOK,
                 onNavigate = onNavigate,
+                descriptionColor = descriptionColor,
+                colors = itemColors,
             )
             DrawerItem(
                 label = "文档",
@@ -131,6 +166,8 @@ fun AppDrawer(
                 icon = Icons.Rounded.Description,
                 route = Routes.DOCUMENTS,
                 onNavigate = onNavigate,
+                descriptionColor = descriptionColor,
+                colors = itemColors,
             )
             DrawerItem(
                 label = "处方",
@@ -138,6 +175,8 @@ fun AppDrawer(
                 icon = Icons.Rounded.Receipt,
                 route = Routes.PRESCRIPTIONS,
                 onNavigate = onNavigate,
+                descriptionColor = descriptionColor,
+                colors = itemColors,
             )
             DrawerItem(
                 label = "日程",
@@ -145,13 +184,17 @@ fun AppDrawer(
                 icon = Icons.Rounded.Schedule,
                 route = Routes.SCHEDULE_LIST,
                 onNavigate = onNavigate,
+                descriptionColor = descriptionColor,
+                colors = itemColors,
             )
             DrawerItem(
                 label = "设置",
-                description = "清除记录与自定义药物",
+                description = "外观、显示与数据管理",
                 icon = Icons.Rounded.CleaningServices,
                 route = Routes.SETTINGS,
                 onNavigate = onNavigate,
+                descriptionColor = descriptionColor,
+                colors = itemColors,
             )
             DrawerItem(
                 label = "关于",
@@ -159,6 +202,8 @@ fun AppDrawer(
                 icon = Icons.Rounded.Info,
                 route = Routes.ABOUT,
                 onNavigate = onNavigate,
+                descriptionColor = descriptionColor,
+                colors = itemColors,
             )
             DrawerItem(
                 label = "免责声明",
@@ -166,6 +211,8 @@ fun AppDrawer(
                 icon = Icons.Rounded.Warning,
                 route = Routes.DISCLAIMER,
                 onNavigate = onNavigate,
+                descriptionColor = descriptionColor,
+                colors = itemColors,
             )
         }
     }
@@ -175,9 +222,11 @@ fun AppDrawer(
 private fun DrawerItem(
     label: String,
     description: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     route: String,
     onNavigate: (String) -> Unit,
+    descriptionColor: Color,
+    colors: NavigationDrawerItemColors,
 ) {
     NavigationDrawerItem(
         label = {
@@ -185,18 +234,18 @@ private fun DrawerItem(
                 Text(
                     text = label,
                     style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Normal,
                 )
                 Text(
                     text = description,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = descriptionColor,
                 )
             }
         },
         icon = { Icon(icon, contentDescription = null) },
         selected = false,
         onClick = { onNavigate(route) },
-        colors = NavigationDrawerItemDefaults.colors(),
-        modifier = Modifier.padding(vertical = 0.dp),
+        colors = colors,
     )
 }

@@ -1,15 +1,17 @@
 package com.fangshen.manual.ui.drug
 
-import com.fangshen.manual.ui.theme.LocalDarkMode
-import com.fangshen.manual.ui.theme.drugMarkerColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -17,19 +19,17 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Warning
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Text
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.fangshen.manual.ui.components.MemoIconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material.icons.rounded.Warning
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,9 +37,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -47,8 +44,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fangshen.manual.model.SubjectiveTagColors
 import com.fangshen.manual.ui.components.ConfirmDialog
 import com.fangshen.manual.ui.components.EmptyState
+import com.fangshen.manual.ui.components.MemoButton
+import com.fangshen.manual.ui.components.MemoCard
 import com.fangshen.manual.ui.navigation.Routes
-import androidx.compose.material3.Surface
+import com.fangshen.manual.ui.theme.LocalDarkMode
+import com.fangshen.manual.ui.theme.drugMarkerColor
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -80,17 +80,17 @@ fun DrugDetailScreen(
                     }
                 },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    MemoIconButton(onClick = onBack) {
                         Icon(Icons.Rounded.ArrowBack, contentDescription = "返回")
                     }
                 },
                 actions = {
                     val d = drug
                     if (d != null && !d.isBuiltin) {
-                        IconButton(onClick = { onNavigate(Routes.drugEdit(d.id)) }) {
+                        MemoIconButton(onClick = { onNavigate(Routes.drugEdit(d.id)) }) {
                             Icon(Icons.Rounded.Edit, contentDescription = "编辑")
                         }
-                        IconButton(onClick = { showDelete = true }) {
+                        MemoIconButton(onClick = { showDelete = true }) {
                             Icon(Icons.Rounded.Delete, contentDescription = "删除")
                         }
                     }
@@ -117,9 +117,8 @@ fun DrugDetailScreen(
             InteractionKnowledgeCards(viewModel = viewModel)
             DrugDetailContent(drug = d)
             if (!d.isBuiltin) {
-                OutlinedButton(
+                MemoButton(
                     onClick = { showDelete = true },
-                    shape = RoundedCornerShape(50),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text("删除自定义药物")
@@ -159,7 +158,7 @@ private fun InteractionWarningCards(viewModel: DrugDetailViewModel) {
     val warnings by viewModel.interactions.collectAsStateWithLifecycle()
     if (warnings.isEmpty()) return
     warnings.forEach { w ->
-        Card(
+        MemoCard(
             shape = RoundedCornerShape(16.dp),
             colors = warningCardColors(),
             modifier = Modifier
@@ -206,7 +205,7 @@ private fun InteractionKnowledgeCards(viewModel: DrugDetailViewModel) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         items.forEach { k ->
-            Card(
+            MemoCard(
                 shape = RoundedCornerShape(16.dp),
                 colors = warningCardColors(),
             ) {

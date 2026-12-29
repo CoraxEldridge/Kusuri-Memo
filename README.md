@@ -6,7 +6,45 @@ Kusuri Memo（くすりメモ，药笔记）基于 [Function-Manual](https://git
 
 > 本软件为科普辅助工具，所有浓度曲线与效应推演均为**示意性估算**，不构成任何医疗建议。用药请遵医嘱。
 
-[下载 Kusuri Memo 1.2.3](https://github.com/CoraxEldridge/Kusuri-Memo/releases/download/v1.2.3/Kusuri-Memo-com.kusuri.memo-9-1.2.3-release.apk)
+[下载 Kusuri Memo 2.0.0](https://github.com/CoraxEldridge/Kusuri-Memo/releases/download/v2.0.0/Kusuri-Memo-com.kusuri.memo-17-2.0.0-release.apk)
+
+## 2.0.0 · Mochi 界面更新
+
+### 全局外观
+
+在「设置 → 显示 → 全局视觉档位」选择轻量、均衡或灵动。默认均衡。轻量模式减少 Mochi 控件动效，关闭页面转场和曲线动画，首页暂用纯色按钮。退出轻量模式会恢复原有材质和动画偏好。灵动模式增强按压反馈和页面切换时的缩放效果。系统关闭动画时优先减少动效。
+
+全局统一使用 Mochi 的 iOS 风格。可在「设置 → 显示 → 外观」选择跟随系统、浅色或深色。
+
+### 首页曲线图
+
+首页统一使用 Mochi 曲线图，自动记住上次选择的时间范围和每条曲线的显示状态。支持点击或横向拖动查看估算浓度，再点同一时间即可取消。相对峰值模式的纵轴显示百分比，读数仍使用原浓度单位。点图例可突出某条曲线。Mochi 用长虚线标识同屏母药的活性代谢物，短虚线区分同色药物，水平点线表示耐受性游标，竖向点划线标记选中时间。
+
+### 页面和控件
+
+处方、报告、药物、预警、日程、个人画像、手册、文档和数据管理等页面统一使用 Mochi 卡片、按钮和开关。长弹窗可以滚动查看内容，操作按钮保留在底部。日期选择和文字输入沿用原有组件。首页按钮材质和深色模式沿用原来的选择。
+
+个人画像会回填已保存的性别、体重和身高。三项数据一次保存，写入失败时保留输入并提示重试。
+
+### 首页按钮材质
+
+「设置 → 首页按钮材质」可选纯色、磨砂或玻璃，仅影响右下角的处方和加号按钮。默认使用纯色。设备不支持时自动回退到纯色。
+
+### 药物搜索与统计
+
+药物管理、首页服药、处方选药共用搜索规则，支持药名、类别和标签。统计页更新了日期切换、汇总卡片、每日记录与报告入口。
+
+### 首页与快捷服药
+
+首页的处方和加号按钮保持同样大小。时间范围、记录卡片、处方列表、服药筛选和剂量弹窗采用 Mochi 控件。保留原有浓度计算、长按操作、左滑超过三分之二后确认删除的流程。
+
+### 设置与关于
+
+设置页的外观、刷新率、浓度曲线和效应等级改用 Mochi 选项，空间不足时自动换行。关于页和更新卡片统一使用圆角分组。确认弹窗和更新弹窗支持滚动长文，操作按钮保留在底部。
+
+### Mochi 开关
+
+「设置」中的成瘾游标线常显、浓度图像动画，以及「关于」中的自动检查更新，已换用 [Mochi](https://github.com/feice11/mochi-compose) 开关。点按或左右拖动都能切换，原有设置会保留。
 
 ## 1.2.3 首页与关于页
 
@@ -78,7 +116,7 @@ Kusuri Memo（くすりメモ，药笔记）基于 [Function-Manual](https://git
 ### 3.5.1 更新
 
 - 在「设置 → 显示 → 外观」选择「跟随系统」「浅色」或「深色」。首次使用和旧备份默认跟随系统，外观选择随应用设置保存。合并备份时保留本机选择。
-- 深色界面采用黑白灰配色。浓度曲线与图例共用灰度和线型，点药名可单独高亮。效应标签用明暗表示程度，保留方向箭头和警告图标。
+- 深色界面使用 iOS 配色。浓度曲线与图例共用颜色和线型，点药名可单独高亮。效应标签保留方向箭头和警告图标。
 - 药物、报告和处方的长截图沿用当前外观，用户照片保持原色。
 
 ### 3.5.0 更新
@@ -157,8 +195,8 @@ Kusuri Memo（くすりメモ，药笔记）基于 [Function-Manual](https://git
 
 ## 技术栈
 
-- Kotlin + Jetpack Compose，Material 3，支持浅色与黑白灰深色主题
-- 图表：[Vico](https://github.com/patrykandpatrick/vico) 2.x
+- Kotlin + Jetpack Compose，Material 3 与 Mochi 共享当前外观的浅色与深色配色
+- 图表：[Mochi Compose](https://github.com/feice11/mochi-compose) 多序列折线图
 - 剂量以 `BigDecimal` 存储与运算，避免浮点误差
 - 数据为设备本地 JSON（应用专有目录），无云端、无账号
 
@@ -171,12 +209,12 @@ app/src/main/java/com/fangshen/manual/
 ├── ui/home/        主页(浓度曲线+效应面板)、服药抽屉、左右抽屉
 ├── ui/prescription/处方列表/编辑/分析
 ├── ui/dose/        服药明细录入
-└── ui/theme/       Material 3 主题
+└── ui/theme/       Material 3 主题与 Mochi 适配
 ```
 
 ## 构建与安装
 
-需要 JDK 17、Android SDK（compileSdk 35）、Gradle 8.10.2：
+使用 JDK 17 或 21、Android SDK Platform 36、Build Tools 35.0.0 和 Gradle 8.13 构建。
 
 ```bash
 git clone https://github.com/CoraxEldridge/Kusuri-Memo.git

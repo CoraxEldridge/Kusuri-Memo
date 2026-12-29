@@ -3,6 +3,7 @@ package com.fangshen.manual.ui.home
 import com.fangshen.manual.alarm.nextOccurrence
 import com.fangshen.manual.core.pickerDay
 import com.fangshen.manual.data.entity.EntryEntity
+import com.fangshen.manual.model.ChartWindow
 import com.fangshen.manual.model.DrugCatalog
 import com.fangshen.manual.model.DoseUnit
 import com.fangshen.manual.ui.stats.*

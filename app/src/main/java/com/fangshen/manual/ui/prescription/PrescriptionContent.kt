@@ -1,6 +1,5 @@
 package com.fangshen.manual.ui.prescription
 
-import com.fangshen.manual.ui.theme.drugMarkerColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,10 +10,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -23,7 +21,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import com.fangshen.manual.ui.common.acutePulse
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -33,7 +30,10 @@ import com.fangshen.manual.model.EffectCatalog
 import com.fangshen.manual.model.EffectSeverity
 import com.fangshen.manual.model.EffectUrgency
 import com.fangshen.manual.model.EffectValence
+import com.fangshen.manual.ui.common.acutePulse
 import com.fangshen.manual.ui.common.effectGroupColors
+import com.fangshen.manual.ui.components.MemoCard
+import com.fangshen.manual.ui.theme.drugMarkerColor
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -53,7 +53,7 @@ fun PrescriptionForCapture(data: PrescriptionShotData) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         RxTitle(data.name)
-        Card(
+        MemoCard(
             shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surfaceVariant,
@@ -180,7 +180,10 @@ fun RxEffectFlow(
                     .thenByDescending { it.severity },
             )
     }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
         groups.forEach { group ->
             val prefix = when {
                 group.isPack -> "◆ "
@@ -209,7 +212,7 @@ fun RxEffectFlow(
 /** 编辑页“效果与相互作用”卡片：效应、酶的诱导与抑制、警示 */
 @Composable
 fun AnalysisCard(analysis: PrescriptionAnalysis) {
-    Card(
+    MemoCard(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant,

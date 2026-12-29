@@ -1,5 +1,6 @@
 package com.fangshen.manual.ui.effect
 
+import ui.feice.mochi.anim.mochiReduceMotion
 import com.fangshen.manual.ui.theme.LocalDarkMode
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
@@ -54,7 +55,7 @@ fun EffectDetailSheet(
 
     BottomModalPanel(visible = visible, onDismiss = onDismiss) {
         Surface(
-            modifier = Modifier.fillMaxWidth().animateContentSize(tween(180)),
+            modifier = Modifier.fillMaxWidth().animateContentSize(tween(if (mochiReduceMotion()) 0 else 180)),
             shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
             color = MaterialTheme.colorScheme.surface,
         ) {
@@ -74,10 +75,11 @@ fun EffectDetailSheet(
                     isPackMember -> "效应包成员·" + (def?.run { urgency.label + valence.label + "效应" } ?: "")
                     else -> def?.run { urgency.label + valence.label + "效应" } ?: "独立效应"
                 }
+                val iosDark = LocalDarkMode.current
                 Text(
                     text = subTitle,
                     style = MaterialTheme.typography.bodyLarge,
-                    color = if (LocalDarkMode.current) MaterialTheme.colorScheme.onSurfaceVariant else SubtitleBlue,
+                    color = if (iosDark) MaterialTheme.colorScheme.primary else SubtitleBlue,
                 )
                 val description = when {
                     pack != null -> EffectCatalog.packDescription(name)
@@ -93,7 +95,8 @@ fun EffectDetailSheet(
                 val weight = group?.weight ?: 0
                 if (weight > 0 && group != null) {
                     val severity = group.severity
-                    val weightColor = if (LocalDarkMode.current) MaterialTheme.colorScheme.onSurface else effectGroupColors(group).first
+                    val colors = effectGroupColors(group)
+                    val weightColor = if (iosDark) colors.second else colors.first
                     val sourceText = group.sourceWeights.entries
                         .sortedByDescending { it.value }
                         .joinToString("、") { "${it.key}+${it.value}" }

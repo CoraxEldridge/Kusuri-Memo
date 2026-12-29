@@ -9,8 +9,6 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -22,6 +20,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.fangshen.manual.FangShenApplication
 import com.fangshen.manual.alarm.AlarmScheduler
 import com.fangshen.manual.data.BackupTransfer
+import com.fangshen.manual.ui.components.MemoButton
+import com.fangshen.manual.ui.components.MemoCard
+import com.fangshen.manual.ui.components.MemoDialog
+import com.fangshen.manual.ui.components.MemoTextButton
 import kotlinx.coroutines.*
 
 private const val OLD = "com.fangshen.manual"
@@ -123,30 +125,30 @@ internal fun LegacyMigration(firstLaunch: Boolean, model: LegacyMigrationModel =
     }
     val detail = "旧版确认后自动导入记录、设置、处方、报告和附件。新版已有数据时自动合并，保留新版设置和同名文件。"
     if (!firstLaunch) {
-        Card(Modifier.fillMaxWidth()) {
+        MemoCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("从旧版迁移", style = MaterialTheme.typography.titleMedium)
                 Text(detail, style = MaterialTheme.typography.bodyMedium)
-                OutlinedButton(onClick = { start() }, enabled = !model.busy) { Text("一键迁移旧版数据") }
+                MemoButton(onClick = { start() }, enabled = !model.busy) { Text("一键迁移旧版数据") }
             }
         }
     } else if (model.prompt) {
-        AlertDialog(onDismissRequest = model::dismissPrompt,
+        MemoDialog(onDismissRequest = model::dismissPrompt,
             title = { Text("从旧版 Kusuri Memo 迁移？") },
             text = { Text("$detail\n\n也可以稍后在「设置 → 数据管理」中迁移。") },
-            confirmButton = { TextButton(onClick = { start() }) { Text("一键迁移") } },
-            dismissButton = { TextButton(onClick = model::dismissPrompt) { Text("稍后") } })
+            confirmButton = { MemoTextButton(onClick = { start() }) { Text("一键迁移") } },
+            dismissButton = { MemoTextButton(onClick = model::dismissPrompt) { Text("稍后") } })
     }
-    if (model.busy) AlertDialog(onDismissRequest = {},
+    if (model.busy) MemoDialog(onDismissRequest = {},
         text = { Column { Text("正在校验并迁移旧版数据…"); LinearProgressIndicator(Modifier.fillMaxWidth()) } },
         confirmButton = {})
     model.message?.let { result ->
-        AlertDialog(onDismissRequest = { model.message = null },
+        MemoDialog(onDismissRequest = { model.message = null },
             title = { Text(if (model.success) "迁移完成" else "未完成迁移") },
-            text = { Text(result, Modifier.verticalScroll(rememberScrollState())) },
-            confirmButton = { TextButton(onClick = { model.message = null }) { Text("知道了") } },
+            text = { Text(result) },
+            confirmButton = { MemoTextButton(onClick = { model.message = null }) { Text("知道了") } },
             dismissButton = {
-                if (model.needsNotifications) TextButton(onClick = {
+                if (model.needsNotifications) MemoTextButton(onClick = {
                     context.startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                         Uri.parse("package:" + context.packageName)))
                 }) { Text("通知设置") }

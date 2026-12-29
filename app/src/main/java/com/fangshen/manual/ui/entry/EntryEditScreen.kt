@@ -17,25 +17,20 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Stop
-import androidx.compose.material3.Card
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.fangshen.manual.ui.components.MemoIconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -45,16 +40,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fangshen.manual.core.formatDuration
 import com.fangshen.manual.core.formatEventTime
 import com.fangshen.manual.model.EntryType
+import com.fangshen.manual.ui.components.MemoButton
+import com.fangshen.manual.ui.components.MemoCard
+import com.fangshen.manual.ui.components.MemoSwitch
+import com.fangshen.manual.ui.components.MemoTextButton
 import java.io.File
+import ui.feice.mochi.basic.MochiChip
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -170,7 +170,8 @@ fun EntryEditScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Button(
+                        MemoButton(
+                            primary = true,
                             onClick = {
                                 if (recording) {
                                     recorder?.stop()
@@ -209,7 +210,6 @@ fun EntryEditScreen(
                                     }
                                 }
                             },
-                            shape = RoundedCornerShape(50),
                             enabled = hasMicPermission,
                         ) {
                             Icon(
@@ -222,7 +222,7 @@ fun EntryEditScreen(
                             )
                         }
                         form.attachmentUri?.let { uri ->
-                            TextButton(onClick = {
+                            MemoTextButton(onClick = {
                                 if (previewPlaying) {
                                     previewPlayer?.pause()
                                     previewPlaying = false
@@ -257,7 +257,7 @@ fun EntryEditScreen(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error,
                         )
-                        TextButton(onClick = { micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO) }) {
+                        MemoTextButton(onClick = { micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO) }) {
                             Text("重新请求权限")
                         }
                     }
@@ -286,7 +286,8 @@ fun EntryEditScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        Switch(
+                        MemoSwitch(
+                            label = "日程提醒",
                             checked = form.notify,
                             onCheckedChange = { v ->
                                 viewModel.update { it.copy(notify = v, error = null) }
@@ -295,10 +296,10 @@ fun EntryEditScreen(
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         com.fangshen.manual.alarm.repeatOptions.forEach { (days, label) ->
-                            androidx.compose.material3.FilterChip(
+                            MochiChip(
                                 selected = form.repeatDays == days,
                                 onClick = { viewModel.update { it.copy(repeatDays = days, error = null) } },
-                                label = { Text(label) },
+                                label = label,
                             )
                         }
                     }
@@ -317,7 +318,8 @@ fun EntryEditScreen(
                     }
                 }
             }
-            Button(
+            MemoButton(
+                primary = true,
                 onClick = {
                     when {
                         viewModel.type != "SCHEDULE" || !form.notify -> viewModel.save(form.title, onDone = onBack)
@@ -329,14 +331,12 @@ fun EntryEditScreen(
                         else -> saveSchedule()
                     }
                 },
-                shape = RoundedCornerShape(50),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text("保存")
             }
-            OutlinedButton(
+            MemoButton(
                 onClick = onBack,
-                shape = RoundedCornerShape(50),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text("取消")
@@ -355,8 +355,8 @@ internal fun DateTimePickers(
     var showDate by remember { mutableStateOf(false) }
     var showTime by remember { mutableStateOf(false) }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        TextButton(onClick = { showDate = true }) { Text("选择日期") }
-        TextButton(onClick = { showTime = true }) { Text("选择时间") }
+        MemoTextButton(onClick = { showDate = true }) { Text("选择日期") }
+        MemoTextButton(onClick = { showTime = true }) { Text("选择时间") }
     }
     if (showDate) {
         val state = androidx.compose.material3.rememberDatePickerState(
@@ -365,13 +365,13 @@ internal fun DateTimePickers(
         androidx.compose.material3.DatePickerDialog(
             onDismissRequest = { showDate = false },
             confirmButton = {
-                TextButton(onClick = {
+                MemoTextButton(onClick = {
                     state.selectedDateMillis?.let { onTimeChange(com.fangshen.manual.core.changeLocalDate(timeMillis, it)) }
                     showDate = false
                 }) { Text("确定") }
             },
             dismissButton = {
-                TextButton(onClick = { showDate = false }) { Text("取消") }
+                MemoTextButton(onClick = { showDate = false }) { Text("取消") }
             },
         ) {
             androidx.compose.material3.DatePicker(state = state)
@@ -387,7 +387,7 @@ internal fun DateTimePickers(
         androidx.compose.material3.TimePickerDialog(
             onDismissRequest = { showTime = false },
             confirmButton = {
-                TextButton(onClick = {
+                MemoTextButton(onClick = {
                     val newCal = java.util.Calendar.getInstance().apply {
                         timeInMillis = timeMillis
                         set(java.util.Calendar.HOUR_OF_DAY, state.hour)
@@ -401,7 +401,7 @@ internal fun DateTimePickers(
             },
             title = { Text("选择时间") },
             dismissButton = {
-                TextButton(onClick = { showTime = false }) { Text("取消") }
+                MemoTextButton(onClick = { showTime = false }) { Text("取消") }
             },
         ) {
             androidx.compose.material3.TimePicker(state = state)
@@ -416,7 +416,7 @@ private fun AttachmentSummary(
     context: Context,
 ) {
     val parsed = Uri.parse(uri)
-    Card(
+    MemoCard(
         shape = RoundedCornerShape(12.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -455,7 +455,7 @@ private fun EntryScaffold(
             androidx.compose.material3.TopAppBar(
                 title = { Text(title, fontWeight = FontWeight.SemiBold) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    MemoIconButton(onClick = onBack) {
                         Icon(Icons.Rounded.ArrowBack, contentDescription = "返回")
                     }
                 },

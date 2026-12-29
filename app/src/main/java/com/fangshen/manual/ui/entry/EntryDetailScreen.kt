@@ -18,15 +18,12 @@ import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Stop
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.fangshen.manual.ui.components.MemoIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -34,8 +31,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -49,6 +46,9 @@ import com.fangshen.manual.model.EntryType
 import com.fangshen.manual.model.Route
 import com.fangshen.manual.ui.components.ConfirmDialog
 import com.fangshen.manual.ui.components.EmptyState
+import com.fangshen.manual.ui.components.MemoButton
+import com.fangshen.manual.ui.components.MemoCard
+import com.fangshen.manual.ui.components.MemoTextButton
 import com.fangshen.manual.ui.navigation.Routes
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -68,15 +68,15 @@ fun EntryDetailScreen(
             TopAppBar(
                 title = { Text(EntryType.fromName(entry?.type).label) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    MemoIconButton(onClick = onBack) {
                         Icon(Icons.Rounded.ArrowBack, contentDescription = "返回")
                     }
                 },
                 actions = {
-                    IconButton(onClick = { entry?.let { onNavigate(Routes.entryEdit(it.id)) } }) {
+                    MemoIconButton(onClick = { entry?.let { onNavigate(Routes.entryEdit(it.id)) } }) {
                         Icon(Icons.Rounded.Edit, contentDescription = "编辑")
                     }
-                    IconButton(onClick = { showDelete = true }) {
+                    MemoIconButton(onClick = { showDelete = true }) {
                         Icon(Icons.Rounded.Delete, contentDescription = "删除")
                     }
                 },
@@ -122,7 +122,7 @@ fun EntryDetailScreen(
                 )
             }
             e.content?.takeIf { it.isNotBlank() }?.let { content ->
-                Card(
+                MemoCard(
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
@@ -167,7 +167,7 @@ private fun AttachmentViewer(
     context: Context,
 ) {
     val parsed = Uri.parse(uri)
-    Card(
+    MemoCard(
         shape = RoundedCornerShape(12.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -194,7 +194,7 @@ private fun AttachmentViewer(
                             player?.release()
                         }
                     }
-                    Button(onClick = {
+                    MemoButton(primary = true, onClick = {
                         if (playing) {
                             player?.pause()
                             playing = false
@@ -221,7 +221,7 @@ private fun AttachmentViewer(
                     }
                 }
                 else -> {
-                    TextButton(onClick = {
+                    MemoTextButton(onClick = {
                         val intent = android.content.Intent(android.content.Intent.ACTION_VIEW).apply {
                             setDataAndType(parsed, context.contentResolver.getType(parsed))
                             addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)

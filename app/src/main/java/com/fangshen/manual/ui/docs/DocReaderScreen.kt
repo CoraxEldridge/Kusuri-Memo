@@ -16,7 +16,7 @@ import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.fangshen.manual.ui.components.MemoIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -59,10 +59,10 @@ fun DocReaderScreen(
             TopAppBar(
                 title = { Text(doc?.title ?: "文档", fontWeight = FontWeight.SemiBold) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.Rounded.ArrowBack, contentDescription = "返回") }
+                    MemoIconButton(onClick = onBack) { Icon(Icons.Rounded.ArrowBack, contentDescription = "返回") }
                 },
                 actions = {
-                    IconButton(onClick = {
+                    MemoIconButton(onClick = {
                         scope.launch {
                             val msg = saveDocScreenshot(context, view, doc?.title ?: "文档")
                             snackbar.showSnackbar(msg)

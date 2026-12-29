@@ -1,9 +1,14 @@
 package com.fangshen.manual.ui.settings
 
 import android.app.Application
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -12,82 +17,77 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Event
-import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.AlertDialog
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.IconButton
+import com.fangshen.manual.ui.components.MemoIconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.viewModelScope
+import androidx.core.content.FileProvider
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import com.fangshen.manual.FangShenApplication
 import com.fangshen.manual.alarm.AlarmScheduler
 import com.fangshen.manual.alarm.nextOccurrence
 import com.fangshen.manual.alarm.repeatOptions
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import com.fangshen.manual.FangShenApplication
-import com.fangshen.manual.data.JsonData
+import com.fangshen.manual.core.formatEventTime
 import com.fangshen.manual.data.BackupFiles
 import com.fangshen.manual.data.BackupTransfer
-import com.fangshen.manual.core.formatEventTime
+import com.fangshen.manual.data.JsonData
 import com.fangshen.manual.data.decodeImportJson
 import com.fangshen.manual.data.describeImportData
 import com.fangshen.manual.data.entity.EntryEntity
 import com.fangshen.manual.ui.components.ConfirmDialog
 import com.fangshen.manual.ui.components.EmptyState
+import com.fangshen.manual.ui.components.MemoButton
+import com.fangshen.manual.ui.components.MemoCard
+import com.fangshen.manual.ui.components.MemoDialog
+import com.fangshen.manual.ui.components.MemoFab
+import com.fangshen.manual.ui.components.MemoSwitch
+import com.fangshen.manual.ui.components.MemoTextButton
 import com.fangshen.manual.ui.entry.ScheduleListViewModel
+import com.fangshen.manual.ui.navigation.Routes
+import com.fangshen.manual.ui.profile.DISORDER_DESCRIPTIONS
 import com.fangshen.manual.ui.profile.DisorderCategory
 import com.fangshen.manual.ui.profile.DisorderRecord
-import com.fangshen.manual.ui.profile.DISORDER_DESCRIPTIONS
-import com.fangshen.manual.ui.profile.ProfileViewModel
 import com.fangshen.manual.ui.profile.ProfileUiState
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Button
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
-import android.content.Intent
-import androidx.core.content.FileProvider
-import com.fangshen.manual.ui.navigation.Routes
+import com.fangshen.manual.ui.profile.PhysicalSaveState
+import com.fangshen.manual.ui.profile.ProfileViewModel
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -95,6 +95,8 @@ import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import ui.feice.mochi.basic.MochiChip
+import ui.feice.mochi.basic.MochiSurface
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -130,17 +132,15 @@ fun ScheduleListScreen(
             TopAppBar(
                 title = { Text("日程", fontWeight = FontWeight.SemiBold) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    MemoIconButton(onClick = onBack) {
                         Icon(Icons.Rounded.ArrowBack, contentDescription = "返回")
                     }
                 },
             )
         },
         floatingActionButton = {
-            FloatingActionButton(
+            MemoFab(
                 onClick = { onNavigate(Routes.entryNew("SCHEDULE")) },
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             ) {
                 Icon(Icons.Rounded.Add, contentDescription = "新建日程")
             }
@@ -162,7 +162,7 @@ fun ScheduleListScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             items(ordered, key = { it.first.id }) { (entry, next) ->
-                Card(
+                MemoCard(
                     onClick = { onNavigate(Routes.entryEdit(entry.id)) },
                     shape = RoundedCornerShape(20.dp),
                     modifier = Modifier.fillMaxWidth(),
@@ -197,10 +197,11 @@ fun ScheduleListScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             if (!canNotify && entry.notify && next != null) {
-                                TextButton(onClick = { requestSettings = true }) { Text("开启系统通知") }
+                                MemoTextButton(onClick = { requestSettings = true }) { Text("开启系统通知") }
                             }
                         }
-                        Switch(
+                        MemoSwitch(
+                            label = "提醒：${entry.title}",
                             checked = entry.notify && next != null,
                             enabled = next != null,
                             onCheckedChange = { enabled ->
@@ -208,7 +209,7 @@ fun ScheduleListScreen(
                                 else viewModel.toggle(entry, enabled, showError)
                             },
                         )
-                        IconButton(onClick = { pendingDelete = entry }) {
+                        MemoIconButton(onClick = { pendingDelete = entry }) {
                             Icon(Icons.Rounded.Delete, contentDescription = "删除")
                         }
                     }
@@ -264,7 +265,7 @@ fun ProfileScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Card(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+            MemoCard(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
                 Column(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -286,7 +287,8 @@ fun ProfileScreen(
                     )
                 }
             }
-            PhysicalDataCard(state = state, onSave = { sex, w, h -> viewModel.savePhysical(sex, w, h) })
+            val saveState by viewModel.physicalSaveState.collectAsStateWithLifecycle()
+            PhysicalDataCard(state, saveState, viewModel::savePhysical)
             state.groups.forEach { group ->
                 DisorderCategoryCard(
                     group = group,
@@ -359,11 +361,19 @@ private fun DisorderChip(
 
 /** 身体基本数据卡：性别/体重/身高，供联用预警的画像条件使用 */
 @Composable
-private fun PhysicalDataCard(state: ProfileUiState, onSave: (String?, Int?, Int?) -> Unit) {
-    var sex by remember { mutableStateOf(state.sex) }
-    var weight by remember { mutableStateOf(state.weightKg?.toString() ?: "") }
-    var height by remember { mutableStateOf(state.heightCm?.toString() ?: "") }
-    Card(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+private fun PhysicalDataCard(
+    state: ProfileUiState,
+    saveState: PhysicalSaveState,
+    onSave: (String?, Int?, Int?) -> Unit,
+) {
+    var sex by remember(state.sex) { mutableStateOf(state.sex) }
+    var weight by remember(state.weightKg) { mutableStateOf(state.weightKg?.toString().orEmpty()) }
+    var height by remember(state.heightCm) { mutableStateOf(state.heightCm?.toString().orEmpty()) }
+    val w = weight.toIntOrNull()
+    val h = height.toIntOrNull()
+    val changed = sex != state.sex || w != state.weightKg || h != state.heightCm
+    val saving = saveState == PhysicalSaveState.SAVING
+    MemoCard(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -379,20 +389,23 @@ private fun PhysicalDataCard(state: ProfileUiState, onSave: (String?, Int?, Int?
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
+                MochiChip(
                     selected = sex == "MALE",
+                    enabled = !saving,
                     onClick = { sex = if (sex == "MALE") null else "MALE" },
-                    label = { Text("男") },
+                    label = "男",
                 )
-                FilterChip(
+                MochiChip(
                     selected = sex == "FEMALE",
+                    enabled = !saving,
                     onClick = { sex = if (sex == "FEMALE") null else "FEMALE" },
-                    label = { Text("女") },
+                    label = "女",
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = weight,
+                    readOnly = saving,
                     onValueChange = { weight = it.filter(Char::isDigit).take(3) },
                     label = { Text("体重 (kg)") },
                     singleLine = true,
@@ -401,6 +414,7 @@ private fun PhysicalDataCard(state: ProfileUiState, onSave: (String?, Int?, Int?
                 )
                 OutlinedTextField(
                     value = height,
+                    readOnly = saving,
                     onValueChange = { height = it.filter(Char::isDigit).take(3) },
                     label = { Text("身高 (cm)") },
                     singleLine = true,
@@ -411,16 +425,23 @@ private fun PhysicalDataCard(state: ProfileUiState, onSave: (String?, Int?, Int?
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = "BMI " + run {
-                        val w = weight.toIntOrNull(); val h = height.toIntOrNull()
                         if (w != null && h != null && h > 0) String.format("%.1f", w / (h / 100.0) / (h / 100.0)) else "—"
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Button(onClick = { onSave(sex, weight.ifBlank { null }?.toIntOrNull(), height.ifBlank { null }?.toIntOrNull()) }) {
-                    Text("保存")
+                MemoButton(primary = true, enabled = changed && !saving, onClick = { onSave(sex, w, h) }) {
+                    Text(when {
+                        saving -> "保存中…"
+                        changed -> "保存"
+                        saveState == PhysicalSaveState.SAVED || sex != null || w != null || h != null -> "已保存"
+                        else -> "保存"
+                    })
                 }
+            }
+            if (changed && saveState == PhysicalSaveState.FAILED) {
+                Text("保存失败，请重试。", color = MaterialTheme.colorScheme.error)
             }
         }
     }
@@ -436,7 +457,7 @@ private fun DisorderCategoryCard(
     onDelete: (DisorderRecord) -> Unit,
     onShowInfo: (String) -> Unit,
 ) {
-    Card(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+    MemoCard(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -467,7 +488,7 @@ private fun DisorderCategoryCard(
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 2.dp),
                     )
                 }
-                IconButton(onClick = onAdd) {
+                MemoIconButton(onClick = onAdd) {
                     Icon(Icons.Rounded.Add, contentDescription = "添加" + group.name + "的自定义记录")
                 }
             }
@@ -498,7 +519,7 @@ private fun DisorderInfoDialog(
     description: String?,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
+    MemoDialog(
         onDismissRequest = onDismiss,
         title = { Text(name, fontWeight = FontWeight.SemiBold) },
         text = {
@@ -515,7 +536,7 @@ private fun DisorderInfoDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("关闭") }
+            MemoTextButton(onClick = onDismiss) { Text("关闭") }
         },
     )
 }
@@ -553,7 +574,7 @@ private fun DisorderRecordRow(
                 )
             }
         }
-        IconButton(onClick = { onDelete(record) }) {
+        MemoIconButton(onClick = { onDelete(record) }) {
             Icon(Icons.Rounded.Delete, contentDescription = "删除")
         }
     }
@@ -568,7 +589,7 @@ private fun AddDisorderDialog(
 ) {
     var name by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
-    AlertDialog(
+    MemoDialog(
         onDismissRequest = onDismiss,
         title = { Text("添加到$category") },
         text = {
@@ -593,13 +614,13 @@ private fun AddDisorderDialog(
             }
         },
         confirmButton = {
-            TextButton(
+            MemoTextButton(
                 onClick = { if (name.isNotBlank()) onConfirm(name, note) },
                 enabled = name.isNotBlank(),
             ) { Text("添加") }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("取消") }
+            MemoTextButton(onClick = onDismiss) { Text("取消") }
         },
     )
 }
@@ -810,7 +831,7 @@ fun DataManagementScreen(
         if (uri != null) viewModel.openPreview { viewModel.readImportFile(uri) }
     }
     viewModel.progress?.let { label ->
-        AlertDialog(
+        MemoDialog(
             onDismissRequest = {},
             text = { Column { Text(label); androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth()) } },
             confirmButton = {},
@@ -827,7 +848,7 @@ fun DataManagementScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (dataMessage != null) {
-                Card(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+                MemoCard(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
                     Text(
                         text = dataMessage,
                         style = MaterialTheme.typography.bodyMedium,
@@ -836,18 +857,18 @@ fun DataManagementScreen(
                 }
             }
             LegacyMigration(firstLaunch = false)
-            Card(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+            MemoCard(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("自动备份", style = MaterialTheme.typography.titleMedium)
                     Text("选择手机中的专用文件夹后，数据变更会自动保存为完整 ZIP，保留最近两份。备份未加密，关闭同步后已保存的文件仍会保留。可通过「导入备份」恢复。",
                         style = MaterialTheme.typography.bodyMedium)
                     Text(syncStatus, style = MaterialTheme.typography.bodySmall)
-                    TextButton(onClick = { folderPicker.launch(null) }) {
+                    MemoTextButton(onClick = { folderPicker.launch(null) }) {
                         Text(if (syncing) "更换目录" else "选择目录并开启同步")
                     }
                     if (syncing) {
-                        TextButton(onClick = sync::request) { Text("立即同步") }
-                        TextButton(onClick = { sync.configure(null) }) { Text("关闭同步") }
+                        MemoTextButton(onClick = sync::request) { Text("立即同步") }
+                        MemoTextButton(onClick = { sync.configure(null) }) { Text("关闭同步") }
                     }
                 }
             }
@@ -975,11 +996,11 @@ fun DataManagementScreen(
     }
 
     viewModel.preview?.let { candidate ->
-        AlertDialog(
+        MemoDialog(
             onDismissRequest = viewModel::dismissPreview,
             title = { Text("导入预览") },
             text = {
-                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(candidate.summary)
                     if (candidate.bundle == null && candidate.snapshot == null) {
                         Text("JSON 只保留附件链接，换机后可能无法打开。处方和报告保持不变。")
@@ -993,12 +1014,12 @@ fun DataManagementScreen(
                 }
             },
             confirmButton = {
-                if (candidate.snapshot == null) TextButton(onClick = { viewModel.confirmImport(true) }) { Text("合并") }
-                TextButton(onClick = { viewModel.confirmImport(false) }) {
+                if (candidate.snapshot == null) MemoTextButton(onClick = { viewModel.confirmImport(true) }) { Text("合并") }
+                MemoTextButton(onClick = { viewModel.confirmImport(false) }) {
                     Text("覆盖恢复", color = MaterialTheme.colorScheme.error)
                 }
             },
-            dismissButton = { TextButton(onClick = viewModel::dismissPreview) { Text("取消") } },
+            dismissButton = { MemoTextButton(onClick = viewModel::dismissPreview) { Text("取消") } },
         )
     }
 }
@@ -1010,7 +1031,7 @@ private fun DataCard(
     buttonText: String,
     onClick: () -> Unit,
 ) {
-    Card(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+    MemoCard(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -1025,9 +1046,8 @@ private fun DataCard(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            androidx.compose.material3.OutlinedButton(
+            MemoButton(
                 onClick = onClick,
-                shape = RoundedCornerShape(50),
             ) { Text(buttonText) }
         }
     }
@@ -1055,7 +1075,8 @@ fun AboutScreen(onBack: () -> Unit) {
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Card(
+            MochiSurface(
+                color = MaterialTheme.colorScheme.surfaceContainer,
                 onClick = {
                     val now = android.os.SystemClock.elapsedRealtime()
                     taps = if (now - lastTap > 2_000L) 1 else taps + 1
@@ -1112,7 +1133,7 @@ fun DisclaimerScreen(onBack: () -> Unit) {
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Card(
+            MemoCard(
                 shape = RoundedCornerShape(20.dp),
                 colors = androidx.compose.material3.CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.errorContainer,
@@ -1158,7 +1179,7 @@ private fun SimpleScaffold(
             TopAppBar(
                 title = { Text(title, fontWeight = FontWeight.SemiBold) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    MemoIconButton(onClick = onBack) {
                         Icon(Icons.Rounded.ArrowBack, contentDescription = "返回")
                     }
                 },

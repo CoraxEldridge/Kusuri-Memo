@@ -1,18 +1,42 @@
 package com.fangshen.manual.ui.common
 
 import com.fangshen.manual.ui.theme.LocalDarkMode
-import com.fangshen.manual.ui.theme.gray
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import com.fangshen.manual.engine.EffectEngine
 import com.fangshen.manual.model.EffectSeverity
 import com.fangshen.manual.model.EffectValence
+import ui.feice.mochi.ios.IosPalette
 
-internal fun darkEffectColors(severity: EffectSeverity): Pair<Color, Color> = when (severity) {
-    EffectSeverity.MILD -> gray(53) to gray(245)
-    EffectSeverity.MODERATE -> gray(94) to Color.White
-    EffectSeverity.SEVERE -> gray(228) to gray(15)
+internal fun iosDarkEffectColors(
+    severity: EffectSeverity,
+    valence: EffectValence?,
+    isPack: Boolean,
+): Pair<Color, Color> {
+    val palette = IosPalette.Dark
+    val accent = when {
+        isPack -> palette.pink
+        valence == EffectValence.POSITIVE -> when (severity) {
+            EffectSeverity.MILD -> palette.blue
+            EffectSeverity.MODERATE -> palette.green
+            EffectSeverity.SEVERE -> palette.orange
+        }
+        valence == EffectValence.NEGATIVE -> when (severity) {
+            EffectSeverity.MILD -> palette.gray
+            EffectSeverity.MODERATE -> palette.yellow
+            EffectSeverity.SEVERE -> palette.red
+        }
+        severity == EffectSeverity.SEVERE -> palette.brown
+        else -> palette.yellow
+    }
+    val strength = when (severity) {
+        EffectSeverity.MILD -> 0.20f
+        EffectSeverity.MODERATE -> 0.30f
+        EffectSeverity.SEVERE -> 0.42f
+    }
+    return lerp(palette.gray6, accent, strength) to lerp(accent, Color.White, 0.70f)
 }
 
 /**
@@ -21,7 +45,9 @@ internal fun darkEffectColors(severity: EffectSeverity): Pair<Color, Color> = wh
  */
 @Composable
 fun effectGroupColors(group: EffectEngine.EffectGroup): Pair<Color, Color> {
-    if (LocalDarkMode.current) return darkEffectColors(group.severity)
+    if (LocalDarkMode.current) {
+        return iosDarkEffectColors(group.severity, group.def?.valence, group.isPack)
+    }
     val isSevereNegative = group.severity == EffectSeverity.SEVERE &&
         group.def?.valence == EffectValence.NEGATIVE
     val isNeutral = group.def?.valence == EffectValence.NEUTRAL

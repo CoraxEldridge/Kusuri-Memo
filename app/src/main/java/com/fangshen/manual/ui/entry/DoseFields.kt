@@ -12,8 +12,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.fangshen.manual.core.convertDose
 import com.fangshen.manual.core.Drink
+import com.fangshen.manual.core.convertDose
 import com.fangshen.manual.core.drink
 import com.fangshen.manual.core.formatDoseBD
 import com.fangshen.manual.core.positiveDose
@@ -22,6 +22,8 @@ import com.fangshen.manual.model.DoseUnit
 import com.fangshen.manual.model.DrugInfo
 import com.fangshen.manual.model.Route
 import com.fangshen.manual.model.effectiveRoutes
+import com.fangshen.manual.ui.components.MemoTextButton
+import ui.feice.mochi.basic.MochiChip
 
 data class DoseDraft(val text: String, val unit: DoseUnit, val route: Route, val drink: Drink? = null) {
     val amount get() = if (drink != null) drink.grams else positiveDose(text)
@@ -78,7 +80,7 @@ internal fun DoseFields(draft: DoseDraft, drug: DrugInfo?, onChange: (DoseDraft)
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Text("给药途径", modifier = Modifier.weight(1f))
             Box {
-                TextButton(onClick = { expanded = true }) {
+                MemoTextButton(onClick = { expanded = true }) {
                     Text(draft.route.label)
                     Icon(Icons.Rounded.ArrowDropDown, contentDescription = null)
                 }
@@ -115,10 +117,10 @@ private fun MassFields(draft: DoseDraft, drug: DrugInfo?, onChange: (DoseDraft) 
         )
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             DoseUnit.entries.forEach { unit ->
-                FilterChip(
+                MochiChip(
                     selected = draft.unit == unit,
                     onClick = { onChange(draft.copy(unit = unit)) },
-                    label = { Text(unit.shortLabel) },
+                    label = unit.shortLabel,
                 )
             }
         }

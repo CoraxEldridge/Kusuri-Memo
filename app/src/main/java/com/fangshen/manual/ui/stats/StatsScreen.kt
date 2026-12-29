@@ -1,9 +1,9 @@
 package com.fangshen.manual.ui.stats
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,41 +14,42 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material3.Card
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.fangshen.manual.ui.components.MemoIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fangshen.manual.FangShenApplication
 import com.fangshen.manual.data.entity.EntryEntity
 import com.fangshen.manual.model.parseReport
 import com.fangshen.manual.ui.LocalApplication
+import com.fangshen.manual.ui.components.MemoButton
+import com.fangshen.manual.ui.components.MemoFab
+import com.fangshen.manual.ui.components.MemoTextButton
 import com.fangshen.manual.ui.navigation.Routes
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import ui.feice.mochi.basic.MochiSurface
 
 private data class ReportSummary(val name: String, val author: String, val day: String)
 
@@ -91,14 +92,14 @@ fun StatsScreen(
             TopAppBar(
                 title = { Text("统计", fontWeight = FontWeight.SemiBold) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    MemoIconButton(onClick = onBack) {
                         Icon(Icons.Rounded.ArrowBack, contentDescription = "返回")
                     }
                 },
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = { onNavigate(Routes.reportEdit("新建报告")) }) {
+            MemoFab(onClick = { onNavigate(Routes.reportEdit("新建报告")) }) {
                 Icon(Icons.Rounded.Add, contentDescription = "写报告")
             }
         },
@@ -120,7 +121,7 @@ fun StatsScreen(
                 }
             }
             item {
-                Card(modifier = Modifier.fillMaxWidth().clickable { showPicker = true }) {
+                MochiSurface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainer, onClick = { showPicker = true }) {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(14.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -139,11 +140,13 @@ fun StatsScreen(
                 }
             }
             item {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    TextButton({ selectedDay = shiftDate(selectedDay, -1) }) { Text("前一天") }
-                    TextButton({ selectedDay = floorToDay(System.currentTimeMillis()) }) { Text("今天") }
-                    TextButton({ selectedDay = shiftDate(selectedDay, 1) }) { Text("后一天") }
+                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    MemoButton({ selectedDay = shiftDate(selectedDay, -1) }) { Text("前一天") }
+                    MemoButton({ selectedDay = floorToDay(System.currentTimeMillis()) }) { Text("今天") }
+                    MemoButton({ selectedDay = shiftDate(selectedDay, 1) }) { Text("后一天") }
                 }
+            }
+            item {
                 HistoryTrend(byDay, selectedDay) { selectedDay = it }
             }
             item {
@@ -171,8 +174,10 @@ fun StatsScreen(
             }
             items(dayReports, key = { it.name }) { report ->
                 val name = report.name
-                Card(
-                    modifier = Modifier.fillMaxWidth().clickable { onNavigate(Routes.reportReader(name)) },
+                MochiSurface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    onClick = { onNavigate(Routes.reportReader(name)) },
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {
                         Text(name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
@@ -193,13 +198,13 @@ fun StatsScreen(
         DatePickerDialog(
             onDismissRequest = { showPicker = false },
             confirmButton = {
-                TextButton(onClick = {
+                MemoTextButton(onClick = {
                     state.selectedDateMillis?.let { selectedDay = floorToDay(com.fangshen.manual.core.changeLocalDate(selectedDay, it)) }
                     showPicker = false
                 }) { Text("确定") }
             },
             dismissButton = {
-                TextButton(onClick = { showPicker = false }) { Text("取消") }
+                MemoTextButton(onClick = { showPicker = false }) { Text("取消") }
             },
         ) {
             DatePicker(state = state)
@@ -209,7 +214,7 @@ fun StatsScreen(
 
 @Composable
 private fun StatCard(modifier: Modifier, title: String, subtitle: String) {
-    Card(modifier = modifier) {
+    MochiSurface(modifier, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
         Column(modifier = Modifier.padding(14.dp)) {
             Text(title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
             Text(
@@ -223,14 +228,15 @@ private fun StatCard(modifier: Modifier, title: String, subtitle: String) {
 
 @Composable
 private fun DayDoseRow(entry: EntryEntity, onClick: () -> Unit) {
-    val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(entry.eventTime))
-    Card(onClick = onClick) {
+    val locale = Locale.getDefault()
+    val time = remember(entry.eventTime, locale) { SimpleDateFormat("HH:mm", locale).format(Date(entry.eventTime)) }
+    MochiSurface(color = MaterialTheme.colorScheme.surfaceContainer, onClick = onClick) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Column {
+            Column(Modifier.weight(1f).padding(end = 8.dp)) {
                 Text(entry.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 Text(
                     (entry.doseAmount ?: "") + " " + (entry.doseUnit ?: "") + " · " + (entry.route ?: ""),

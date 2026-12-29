@@ -3,17 +3,11 @@ package com.fangshen.manual.ui.home
 import com.fangshen.manual.engine.DrugDose
 import com.fangshen.manual.engine.LinearHistory
 import com.fangshen.manual.engine.PkEngine
+import com.fangshen.manual.model.ChartWindow
 import com.fangshen.manual.model.DoseUnit
 import com.fangshen.manual.model.DrugInfo
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-
-internal enum class ChartWindow(val label: String, val hours: Int, val stepMinutes: Int) {
-    HALF_DAY("12h", 12, 3), DAY("24h", 24, 5), TWO_DAYS("48h", 48, 10), WEEK("7天", 168, 15);
-
-    val ticks = listOf(0.0, hours / 4.0, hours / 2.0)
-    val samples = (-hours * 15..hours * 45 step stepMinutes).map { it / 60.0 }
-}
 
 internal data class Curve(val drug: DrugInfo, val values: List<Double>)
 
