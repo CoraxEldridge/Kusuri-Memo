@@ -1,5 +1,13 @@
 package com.fangshen.manual.ui.stats
 
+import ui.feice.mochi.theme.MochiDefaults
+import ui.feice.mochi.icons.MochiLucideIcon
+import com.fangshen.manual.ui.theme.Text
+import ui.feice.mochi.theme.MochiTheme
+import com.fangshen.manual.ui.components.MemoPage
+import com.fangshen.manual.ui.components.MemoDateDialog
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.navigation.MochiBackButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,20 +18,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import com.fangshen.manual.ui.components.MemoIconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -57,7 +51,6 @@ private data class ReportSummary(val name: String, val author: String, val day: 
  * 统计：服药历史、累计药物种类、按日期回看当天的服药与报告。
  * 报告只在此页出现（主页时间线只有服药与笔记等条目）。
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StatsScreen(
     onBack: () -> Unit,
@@ -87,20 +80,16 @@ fun StatsScreen(
     val dayEntries = byDay[com.fangshen.manual.core.pickerDay(selectedDay)].orEmpty()
     val drugKinds = remember(doses) { doses.mapNotNull { it.drugId }.distinct().size }
 
-    Scaffold(
+    MemoPage(
         topBar = {
-            TopAppBar(
-                title = { Text("统计", fontWeight = FontWeight.SemiBold) },
-                navigationIcon = {
-                    MemoIconButton(onClick = onBack) {
-                        Icon(Icons.Rounded.ArrowBack, contentDescription = "返回")
-                    }
-                },
+            MochiTitleBar(
+                title = "统计",
+                navigationIcon = { MochiBackButton(onClick = onBack) },
             )
         },
         floatingActionButton = {
             MemoFab(onClick = { onNavigate(Routes.reportEdit("新建报告")) }) {
-                Icon(Icons.Rounded.Add, contentDescription = "写报告")
+                MochiLucideIcon("plus", contentDescription = "写报告")
             }
         },
     ) { padding ->
@@ -121,19 +110,19 @@ fun StatsScreen(
                 }
             }
             item {
-                MochiSurface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainer, onClick = { showPicker = true }) {
+                MochiSurface(Modifier.fillMaxWidth(), color = MochiDefaults.groupedContainer(), onClick = { showPicker = true }) {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        Icon(Icons.Rounded.CalendarMonth, contentDescription = null)
+                        MochiLucideIcon("calendar-days", contentDescription = null)
                         Column {
-                            Text("按日期回看", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                            Text("按日期回看", style = MochiTheme.textStyles.titleMedium, fontWeight = FontWeight.SemiBold)
                             Text(
                                 dayLabel(selectedDay),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MochiTheme.textStyles.bodyMedium,
+                                color = MochiTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }
@@ -152,39 +141,39 @@ fun StatsScreen(
             item {
                 Text(
                     "当日服药（" + dayEntries.size + " 条）",
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MochiTheme.textStyles.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.padding(top = 8.dp, start = 4.dp),
                 )
             }
             if (dayEntries.isEmpty()) {
-                item { Text("当日没有服药记录", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                item { Text("当日没有服药记录", style = MochiTheme.textStyles.bodyMedium, color = MochiTheme.colorScheme.onSurfaceVariant) }
             }
             items(dayEntries, key = { it.id }) { entry -> DayDoseRow(entry) { onNavigate(Routes.entryDetail(entry.id)) } }
             item {
                 Text(
                     "当日报告（" + dayReports.size + " 篇）",
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MochiTheme.textStyles.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.padding(top = 12.dp, start = 4.dp),
                 )
             }
             if (dayReports.isEmpty()) {
-                item { Text("当日没有报告", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                item { Text("当日没有报告", style = MochiTheme.textStyles.bodyMedium, color = MochiTheme.colorScheme.onSurfaceVariant) }
             }
             items(dayReports, key = { it.name }) { report ->
                 val name = report.name
                 MochiSurface(
                     modifier = Modifier.fillMaxWidth(),
-                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    color = MochiDefaults.groupedContainer(),
                     onClick = { onNavigate(Routes.reportReader(name)) },
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {
-                        Text(name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text(name, style = MochiTheme.textStyles.titleMedium, fontWeight = FontWeight.SemiBold)
                         Text(
                             report.author,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MochiTheme.textStyles.bodySmall,
+                            color = MochiTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
@@ -194,33 +183,22 @@ fun StatsScreen(
     }
 
     if (showPicker) {
-        val state = rememberDatePickerState(initialSelectedDateMillis = com.fangshen.manual.core.pickerDay(selectedDay))
-        DatePickerDialog(
-            onDismissRequest = { showPicker = false },
-            confirmButton = {
-                MemoTextButton(onClick = {
-                    state.selectedDateMillis?.let { selectedDay = floorToDay(com.fangshen.manual.core.changeLocalDate(selectedDay, it)) }
-                    showPicker = false
-                }) { Text("确定") }
-            },
-            dismissButton = {
-                MemoTextButton(onClick = { showPicker = false }) { Text("取消") }
-            },
-        ) {
-            DatePicker(state = state)
+        MemoDateDialog(selectedDay, { showPicker = false }) {
+            selectedDay = floorToDay(it)
+            showPicker = false
         }
     }
 }
 
 @Composable
 private fun StatCard(modifier: Modifier, title: String, subtitle: String) {
-    MochiSurface(modifier, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+    MochiSurface(modifier, color = MochiTheme.colorScheme.surfaceContainerHigh) {
         Column(modifier = Modifier.padding(14.dp)) {
-            Text(title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            Text(title, style = MochiTheme.textStyles.headlineMedium, fontWeight = FontWeight.Bold)
             Text(
                 subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MochiTheme.textStyles.bodySmall,
+                color = MochiTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
@@ -230,21 +208,21 @@ private fun StatCard(modifier: Modifier, title: String, subtitle: String) {
 private fun DayDoseRow(entry: EntryEntity, onClick: () -> Unit) {
     val locale = Locale.getDefault()
     val time = remember(entry.eventTime, locale) { SimpleDateFormat("HH:mm", locale).format(Date(entry.eventTime)) }
-    MochiSurface(color = MaterialTheme.colorScheme.surfaceContainer, onClick = onClick) {
+    MochiSurface(color = MochiDefaults.groupedContainer(), onClick = onClick) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Column(Modifier.weight(1f).padding(end = 8.dp)) {
-                Text(entry.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(entry.title, style = MochiTheme.textStyles.titleMedium, fontWeight = FontWeight.SemiBold)
                 Text(
                     (entry.doseAmount ?: "") + " " + (entry.doseUnit ?: "") + " · " + (entry.route ?: ""),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MochiTheme.textStyles.bodySmall,
+                    color = MochiTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Text(time, style = MaterialTheme.typography.bodyMedium)
+            Text(time, style = MochiTheme.textStyles.bodyMedium)
         }
     }
 }

@@ -1,5 +1,14 @@
 package com.fangshen.manual.ui.drug
 
+import ui.feice.mochi.icons.MochiLucideIcon
+import com.fangshen.manual.ui.theme.Text
+import ui.feice.mochi.theme.MochiTheme
+import com.fangshen.manual.ui.components.MemoPage
+import ui.feice.mochi.basic.MochiRemovableChip
+import com.fangshen.manual.ui.components.MemoField
+import ui.feice.mochi.basic.MochiPopoverBox
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.navigation.MochiBackButton
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,24 +23,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.ArrowDropDown
-import androidx.compose.material.icons.rounded.ArrowDropUp
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import com.fangshen.manual.ui.components.MemoIconButton
-import androidx.compose.material3.InputChip
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -55,7 +47,7 @@ import com.fangshen.manual.ui.components.MemoSwitch
 import com.fangshen.manual.ui.components.MemoTextButton
 import ui.feice.mochi.basic.MochiChip
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DrugEditScreen(
     onBack: () -> Unit,
@@ -64,16 +56,12 @@ fun DrugEditScreen(
     val form by viewModel.form.collectAsStateWithLifecycle()
     var tagText by remember { mutableStateOf("") }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+    MemoPage(
+        containerColor = MochiTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = { Text(if (form.id == 0L) "添加药物" else "编辑药物") },
-                navigationIcon = {
-                    MemoIconButton(onClick = onBack) {
-                        Icon(Icons.Rounded.ArrowBack, contentDescription = "返回")
-                    }
-                },
+            MochiTitleBar(
+                title = if (form.id == 0L) "添加药物" else "编辑药物",
+                navigationIcon = { MochiBackButton(onClick = onBack) },
             )
         },
     ) { innerPadding ->
@@ -88,15 +76,15 @@ fun DrugEditScreen(
             form.error?.let { error ->
                 Text(
                     text = error,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error,
+                    style = MochiTheme.textStyles.bodyMedium,
+                    color = MochiTheme.colorScheme.error,
                 )
             }
 
-            OutlinedTextField(
+            MemoField(
                 value = form.name,
                 onValueChange = { v -> viewModel.update { it.copy(name = v) } },
-                label = { Text("名称") },
+                label = "名称",
                 singleLine = true,
                 isError = form.name.isBlank(),
                 supportingText = { if (form.name.isBlank()) Text("必填") },
@@ -107,10 +95,10 @@ fun DrugEditScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                OutlinedTextField(
+                MemoField(
                     value = form.tabletDose,
                     onValueChange = { v -> viewModel.update { it.copy(tabletDose = v) } },
-                    label = { Text("规格剂量") },
+                    label = "规格剂量",
                     singleLine = true,
                     modifier = Modifier.weight(1f),
                 )
@@ -143,10 +131,10 @@ fun DrugEditScreen(
                 )
             }
 
-            OutlinedTextField(
+            MemoField(
                 value = form.moleculeTag,
                 onValueChange = { v -> viewModel.update { it.copy(moleculeTag = v) } },
-                label = { Text("分子标签") },
+                label = "分子标签",
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -155,27 +143,27 @@ fun DrugEditScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                OutlinedTextField(
+                MemoField(
                     value = form.halfLifeHours,
                     onValueChange = { v -> viewModel.update { it.copy(halfLifeHours = v) } },
-                    label = { Text("消除半衰期（小时）") },
+                    label = "消除半衰期（小时）",
                     singleLine = true,
                     isError = form.halfLifeHours.toDoubleOrNull()?.let { it <= 0 } != false,
                     modifier = Modifier.weight(1f),
                 )
-                OutlinedTextField(
+                MemoField(
                     value = form.bioavailabilityPct,
                     onValueChange = { v -> viewModel.update { it.copy(bioavailabilityPct = v) } },
-                    label = { Text("生物利用度（%）") },
+                    label = "生物利用度（%）",
                     singleLine = true,
                     modifier = Modifier.weight(1f),
                 )
             }
 
-            OutlinedTextField(
+            MemoField(
                 value = form.tmaxHours,
                 onValueChange = { v -> viewModel.update { it.copy(tmaxHours = v) } },
-                label = { Text("达峰时间（小时，可留空）") },
+                label = "达峰时间（小时，可留空）",
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -195,16 +183,16 @@ fun DrugEditScreen(
 
             SectionTitle("简介与给药")
 
-            OutlinedTextField(
+            MemoField(
                 value = form.description,
                 onValueChange = { v -> viewModel.update { it.copy(description = v) } },
-                label = { Text("简介（通俗描述）") },
+                label = "简介（通俗描述）",
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 2,
             )
 
             // 多途径：首发途径为短按默认
-            Text("支持的给药途径（首个为短按默认）", style = MaterialTheme.typography.labelLarge)
+            Text("支持的给药途径（首个为短按默认）", style = MochiTheme.textStyles.labelLarge)
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -241,10 +229,10 @@ fun DrugEditScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    OutlinedTextField(
+                    MemoField(
                         value = form.addictionRatePerHour,
                         onValueChange = { v -> viewModel.update { it.copy(addictionRatePerHour = v) } },
-                        label = { Text("游标移动速度（每小时）") },
+                        label = "游标移动速度（每小时）",
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.weight(1f),
@@ -255,63 +243,44 @@ fun DrugEditScreen(
                     val groupLabel = form.shareCandidates.firstOrNull { it.second == form.toleranceGroup }?.first
                         ?: form.toleranceGroup.ifEmpty { "无（仅自身）" }
                     Box(modifier = Modifier.weight(1.4f)) {
-                        OutlinedTextField(
-                            value = groupLabel,
-                            onValueChange = {},
-                            readOnly = true,
-                            enabled = false,
-                            label = { Text("交叉耐药组（共享谁的耐药性）") },
-                            singleLine = true,
-                            trailingIcon = {
-                                MemoIconButton(onClick = { groupExpanded = !groupExpanded }) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.ArrowDropDown,
-                                        contentDescription = "选择共享耐药组的药",
-                                    )
-                                }
-                            },
-                            colors = TextFieldDefaults.colors(
-                                disabledTextColor = MaterialTheme.colorScheme.onSurface,
-                                disabledContainerColor = Color.Transparent,
-                                disabledIndicatorColor = MaterialTheme.colorScheme.outline,
-                                disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                disabledTrailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            ),
-                            modifier = Modifier.fillMaxWidth().clickable { groupExpanded = true },
-                        )
-                        DropdownMenu(
-                            expanded = groupExpanded,
-                            onDismissRequest = { groupExpanded = false },
-                        ) {
+                        MochiPopoverBox(expanded = groupExpanded, onExpandedChange = { groupExpanded = it }, popover = {
                             if (form.shareCandidates.isEmpty()) {
-                                DropdownMenuItem(
-                                    text = { Text("药库中暂无已声明耐药组的药") },
-                                    onClick = { groupExpanded = false },
-                                )
+                                MemoTextButton(onClick = { groupExpanded = false }, modifier = Modifier.fillMaxWidth()) { Text("药库中暂无已声明耐药组的药") }
                             }
-                            DropdownMenuItem(
-                                text = { Text("无（仅自身）") },
-                                onClick = {
+                            MemoTextButton(onClick = {
                                     viewModel.update { it.copy(toleranceGroup = "") }
                                     groupExpanded = false
-                                },
-                            )
+                                }, modifier = Modifier.fillMaxWidth()) { Text("无（仅自身）") }
                             form.shareCandidates.forEach { (name, group) ->
-                                DropdownMenuItem(
-                                    text = { Text("$name（共享「$group」）") },
-                                    onClick = {
+                                MemoTextButton(onClick = {
                                         viewModel.update { it.copy(toleranceGroup = group) }
                                         groupExpanded = false
-                                    },
-                                )
+                                    }, modifier = Modifier.fillMaxWidth()) { Text("$name（共享「$group」）") }
                             }
+                        }) {
+                            MemoField(
+                                value = groupLabel,
+                                onValueChange = {},
+                                readOnly = true,
+                                label = "交叉耐药组（共享谁的耐药性）",
+                                singleLine = true,
+                                trailingIcon = {
+                                    MemoIconButton(onClick = { groupExpanded = !groupExpanded }) {
+                                        MochiLucideIcon(
+                                            name = "chevron-down",
+                                            contentDescription = "选择共享耐药组的药",
+                                        )
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth().clickable { groupExpanded = true },
+                            )
                         }
                     }
                 }
-                OutlinedTextField(
+                MemoField(
                     value = form.withdrawalNote,
                     onValueChange = { v -> viewModel.update { it.copy(withdrawalNote = v) } },
-                    label = { Text("戒断反应（停药时会出现什么）") },
+                    label = "戒断反应（停药时会出现什么）",
                     minLines = 2,
                     maxLines = 4,
                     modifier = Modifier.fillMaxWidth(),
@@ -332,56 +301,51 @@ fun DrugEditScreen(
                     ) {
                         var metaExpanded by remember { mutableStateOf(false) }
                         Box {
-                            OutlinedTextField(
-                                value = row.key,
-                                onValueChange = { v -> viewModel.update { it.copy(metabolites = it.metabolites.toMutableList().also { list -> list[index] = list[index].copy(key = v) }) } },
-                                label = { Text("引用药物（内置键或 custom:id，可自定义）") },
-                                singleLine = true,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
-                                trailingIcon = {
-                                    MemoIconButton(onClick = { metaExpanded = true }) {
-                                        Icon(Icons.Rounded.ArrowDropDown, contentDescription = "从药库选择")
-                                    }
-                                },
-                            )
-                            DropdownMenu(
-                                expanded = metaExpanded,
-                                onDismissRequest = { metaExpanded = false },
-                            ) {
+                            MochiPopoverBox(expanded = metaExpanded, onExpandedChange = { metaExpanded = it }, popover = {
                                 form.candidates.forEach { (key, name) ->
-                                    DropdownMenuItem(
-                                        text = { Text(name) },
-                                        onClick = {
+                                    MemoTextButton(onClick = {
                                             viewModel.update { it.copy(metabolites = it.metabolites.toMutableList().also { list -> list[index] = list[index].copy(key = key) }) }
                                             metaExpanded = false
-                                        },
-                                    )
+                                        }, modifier = Modifier.fillMaxWidth()) { Text(name) }
                                 }
+                            }) {
+                                MemoField(
+                                    value = row.key,
+                                    onValueChange = { v -> viewModel.update { it.copy(metabolites = it.metabolites.toMutableList().also { list -> list[index] = list[index].copy(key = v) }) } },
+                                    label = "引用药物（内置键或 custom:id，可自定义）",
+                                    singleLine = true,
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
+                                    trailingIcon = {
+                                        MemoIconButton(onClick = { metaExpanded = true }) {
+                                            MochiLucideIcon("chevron-down", contentDescription = "从药库选择")
+                                        }
+                                    },
+                                )
                             }
                         }
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            OutlinedTextField(
+                            MemoField(
                                 value = row.fmPct,
                                 onValueChange = { v -> viewModel.update { it.copy(metabolites = it.metabolites.toMutableList().also { list -> list[index] = list[index].copy(fmPct = v) }) } },
-                                label = { Text("转化分数 fm%") },
+                                label = "转化分数 fm%",
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                 modifier = Modifier.weight(1f),
                             )
-                            OutlinedTextField(
+                            MemoField(
                                 value = row.potency,
                                 onValueChange = { v -> viewModel.update { it.copy(metabolites = it.metabolites.toMutableList().also { list -> list[index] = list[index].copy(potency = v) }) } },
-                                label = { Text("相对效价") },
+                                label = "相对效价",
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                 modifier = Modifier.weight(1f),
                             )
-                            OutlinedTextField(
+                            MemoField(
                                 value = row.delayHours,
                                 onValueChange = { v -> viewModel.update { it.copy(metabolites = it.metabolites.toMutableList().also { list -> list[index] = list[index].copy(delayHours = v) }) } },
-                                label = { Text("形成延迟(h，可空)") },
+                                label = "形成延迟(h，可空)",
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                 modifier = Modifier.weight(1f),
@@ -406,10 +370,10 @@ fun DrugEditScreen(
                         modifier = Modifier.fillMaxWidth().padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        OutlinedTextField(
+                        MemoField(
                             value = row.name,
                             onValueChange = { v -> viewModel.update { it.copy(attributes = it.attributes.toMutableList().also { list -> list[index] = list[index].copy(name = v) }) } },
-                            label = { Text("属性名（如 抗抑郁）") },
+                            label = "属性名（如 抗抑郁）",
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
                         )
@@ -420,48 +384,44 @@ fun DrugEditScreen(
                             var fromExpanded by remember { mutableStateOf(false) }
                             var toExpanded by remember { mutableStateOf(false) }
                             Box(modifier = Modifier.weight(1f)) {
-                                OutlinedTextField(
-                                    value = attributeLevelLabel(row.from),
-                                    onValueChange = {},
-                                    readOnly = true,
-                                    label = { Text("下限") },
-                                    singleLine = true,
-                                    trailingIcon = { Icon(Icons.Rounded.ArrowDropDown, contentDescription = null) },
-                                    modifier = Modifier.fillMaxWidth().clickable { fromExpanded = true },
-                                )
-                                DropdownMenu(expanded = fromExpanded, onDismissRequest = { fromExpanded = false }) {
+                                MochiPopoverBox(expanded = fromExpanded, onExpandedChange = { fromExpanded = it }, popover = {
                                     (-1..5).forEach { lv ->
-                                        DropdownMenuItem(
-                                            text = { Text(attributeLevelLabel(lv)) },
-                                            onClick = {
+                                        MemoTextButton(onClick = {
                                                 viewModel.update { it.copy(attributes = it.attributes.toMutableList().also { list -> list[index] = list[index].copy(from = lv) }) }
                                                 fromExpanded = false
-                                            },
-                                        )
+                                            }, modifier = Modifier.fillMaxWidth()) { Text(attributeLevelLabel(lv)) }
                                     }
+                                }) {
+                                    MemoField(
+                                        value = attributeLevelLabel(row.from),
+                                        onValueChange = {},
+                                        readOnly = true,
+                                        label = "下限",
+                                        singleLine = true,
+                                        trailingIcon = { MochiLucideIcon("chevron-down", contentDescription = null) },
+                                        modifier = Modifier.fillMaxWidth().clickable { fromExpanded = true },
+                                    )
                                 }
                             }
                             Text("至")
                             Box(modifier = Modifier.weight(1f)) {
-                                OutlinedTextField(
-                                    value = attributeLevelLabel(row.to),
-                                    onValueChange = {},
-                                    readOnly = true,
-                                    label = { Text("上限") },
-                                    singleLine = true,
-                                    trailingIcon = { Icon(Icons.Rounded.ArrowDropDown, contentDescription = null) },
-                                    modifier = Modifier.fillMaxWidth().clickable { toExpanded = true },
-                                )
-                                DropdownMenu(expanded = toExpanded, onDismissRequest = { toExpanded = false }) {
+                                MochiPopoverBox(expanded = toExpanded, onExpandedChange = { toExpanded = it }, popover = {
                                     (-1..5).forEach { lv ->
-                                        DropdownMenuItem(
-                                            text = { Text(attributeLevelLabel(lv)) },
-                                            onClick = {
+                                        MemoTextButton(onClick = {
                                                 viewModel.update { it.copy(attributes = it.attributes.toMutableList().also { list -> list[index] = list[index].copy(to = lv) }) }
                                                 toExpanded = false
-                                            },
-                                        )
+                                            }, modifier = Modifier.fillMaxWidth()) { Text(attributeLevelLabel(lv)) }
                                     }
+                                }) {
+                                    MemoField(
+                                        value = attributeLevelLabel(row.to),
+                                        onValueChange = {},
+                                        readOnly = true,
+                                        label = "上限",
+                                        singleLine = true,
+                                        trailingIcon = { MochiLucideIcon("chevron-down", contentDescription = null) },
+                                        modifier = Modifier.fillMaxWidth().clickable { toExpanded = true },
+                                    )
                                 }
                             }
                         }
@@ -505,37 +465,37 @@ fun DrugEditScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    OutlinedTextField(
+                    MemoField(
                         value = row.threshold,
                         onValueChange = { v -> viewModel.update { f ->
                             f.copy(rules = f.rules.toMutableList().also { it[index] = it[index].copy(threshold = v) })
                         } },
-                        label = { Text("阈值") },
+                        label = "阈值",
                         singleLine = true,
                         modifier = Modifier.weight(1f),
                     )
-                    OutlinedTextField(
+                    MemoField(
                         value = row.effectName,
                         onValueChange = { v -> viewModel.update { f ->
                             f.copy(rules = f.rules.toMutableList().also { it[index] = it[index].copy(effectName = v) })
                         } },
-                        label = { Text("效应名") },
+                        label = "效应名",
                         singleLine = true,
                         modifier = Modifier.weight(1.2f),
                     )
-                    OutlinedTextField(
+                    MemoField(
                         value = row.weight,
                         onValueChange = { v -> viewModel.update { f ->
                             f.copy(rules = f.rules.toMutableList().also { it[index] = it[index].copy(weight = v) })
                         } },
-                        label = { Text("权重") },
+                        label = "权重",
                         singleLine = true,
                         modifier = Modifier.weight(0.7f),
                     )
                     MemoIconButton(onClick = {
                         viewModel.update { f -> f.copy(rules = f.rules.toMutableList().also { it.removeAt(index) }) }
                     }) {
-                        Icon(Icons.Rounded.Close, contentDescription = "删除规则")
+                        MochiLucideIcon("x", contentDescription = "删除规则")
                     }
                 }
             }
@@ -570,13 +530,13 @@ fun DrugEditScreen(
 private fun SectionTitle(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.titleSmall,
+        style = MochiTheme.textStyles.titleSmall,
         fontWeight = FontWeight.SemiBold,
-        color = MaterialTheme.colorScheme.primary,
+        color = MochiTheme.colorScheme.primary,
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ChipListEditor(
     title: String,
@@ -589,35 +549,23 @@ private fun ChipListEditor(
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
             text = title,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MochiTheme.textStyles.labelLarge,
+            color = MochiTheme.colorScheme.onSurfaceVariant,
         )
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             chips.forEach { chip ->
-                InputChip(
-                    selected = false,
-                    onClick = {},
-                    label = { Text(chip) },
-                    trailingIcon = {
-                        Icon(
-                            Icons.Rounded.Close,
-                            contentDescription = "移除",
-                            modifier = Modifier
-                                .padding(2.dp)
-                                .clickable { onRemove(chip) },
-                        )
-                    },
-                )
+                MochiRemovableChip(chip, onRemove = { onRemove(chip) })
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(
+            MemoField(
                 value = text,
                 onValueChange = { text = it },
-                placeholder = { Text("输入并添加") },
+                label = "新增$title",
+                placeholder = "输入并添加",
                 singleLine = true,
                 modifier = Modifier.weight(1f),
             )
@@ -633,10 +581,7 @@ private fun ChipListEditor(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 suggestions.filter { it !in chips }.take(10).forEach { suggestion ->
-                    AssistChip(
-                        onClick = { onAdd(suggestion) },
-                        label = { Text(suggestion, style = MaterialTheme.typography.labelSmall) },
-                    )
+                    MochiChip(suggestion, selected = false, onClick = { onAdd(suggestion) })
                 }
             }
         }
@@ -656,36 +601,31 @@ private fun EnumDropdown(
     Box(
         modifier = modifier,
     ) {
-        OutlinedTextField(
-            value = displayLabel,
-            onValueChange = {},
-            readOnly = true,
-            label = { Text(label) },
-            singleLine = true,
-            trailingIcon = {
-                MemoIconButton(onClick = { expanded = !expanded }) {
-                    Icon(
-                        imageVector = if (expanded) Icons.Rounded.ArrowDropUp
-                        else Icons.Rounded.ArrowDropDown,
-                        contentDescription = null,
-                    )
-                }
-            },
-            modifier = Modifier.fillMaxWidth(),
-        )
-        androidx.compose.material3.DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-        ) {
+        MochiPopoverBox(expanded = expanded, onExpandedChange = { expanded = it }, popover = {
             options.forEach { (key, text) ->
-                androidx.compose.material3.DropdownMenuItem(
-                    text = { Text(text) },
-                    onClick = {
+                MemoTextButton(onClick = {
                         onSelected(key)
                         expanded = false
-                    },
-                )
+                    }, modifier = Modifier.fillMaxWidth()) { Text(text) }
             }
+        }) {
+            MemoField(
+                value = displayLabel,
+                onValueChange = {},
+                readOnly = true,
+                label = label,
+                singleLine = true,
+                trailingIcon = {
+                    MemoIconButton(onClick = { expanded = !expanded }) {
+                        MochiLucideIcon(
+                            name = if (expanded) "chevron-up"
+                            else "chevron-down",
+                            contentDescription = null,
+                        )
+                    }
+                },
+                modifier = Modifier.fillMaxWidth().clickable { expanded = true },
+            )
         }
     }
 }

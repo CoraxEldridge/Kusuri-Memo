@@ -88,7 +88,7 @@ class DarkThemeTest {
         return (maxOf(x, y) + 0.05f) / (minOf(x, y) + 0.05f)
     }
 
-    @Test fun iosDarkThemeUsesAnIosAccentOnDarkSurfaces() = with(IosMaterialDarkColors) {
+    @Test fun iosDarkThemeUsesAnIosAccentOnDarkSurfaces() = with(MemoDarkColors) {
         assertEquals(Color.Black, background)
         assertEquals(IosPalette.Dark.blue, primary)
         assertTrue(surfaceContainer.luminance() > background.luminance())
@@ -115,8 +115,18 @@ class DarkThemeTest {
         )
     }
 
+    @Test fun groupedCardsAndLabelsStayDistinct() {
+        assertNotEquals(MemoLightColors.surfaceContainer, MemoLightColors.surfaceContainerLowest)
+        assertNotEquals(MemoDarkColors.background, MemoDarkColors.surfaceContainer)
+        for (scheme in listOf(MemoLightColors, MemoDarkColors)) {
+            val card = if (scheme.isDark) scheme.surfaceContainer else scheme.surfaceContainerLowest
+            assertNotEquals(scheme.surfaceVariant, card)
+            assertTrue(contrast(card, scheme.onSurfaceVariant.compositeOver(card)) >= 4.5f)
+        }
+    }
+
     @Test fun lightAndDarkSurfacesKeepReadableText() {
-        for (scheme in listOf(IosMaterialLightColors, IosMaterialDarkColors)) {
+        for (scheme in listOf(MemoLightColors, MemoDarkColors)) {
             with(scheme) {
                 assertTrue(contrast(background, onBackground.compositeOver(background)) >= 4.5f)
                 assertTrue(contrast(surface, onSurface.compositeOver(surface)) >= 4.5f)

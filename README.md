@@ -6,7 +6,15 @@ Kusuri Memo（くすりメモ，药笔记）基于 [Function-Manual](https://git
 
 > 本软件为科普辅助工具，所有浓度曲线与效应推演均为**示意性估算**，不构成任何医疗建议。用药请遵医嘱。
 
-[下载 Kusuri Memo 2.0.1](https://github.com/CoraxEldridge/Kusuri-Memo/releases/download/v2.0.1/Kusuri-Memo-com.kusuri.memo-18-2.0.1-release.apk)
+[下载 Kusuri Memo 2.1.0](https://github.com/CoraxEldridge/Kusuri-Memo/releases/download/v2.1.0/Kusuri-Memo-com.kusuri.memo-19-2.1.0-release.apk)
+
+## 2.1.0 · Mochi 界面与交互更新
+
+- 应用界面移除 Material 3 和 Material 扩展图标依赖，富文本继续保留链接和局部样式。
+- 统一 Mochi 顶栏、返回按钮和可搜索的侧栏，设置页使用可收起的大标题。
+- 长按首页记录打开操作菜单，详情页右上角可编辑或删除。
+- 表单使用 Mochi 输入框、建议列表、浮动菜单和日期时间滚轮。
+- 首页记录和删除后可在顶部倒计时提示中撤销操作。
 
 ## 2.0.1 · Mochi 控件更新
 
@@ -202,7 +210,7 @@ Kusuri Memo（くすりメモ，药笔记）基于 [Function-Manual](https://git
 
 ## 技术栈
 
-- Kotlin + Jetpack Compose，Material 3 与 Mochi 共享当前外观的浅色与深色配色
+- Kotlin + Jetpack Compose，Mochi iOS 主题统一深浅色、排版与圆角，图标使用 Mochi Lucide
 - 图表：[Mochi Compose](https://github.com/feice11/mochi-compose) 多序列折线图
 - 剂量以 `BigDecimal` 存储与运算，避免浮点误差
 - 数据为设备本地 JSON（应用专有目录），无云端、无账号
@@ -216,7 +224,7 @@ app/src/main/java/com/fangshen/manual/
 ├── ui/home/        主页(浓度曲线+效应面板)、服药抽屉、左右抽屉
 ├── ui/prescription/处方列表/编辑/分析
 ├── ui/dose/        服药明细录入
-└── ui/theme/       Material 3 主题与 Mochi 适配
+└── ui/theme/       Mochi iOS 主题与文字样式
 ```
 
 ## 构建与安装

@@ -1,7 +1,8 @@
 package com.fangshen.manual.ui.stats
 
+import com.fangshen.manual.ui.theme.Text
+import ui.feice.mochi.theme.MochiTheme
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,7 +43,7 @@ internal fun HistoryTrend(
     MemoCard {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("服药记录趋势", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                Text("服药记录趋势", Modifier.weight(1f), style = MochiTheme.textStyles.titleMedium)
                 MochiSegmentedControl(
                     selectedIndex = if (days == 7) 0 else 1,
                     items = persistentListOf("7 天", "30 天"),
@@ -52,7 +53,7 @@ internal fun HistoryTrend(
             }
             Text("${label.format(Date(dates.first().first))} 至 ${label.format(Date(end))}  ·  " +
                 "${dates.count { it.second > 0 }} 天有记录，共 ${dates.sumOf { it.second }} 条",
-                style = MaterialTheme.typography.bodySmall)
+                style = MochiTheme.textStyles.bodySmall)
             val points = remember(dates) {
                 dates.map { (date, count) -> MochiChartPoint(label.format(Date(date)), count.toFloat()) }.toImmutableList()
             }
@@ -69,7 +70,7 @@ internal fun HistoryTrend(
                     onSelectionChange = { index -> if (index != null) dates.getOrNull(index)?.let { onDay(it.first) } },
                 )
             }
-            Text("点击柱形回看当天记录，每种药物单独计条。", style = MaterialTheme.typography.bodySmall)
+            Text("点击柱形回看当天记录，每种药物单独计条。", style = MochiTheme.textStyles.bodySmall)
         }
     }
 }

@@ -1,12 +1,16 @@
 package com.fangshen.manual.ui.entry
 
+import ui.feice.mochi.icons.MochiLucideIcon
+import com.fangshen.manual.ui.theme.Text
+import ui.feice.mochi.theme.MochiTheme
+import com.fangshen.manual.ui.components.MemoField
+import ui.feice.mochi.basic.MochiPopoverBox
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowDropDown
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,20 +45,20 @@ data class DoseDraft(val text: String, val unit: DoseUnit, val route: Route, val
 @Composable
 internal fun DrinkFields(drink: Drink, onChange: (Drink) -> Unit) {
     val keyboard = KeyboardOptions(keyboardType = KeyboardType.Decimal)
-    OutlinedTextField(
+    MemoField(
         value = drink.ml,
         onValueChange = { onChange(drink.copy(ml = it.replace(',', '.'))) },
-        label = { Text("饮用量（mL）") },
-        placeholder = { Text("实际喝下的饮品体积") },
+        label = "饮用量（mL）",
+        placeholder = "实际喝下的饮品体积",
         keyboardOptions = keyboard, singleLine = true,
         isError = drink.ml.isNotEmpty() && drink.volume == null,
         modifier = Modifier.fillMaxWidth(),
     )
-    OutlinedTextField(
+    MemoField(
         value = drink.abv,
         onValueChange = { onChange(drink.copy(abv = it.replace(',', '.'))) },
-        label = { Text("酒精度（% vol）") },
-        placeholder = { Text("例如 5% vol 填 5") },
+        label = "酒精度（% vol）",
+        placeholder = "例如 5% vol 填 5",
         keyboardOptions = keyboard, singleLine = true,
         isError = drink.abv.isNotEmpty() && drink.percent == null,
         modifier = Modifier.fillMaxWidth(),
@@ -65,7 +69,7 @@ internal fun DrinkFields(drink: Drink, onChange: (Drink) -> Unit) {
         drink.ml.isNotEmpty() && drink.volume == null -> "饮用量须大于 0"
         drink.abv.isNotEmpty() && drink.percent == null -> "酒精度须大于 0 且不超过 100"
         else -> "请填写饮用量和瓶身标注的酒精度"
-    }, style = MaterialTheme.typography.bodyMedium)
+    }, style = MochiTheme.textStyles.bodyMedium)
 }
 
 /** 队列和台账共用输入与校验。保留历史途径，即便药库后来修改了途径列表。 */
@@ -80,16 +84,17 @@ internal fun DoseFields(draft: DoseDraft, drug: DrugInfo?, onChange: (DoseDraft)
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Text("给药途径", modifier = Modifier.weight(1f))
             Box {
-                MemoTextButton(onClick = { expanded = true }) {
-                    Text(draft.route.label)
-                    Icon(Icons.Rounded.ArrowDropDown, contentDescription = null)
-                }
-                DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                MochiPopoverBox(expanded = expanded, onExpandedChange = { expanded = it }, popover = {
                     routes.forEach { route ->
-                        DropdownMenuItem(text = { Text(route.label) }, onClick = {
+                        MemoTextButton(onClick = {
                             onChange(draft.copy(route = route))
                             expanded = false
-                        })
+                        }, modifier = Modifier.fillMaxWidth()) { Text(route.label) }
+                    }
+                }) {
+                    MemoTextButton(onClick = { expanded = true }) {
+                        Text(draft.route.label)
+                        MochiLucideIcon("chevron-down", contentDescription = null)
                     }
                 }
             }
@@ -101,17 +106,17 @@ internal fun DoseFields(draft: DoseDraft, drug: DrugInfo?, onChange: (DoseDraft)
 private fun MassFields(draft: DoseDraft, drug: DrugInfo?, onChange: (DoseDraft) -> Unit) {
     val amount = draft.amount
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        OutlinedTextField(
+        MemoField(
             value = draft.text,
             onValueChange = { onChange(draft.copy(text = it)) },
-            label = { Text("剂量（${draft.unit.shortLabel}）") },
+            label = "剂量（${draft.unit.shortLabel}）",
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             isError = draft.text.isNotBlank() && amount == null,
             supportingText = {
                 if (amount != null && drug != null && draft.unit != drug.doseUnit) {
                     Text("相当于 ${formatDoseBD(amount.convertDose(draft.unit, drug.doseUnit))} ${drug.doseUnit.shortLabel}")
-                } else Text("请输入大于 0 的数字")
+                } else if (amount == null) Text("请输入大于 0 的数字")
             },
             modifier = Modifier.fillMaxWidth(),
         )

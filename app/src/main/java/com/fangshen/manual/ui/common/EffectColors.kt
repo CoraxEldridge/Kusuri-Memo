@@ -1,7 +1,7 @@
 package com.fangshen.manual.ui.common
 
+import ui.feice.mochi.theme.MochiTheme
 import com.fangshen.manual.ui.theme.LocalDarkMode
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
@@ -68,7 +68,7 @@ fun effectGroupColors(group: EffectEngine.EffectGroup): Pair<Color, Color> {
         group.severity == EffectSeverity.MILD && group.def?.valence == EffectValence.POSITIVE -> Color(0xFFBBDEFB)
         group.severity == EffectSeverity.MILD && group.def?.valence == EffectValence.NEGATIVE -> Color(0xFFE0E0E0)
         isNeutral && group.severity == EffectSeverity.MILD -> Color(0xFFFFF9C4)
-        else -> MaterialTheme.colorScheme.surfaceVariant
+        else -> MochiTheme.colorScheme.surfaceVariant
     }
     // 深色底（重度负面红 / 重度中性棕 / 重度效应包粉红）配白字，其余深色字
     val fg = if (isSevereNegative ||

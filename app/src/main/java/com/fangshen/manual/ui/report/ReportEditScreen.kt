@@ -1,5 +1,12 @@
 package com.fangshen.manual.ui.report
 
+import ui.feice.mochi.icons.MochiLucideIcon
+import com.fangshen.manual.ui.theme.Text
+import ui.feice.mochi.theme.MochiTheme
+import com.fangshen.manual.ui.components.MemoPage
+import com.fangshen.manual.ui.components.MemoField
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.navigation.MochiBackButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,17 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import com.fangshen.manual.ui.components.MemoIconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -35,7 +32,6 @@ import com.fangshen.manual.ui.components.MemoTextButton
  * 报告编辑页：结构化表单（与药物编辑页同一风格），
  * 保存时由 ViewModel 序列化为 .rp 的 JSON。
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReportEditScreen(
     fileName: String,
@@ -44,21 +40,12 @@ fun ReportEditScreen(
 ) {
     val form by viewModel.form.collectAsStateWithLifecycle()
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+    MemoPage(
+        containerColor = MochiTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        "编辑：${form.name.ifEmpty { fileName }}",
-                        fontWeight = FontWeight.Medium,
-                    )
-                },
-                navigationIcon = {
-                    MemoIconButton(onClick = onBack) {
-                        Icon(Icons.Rounded.ArrowBack, contentDescription = "返回")
-                    }
-                },
+            MochiTitleBar(
+                title = "编辑：${form.name.ifEmpty { fileName }}",
+                navigationIcon = { MochiBackButton(onClick = onBack) },
             )
         },
     ) { innerPadding ->
@@ -73,35 +60,35 @@ fun ReportEditScreen(
             form.error?.let { error ->
                 Text(
                     text = error,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error,
+                    style = MochiTheme.textStyles.bodyMedium,
+                    color = MochiTheme.colorScheme.error,
                 )
             }
 
             SectionTitle("报告头")
-            OutlinedTextField(
+            MemoField(
                 value = form.name,
                 onValueChange = { v -> viewModel.update { it.copy(name = v) } },
-                label = { Text("报告名称") },
+                label = "报告名称",
                 singleLine = true,
                 isError = form.name.isBlank(),
                 supportingText = { if (form.name.isBlank()) Text("必填") },
                 modifier = Modifier.fillMaxWidth(),
             )
-            OutlinedTextField(
+            MemoField(
                 value = form.date,
                 onValueChange = { v -> viewModel.update { it.copy(date = v) } },
-                label = { Text("报告日期") },
+                label = "报告日期",
                 singleLine = true,
-                placeholder = { Text("如 2026年11月8日") },
+                placeholder = "如 2026年11月8日",
                 modifier = Modifier.fillMaxWidth(),
             )
-            OutlinedTextField(
+            MemoField(
                 value = form.location,
                 onValueChange = { v -> viewModel.update { it.copy(location = v) } },
-                label = { Text("地点") },
+                label = "地点",
                 singleLine = true,
-                placeholder = { Text("如 市第七人民医院") },
+                placeholder = "如 市第七人民医院",
                 modifier = Modifier.fillMaxWidth(),
             )
 
@@ -111,30 +98,30 @@ fun ReportEditScreen(
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    OutlinedTextField(
+                    MemoField(
                         value = row.name,
                         onValueChange = { v -> viewModel.update { f ->
                             f.copy(characters = f.characters.toMutableList().also {
                                 it[index] = it[index].copy(name = v)
                             })
                         } },
-                        label = { Text("姓名") },
+                        label = "姓名",
                         singleLine = true,
                         modifier = Modifier.weight(1f),
                     )
-                    OutlinedTextField(
+                    MemoField(
                         value = row.note,
                         onValueChange = { v -> viewModel.update { f ->
                             f.copy(characters = f.characters.toMutableList().also {
                                 it[index] = it[index].copy(note = v)
                             })
                         } },
-                        label = { Text("备注（可选）") },
+                        label = "备注（可选）",
                         singleLine = true,
                         modifier = Modifier.weight(1.4f),
                     )
                     MemoIconButton(onClick = { viewModel.removeCharacter(index) }) {
-                        Icon(Icons.Rounded.Close, contentDescription = "删除该报告者")
+                        MochiLucideIcon("x", contentDescription = "删除该报告者")
                     }
                 }
             }
@@ -143,10 +130,10 @@ fun ReportEditScreen(
             }
 
             SectionTitle("前言")
-            OutlinedTextField(
+            MemoField(
                 value = form.preface,
                 onValueChange = { v -> viewModel.update { it.copy(preface = v) } },
-                label = { Text("前言") },
+                label = "前言",
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 2,
             )
@@ -166,12 +153,12 @@ fun ReportEditScreen(
                         Text(
                             text = (index + 1).toString() + " · " +
                                 if (row is FragmentRow.DialogRow) "对话片段" else "场景片段",
-                            style = MaterialTheme.typography.titleSmall,
+                            style = MochiTheme.textStyles.titleSmall,
                             fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.weight(1f),
                         )
                         MemoIconButton(onClick = { viewModel.removeFragment(index) }) {
-                            Icon(Icons.Rounded.Close, contentDescription = "删除该片段")
+                            MochiLucideIcon("x", contentDescription = "删除该片段")
                         }
                     }
                     when (row) {
@@ -180,27 +167,27 @@ fun ReportEditScreen(
                                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
-                                OutlinedTextField(
+                                MemoField(
                                     value = row.time,
                                     onValueChange = { v -> viewModel.updateFragment(index, row.copy(time = v)) },
-                                    label = { Text("时间") },
+                                    label = "时间",
                                     singleLine = true,
-                                    placeholder = { Text("如 06:15") },
+                                    placeholder = "如 06:15",
                                     modifier = Modifier.weight(1f),
                                 )
-                                OutlinedTextField(
+                                MemoField(
                                     value = row.place,
                                     onValueChange = { v -> viewModel.updateFragment(index, row.copy(place = v)) },
-                                    label = { Text("地点/场景") },
+                                    label = "地点/场景",
                                     singleLine = true,
-                                    placeholder = { Text("如 家中的厨房") },
+                                    placeholder = "如 家中的厨房",
                                     modifier = Modifier.weight(1.4f),
                                 )
                             }
-                            OutlinedTextField(
+                            MemoField(
                                 value = row.description,
                                 onValueChange = { v -> viewModel.updateFragment(index, row.copy(description = v)) },
-                                label = { Text("场景描述（内联可用 **粗体** *斜体* ~~删除线~~ 与反引号代码）") },
+                                label = "场景描述（内联可用 **粗体** *斜体* ~~删除线~~ 与反引号代码）",
                                 modifier = Modifier.fillMaxWidth(),
                                 minLines = 2,
                             )
@@ -216,25 +203,25 @@ fun ReportEditScreen(
                                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                                         ) {
-                                            OutlinedTextField(
+                                            MemoField(
                                                 value = item.name,
                                                 onValueChange = { v ->
                                                     viewModel.updateItem(index, itemIndex, item.copy(name = v))
                                                 },
-                                                label = { Text("说话人") },
+                                                label = "说话人",
                                                 singleLine = true,
                                                 modifier = Modifier.weight(1f),
                                             )
                                             MemoIconButton(onClick = { viewModel.removeItem(index, itemIndex) }) {
-                                                Icon(Icons.Rounded.Close, contentDescription = "删除该句")
+                                                MochiLucideIcon("x", contentDescription = "删除该句")
                                             }
                                         }
-                                        OutlinedTextField(
+                                        MemoField(
                                             value = item.content,
                                             onValueChange = { v ->
                                                 viewModel.updateItem(index, itemIndex, item.copy(content = v))
                                             },
-                                            label = { Text("内容") },
+                                            label = "内容",
                                             modifier = Modifier.fillMaxWidth(),
                                             minLines = 1,
                                         )
@@ -243,16 +230,16 @@ fun ReportEditScreen(
                                         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     ) {
-                                        OutlinedTextField(
+                                        MemoField(
                                             value = item.content,
                                             onValueChange = { v ->
                                                 viewModel.updateItem(index, itemIndex, item.copy(content = v))
                                             },
-                                            label = { Text("居中事件（如：她睡着了）") },
+                                            label = "居中事件（如：她睡着了）",
                                             modifier = Modifier.weight(1f),
                                         )
                                         MemoIconButton(onClick = { viewModel.removeItem(index, itemIndex) }) {
-                                            Icon(Icons.Rounded.Close, contentDescription = "删除该事件")
+                                            MochiLucideIcon("x", contentDescription = "删除该事件")
                                         }
                                     }
                                 }
@@ -272,10 +259,10 @@ fun ReportEditScreen(
                 MemoTextButton(onClick = { viewModel.addDialogFragment() }) { Text("+ 对话片段") }
             }
             SectionTitle("结语")
-            OutlinedTextField(
+            MemoField(
                 value = form.conclusion,
                 onValueChange = { v -> viewModel.update { it.copy(conclusion = v) } },
-                label = { Text("结语") },
+                label = "结语",
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 2,
             )
@@ -299,8 +286,8 @@ fun ReportEditScreen(
 private fun SectionTitle(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.titleSmall,
+        style = MochiTheme.textStyles.titleSmall,
         fontWeight = FontWeight.SemiBold,
-        color = MaterialTheme.colorScheme.primary,
+        color = MochiTheme.colorScheme.primary,
     )
 }

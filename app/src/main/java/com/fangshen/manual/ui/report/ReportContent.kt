@@ -1,5 +1,10 @@
 package com.fangshen.manual.ui.report
 
+import com.fangshen.manual.ui.theme.Text
+import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.list.MochiListCard
+import ui.feice.mochi.list.MochiListDefaults
+import ui.feice.mochi.basic.MochiSurface
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -16,10 +21,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,15 +58,15 @@ fun ReportBody(
         // 1. 标题：置顶、粗体、比正文大
         Text(
             text = head.name.ifEmpty { "（未命名）" },
-            style = MaterialTheme.typography.headlineSmall,
+            style = MochiTheme.textStyles.headlineSmall,
             fontWeight = FontWeight.Bold,
         )
         // 2. 报告日期
         if (head.date.isNotBlank()) {
             Text(
                 text = "报告日期：${head.date}",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MochiTheme.textStyles.bodyMedium,
+                color = MochiTheme.colorScheme.onSurfaceVariant,
             )
         }
         // 3. 报告者：有备注的名字渲染为蓝色超链接，点击弹窗
@@ -101,7 +102,7 @@ fun ReportForCapture(report: Report) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.background)
+            .background(MochiTheme.colorScheme.background)
             .padding(16.dp),
     ) {
         ReportBody(report, onCharacterClick = {})
@@ -120,18 +121,18 @@ fun CharactersRow(
     ) {
         Text(
             text = "报告者：",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MochiTheme.textStyles.bodyMedium,
+            color = MochiTheme.colorScheme.onSurfaceVariant,
         )
         characters.forEachIndexed { index, c ->
             if (index > 0) {
                 Text(
                     text = "、",
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MochiTheme.textStyles.bodyMedium,
                 )
             }
             if (c.hasNote) {
-                val noteInk = if (LocalDarkMode.current) MaterialTheme.colorScheme.onSurface else NoteBlue
+                val noteInk = if (LocalDarkMode.current) MochiTheme.colorScheme.onSurface else NoteBlue
                 val annotated = buildAnnotatedString {
                     withStyle(SpanStyle(color = noteInk, textDecoration = TextDecoration.Underline)) {
                         append(c.name)
@@ -139,13 +140,13 @@ fun CharactersRow(
                 }
                 Text(
                     text = annotated,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MochiTheme.textStyles.bodyMedium,
                     modifier = Modifier.clickable { onClick(c) },
                 )
             } else {
                 Text(
                     text = c.name,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MochiTheme.textStyles.bodyMedium,
                 )
             }
         }
@@ -169,8 +170,8 @@ fun QuoteBlock(text: String, label: String) {
         )
         Text(
             text = text,
-            style = MaterialTheme.typography.bodyMedium,
-            color = if (LocalDarkMode.current) MaterialTheme.colorScheme.onSurfaceVariant else QuoteGray,
+            style = MochiTheme.textStyles.bodyMedium,
+            color = if (LocalDarkMode.current) MochiTheme.colorScheme.onSurfaceVariant else QuoteGray,
         )
     }
 }
@@ -182,10 +183,11 @@ val QuoteBar = Color(0xFFBDBDBD)
 /** 场景片段：时间 + 地点标题，描述正文 */
 @Composable
 private fun SceneCard(fragment: ReportFragment.Scene) {
-    MemoCard(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+    MochiListCard(
+        animateHeight = false,
+        showDividers = false,
+        colors = MochiListDefaults.colors(
+            container = MochiTheme.colorScheme.surfaceVariant,
         ),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -205,14 +207,14 @@ private fun SceneCard(fragment: ReportFragment.Scene) {
             title?.let {
                 Text(
                     text = it,
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MochiTheme.textStyles.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                 )
             }
             if (fragment.description.isNotBlank()) {
                 Text(
                     text = parseInlineMd(fragment.description),
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = MochiTheme.textStyles.bodyLarge,
                 )
             }
         }
@@ -225,10 +227,11 @@ private fun SceneCard(fragment: ReportFragment.Scene) {
  */
 @Composable
 private fun DialogBlock(fragment: ReportFragment.Dialog, author: String) {
-    MemoCard(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+    MochiListCard(
+        animateHeight = false,
+        showDividers = false,
+        colors = MochiListDefaults.colors(
+            container = MochiTheme.colorScheme.surfaceVariant,
         ),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -240,8 +243,8 @@ private fun DialogBlock(fragment: ReportFragment.Dialog, author: String) {
                 when (item) {
                     is DialogItem.Event -> Text(
                         text = item.content,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (LocalDarkMode.current) MaterialTheme.colorScheme.onSurfaceVariant else QuoteGray,
+                        style = MochiTheme.textStyles.bodySmall,
+                        color = if (LocalDarkMode.current) MochiTheme.colorScheme.onSurfaceVariant else QuoteGray,
                         textAlign = TextAlign.Center,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -263,23 +266,23 @@ private fun DialogBlock(fragment: ReportFragment.Dialog, author: String) {
                                 if (showName) {
                                     Text(
                                         text = item.name,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = if (LocalDarkMode.current) MaterialTheme.colorScheme.onSurfaceVariant else QuoteGray,
+                                        style = MochiTheme.textStyles.labelSmall,
+                                        color = if (LocalDarkMode.current) MochiTheme.colorScheme.onSurfaceVariant else QuoteGray,
                                         modifier = Modifier.padding(bottom = 3.dp),
                                     )
                                 }
-                                Surface(
+                                MochiSurface(
                                     shape = RoundedCornerShape(14.dp),
                                     color = when {
                                         !LocalDarkMode.current -> if (isAuthor) BubbleAuthor else BubbleOther
-                                        isAuthor -> MaterialTheme.colorScheme.surfaceBright
-                                        else -> MaterialTheme.colorScheme.surfaceContainerLow
+                                        isAuthor -> MochiTheme.colorScheme.surfaceBright
+                                        else -> MochiTheme.colorScheme.surfaceContainerLow
                                     },
                                 ) {
                                     Text(
                                         text = parseInlineMd(item.content),
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        color = if (isAuthor) Color.White else MaterialTheme.colorScheme.onSurface,
+                                        style = MochiTheme.textStyles.bodyLarge,
+                                        color = if (isAuthor) Color.White else MochiTheme.colorScheme.onSurface,
                                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                                     )
                                 }

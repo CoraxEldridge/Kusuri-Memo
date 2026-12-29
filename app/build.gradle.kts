@@ -40,8 +40,8 @@ android {
         applicationId = "com.kusuri.memo"
         minSdk = 24
         targetSdk = 35
-        versionCode = 18
-        versionName = "2.0.1"
+        versionCode = 19
+        versionName = "2.1.0"
         vectorDrawables { useSupportLibrary = true }
     }
 
@@ -91,11 +91,10 @@ dependencies {
     implementation(libs.androidx.ui.graphics)
     implementation(libs.androidx.ui.tooling.preview)
     implementation(libs.androidx.foundation)
-    implementation(libs.androidx.material3)
     implementation(libs.mochi.ios)
     implementation(libs.collections.immutable)
     implementation(libs.coroutines.android)
-    implementation(libs.androidx.material.icons.extended)
+    implementation(libs.mochi.icons)
     implementation(libs.androidx.navigation.compose)
 
     implementation(libs.androidx.room.runtime)

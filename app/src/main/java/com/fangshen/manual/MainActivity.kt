@@ -1,13 +1,18 @@
 package com.fangshen.manual
 
+import com.fangshen.manual.ui.theme.Text
+import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.basic.MochiSurface
+import ui.feice.mochi.basic.MochiProgressRing
+import ui.feice.mochi.basic.rememberMochiToastState
+import ui.feice.mochi.basic.MochiToastHost
+import com.fangshen.manual.ui.components.MemoButton
+import androidx.compose.ui.graphics.RectangleShape
 import android.os.Bundle
 import android.view.MotionEvent
 import com.fangshen.manual.ui.RefreshRate
 import com.fangshen.manual.ui.LocalRefreshRate
 import androidx.compose.foundation.layout.Box
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Button
-import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.activity.ComponentActivity
@@ -19,7 +24,6 @@ import com.fangshen.manual.ui.settings.UpdateModel
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import com.fangshen.manual.ui.navigation.AppNav
 import com.fangshen.manual.ui.theme.FangShenTheme
@@ -69,12 +73,14 @@ class MainActivity : ComponentActivity() {
                 repo.visualMode.collectAsStateWithLifecycle(initialValue = repo.settings.visualMode).value
             } else com.fangshen.manual.model.VisualMode.BALANCED
             FangShenTheme(mode, visuals) {
-                Surface(modifier = Modifier.fillMaxSize()) {
+                MochiSurface(Modifier.fillMaxSize(), shape = RectangleShape, color = MochiTheme.colorScheme.background) {
                     when (startup) {
                         FangShenApplication.Startup.READY -> {
+                            val toast = rememberMochiToastState()
+                            MochiToastHost(toast)
                             androidx.compose.runtime.LaunchedEffect(app) {
                                 if (app.jsonDataStore.recoveredFromBackup) {
-                                    android.widget.Toast.makeText(app, "已从上次保存的副本恢复，请核对最近的记录", android.widget.Toast.LENGTH_LONG).show()
+                                    toast.show("已从上次保存的副本恢复，请核对最近的记录", durationMillis = 5000)
                                 }
                             }
                             CompositionLocalProvider(LocalUpdates provides updates, LocalRefreshRate provides refreshRate) {
@@ -83,10 +89,10 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                         FangShenApplication.Startup.LOADING -> Box(contentAlignment = Alignment.Center) {
-                            CircularProgressIndicator()
+                            MochiProgressRing(null)
                         }
                         FangShenApplication.Startup.FAILED -> Box(contentAlignment = Alignment.Center) {
-                            Button(onClick = app::initialize) { Text("无法读取本地数据，点击重试") }
+                            MemoButton(onClick = app::initialize) { Text("无法读取本地数据，点击重试") }
                         }
                     }
                 }

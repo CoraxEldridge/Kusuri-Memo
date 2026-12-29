@@ -1,5 +1,14 @@
 package com.fangshen.manual.ui.home
 
+import ui.feice.mochi.icons.MochiLucideIcon
+import com.fangshen.manual.ui.theme.Text
+import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.basic.MochiToastHost
+import ui.feice.mochi.basic.rememberMochiToastState
+import com.fangshen.manual.ui.components.MemoPage
+import ui.feice.mochi.navigation.MochiSidebarLayout
+import ui.feice.mochi.navigation.rememberMochiSidebarState
+import ui.feice.mochi.navigation.MochiTitleBar
 import ui.feice.mochi.anim.mochiReduceMotion
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -16,20 +25,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Menu
-import androidx.compose.material.icons.rounded.Receipt
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import com.fangshen.manual.ui.components.MemoIconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
@@ -40,7 +36,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -79,7 +74,6 @@ import ui.feice.mochi.theme.MochiGlassStyle
 import ui.feice.mochi.theme.MochiGraphics
 import ui.feice.mochi.theme.MochiMaterials
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     onNavigate: (String) -> Unit,
@@ -95,13 +89,16 @@ fun HomeScreen(
             effectCategory(group.name, group.displayChronic)?.enabledIn(settings.effectDisplay, group.weight) != false
         }
     }
-    var drawerOpen by remember { mutableStateOf(false) }
+    val groups = remember(jsonData.entries, jsonData.doseOrigins) {
+        jsonData.entries.filter { it.type == "DOSE" && jsonData.doseOrigins[it.id] != null }
+            .groupBy { jsonData.doseOrigins[it.id] }
+    }
+    val drawer = rememberMochiSidebarState()
     var highlightDrugId by remember { mutableStateOf<String?>(null) }
     var showDosingSheet by remember { mutableStateOf(false) }
     var showPrescriptions by remember { mutableStateOf(false) }
-    val snackbar = remember { SnackbarHostState() }
-    val feedback = rememberLedgerFeedback(snackbar)
-    var actionTarget by remember { mutableStateOf<EntryEntity?>(null) }
+    val toast = rememberMochiToastState()
+    val feedback = rememberLedgerFeedback(toast)
     var pendingDelete by remember { mutableStateOf<List<EntryEntity>?>(null) }
     var effectSheetName by remember { mutableStateOf("") }
     var showEffect by remember { mutableStateOf(false) }
@@ -137,7 +134,7 @@ fun HomeScreen(
     }
 
     val onQuickEntry: (String) -> Unit = { type ->
-        drawerOpen = false
+        drawer.close()
         when (type) {
             "PHOTO" -> photoPicker.launch(
                 PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
@@ -148,7 +145,7 @@ fun HomeScreen(
     }
 
     val finish = settings.effectiveFinish(MochiGraphics.shaders)
-    val backdrop = if (finish == ButtonFinish.SOLID) null else rememberMochiBackdrop(MaterialTheme.colorScheme.background)
+    val backdrop = if (finish == ButtonFinish.SOLID) null else rememberMochiBackdrop(MochiTheme.colorScheme.background)
     val materials = remember(finish) {
         val style = when (finish) {
             ButtonFinish.SOLID -> null
@@ -158,15 +155,27 @@ fun HomeScreen(
         MochiMaterials(control = style?.let { MochiGlass(style = it, adaptive = false) }, scrollEdge = null)
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        Scaffold(
-            containerColor = MaterialTheme.colorScheme.background,
+    MochiSidebarLayout(
+        state = drawer,
+        hideNavigationBar = false,
+        sidebar = {
+            AppDrawer(
+                onNavigate = { route ->
+                    drawer.close()
+                    onNavigate(route)
+                },
+                onClose = drawer::close,
+            )
+        },
+    ) {
+        MemoPage(
+            containerColor = MochiTheme.colorScheme.background,
             topBar = {
-                TopAppBar(
-                    title = { Text("Kusuri Memo", fontWeight = FontWeight.SemiBold) },
+                MochiTitleBar(
+                    title = "Kusuri Memo",
                     navigationIcon = {
-                        MemoIconButton(onClick = { drawerOpen = true }) {
-                            Icon(Icons.Rounded.Menu, contentDescription = "菜单")
+                        MemoIconButton(onClick = { drawer.open() }) {
+                            MochiLucideIcon("menu", contentDescription = "菜单")
                         }
                     },
                     actions = {
@@ -177,15 +186,9 @@ fun HomeScreen(
                             }
                         }
                     },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
-                        titleContentColor = MaterialTheme.colorScheme.onSurface,
-                        actionIconContentColor = MaterialTheme.colorScheme.onSurface,
-                    ),
                 )
             },
-            snackbarHost = { SnackbarHost(snackbar) },
+            toastHost = { MochiToastHost(toast) },
             floatingActionButton = {
                 CompositionLocalProvider(
                     LocalMochiBackdrop provides backdrop,
@@ -202,21 +205,21 @@ fun HomeScreen(
                                 showPrescriptions = true
                             },
                             colors = MochiButtonDefaults.colors().copy(
-                                container = MaterialTheme.colorScheme.secondaryContainer,
-                                content = MaterialTheme.colorScheme.onSecondaryContainer,
+                                container = MochiTheme.colorScheme.secondaryContainer,
+                                content = MochiTheme.colorScheme.onSecondaryContainer,
                             ),
                         ) {
-                            Icon(Icons.Rounded.Receipt, contentDescription = "按处方服药", tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                            MochiLucideIcon("receipt-text", contentDescription = "按处方服药", tint = MochiTheme.colorScheme.onSecondaryContainer)
                         }
                         MochiFloatingActionButton(
                             size = 56.dp,
                             onClick = { showDosingSheet = true },
                             colors = MochiButtonDefaults.colors().copy(
-                                container = MaterialTheme.colorScheme.primaryContainer,
-                                content = MaterialTheme.colorScheme.onPrimaryContainer,
+                                container = MochiTheme.colorScheme.primaryContainer,
+                                content = MochiTheme.colorScheme.onPrimaryContainer,
                             ),
                         ) {
-                            Icon(Icons.Rounded.Add, contentDescription = "服药", tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                            MochiLucideIcon("plus", contentDescription = "服药", tint = MochiTheme.colorScheme.onPrimaryContainer)
                         }
                     }
                 }
@@ -281,8 +284,8 @@ fun HomeScreen(
                             ) {
                                 Text(
                                     text = "暂无记录。点击右下角的加号记录服药，或点击上方的处方按钮批量记录。",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = MochiTheme.textStyles.bodyMedium,
+                                    color = MochiTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                         }
@@ -292,8 +295,8 @@ fun HomeScreen(
                             item(key = "label_$dayLabel", contentType = "day") {
                                 Text(
                                     text = dayLabel,
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = MochiTheme.textStyles.labelLarge,
+                                    color = MochiTheme.colorScheme.onSurfaceVariant,
                                     modifier = (if (mochiReduceMotion()) Modifier else Modifier.animateItem(placementSpec = tween(180)))
                                         .padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 4.dp),
                                 )
@@ -311,21 +314,36 @@ fun HomeScreen(
                                     modifier = (if (mochiReduceMotion()) Modifier else Modifier.animateItem(placementSpec = tween(180), fadeOutSpec = tween(100))),
                                     onDelete = { pendingDelete = listOf(entry) },
                                 ) {
-                                    EntryCard(
+                                    val draft = remember(entry, drug) { DoseDraft.from(entry, drug) }
+                                    RecordMenu(
                                         entry = entry,
-                                        drug = drug,
-                                        now = state.now,
-                                        onClick = {
-                                            if (entry.type != "DOSE") onNavigate(Routes.entryDetail(entry.id))
-                                            else highlightDrugId = if (highlightDrugId == entry.drugId) {
-                                                null
-                                            } else {
-                                                entry.drugId
+                                        group = groups[jsonData.doseOrigins[entry.id]].orEmpty(),
+                                        canRepeat = entry.type == "DOSE" && drug != null &&
+                                            draft.amount != null && !viewModel.saving,
+                                        onNavigate = onNavigate,
+                                        onRepeat = {
+                                            if (drug != null) {
+                                                viewModel.addCustomDose(drug, draft)
+                                                showDosingSheet = true
                                             }
                                         },
-                                        onLongClick = { actionTarget = entry },
-                                        nameSuffix = suffix,
-                                    )
+                                        onDelete = { pendingDelete = it },
+                                    ) {
+                                        EntryCard(
+                                            entry = entry,
+                                            drug = drug,
+                                            now = state.now,
+                                            onClick = {
+                                                if (entry.type != "DOSE") onNavigate(Routes.entryDetail(entry.id))
+                                                else highlightDrugId = if (highlightDrugId == entry.drugId) {
+                                                    null
+                                                } else {
+                                                    entry.drugId
+                                                }
+                                            },
+                                            nameSuffix = suffix,
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -333,23 +351,8 @@ fun HomeScreen(
                 }
             }
         }
-
-        // 左侧抽屉（菜单按钮在顶栏标题左侧）
-        LeftModalDrawer(
-            visible = drawerOpen,
-            onDismiss = { drawerOpen = false },
-        ) {
-            AppDrawer(
-                onNavigate = { route ->
-                    drawerOpen = false
-                    onNavigate(route)
-                },
-                onClose = { drawerOpen = false },
-            )
-        }
     }
 
-    // 始终组合抽屉，由 visible 驱动滑入/滑出动画
     DosingSheet(
         viewModel = viewModel,
         visible = showDosingSheet,
@@ -379,28 +382,6 @@ fun HomeScreen(
     )
     PrescriptionRepeatDialog(prescriptionViewModel, feedback)
 
-    actionTarget?.let { entry ->
-        val origin = jsonData.doseOrigins[entry.id]
-        val group = if (origin == null) emptyList() else jsonData.entries.filter {
-            it.type == "DOSE" && jsonData.doseOrigins[it.id] == origin
-        }
-        val drug = state.drugIndex[entry.drugId]
-        val draft = DoseDraft.from(entry, drug)
-        RecordMenu(
-            entry = entry, group = group,
-            canRepeat = entry.type == "DOSE" && drug != null && draft.amount != null && !viewModel.saving,
-            onNavigate = { actionTarget = null; onNavigate(it) },
-            onRepeat = {
-                actionTarget = null
-                if (drug != null) {
-                    viewModel.addCustomDose(drug, draft)
-                    showDosingSheet = true
-                }
-            },
-            onDelete = { actionTarget = null; pendingDelete = it },
-            onDismiss = { actionTarget = null },
-        )
-    }
     pendingDelete?.let { records ->
         val batch = records.size > 1
         ConfirmDialog(
@@ -449,8 +430,8 @@ private fun EffectPanel(
     if (groups.isEmpty()) {
         Text(
             text = "暂无活跃效应",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MochiTheme.textStyles.bodySmall,
+            color = MochiTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 5.dp),
         )
         return
@@ -468,7 +449,6 @@ private fun EffectPanel(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun EffectChip(
     group: EffectEngine.EffectGroup,
@@ -496,7 +476,7 @@ private fun EffectChip(
         Text(
             text = prefix + group.name,
             color = fg,
-            style = MaterialTheme.typography.labelLarge,
+            style = MochiTheme.textStyles.labelLarge,
         )
     }
 }

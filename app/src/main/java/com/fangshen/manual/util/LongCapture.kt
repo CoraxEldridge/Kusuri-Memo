@@ -1,5 +1,8 @@
 package com.fangshen.manual.util
 
+import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.basic.MochiSurface
+import androidx.compose.ui.graphics.RectangleShape
 import android.app.Activity
 import android.content.Context
 import android.graphics.Bitmap
@@ -8,10 +11,8 @@ import android.util.Log
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
-import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.ComposeView
-import androidx.compose.material3.Surface
 import com.fangshen.manual.FangShenApplication
 import com.fangshen.manual.ui.theme.FangShenTheme
 import androidx.compose.ui.platform.ViewCompositionStrategy
@@ -31,7 +32,7 @@ object LongCapture {
     fun capture(
         context: Context,
         label: String,
-        onDone: (Boolean) -> Unit = {},
+        onDone: (Boolean) -> Unit,
         content: @Composable () -> Unit,
     ) {
         val activity = context as? Activity
@@ -51,7 +52,7 @@ object LongCapture {
             val settings = (activity.application as FangShenApplication).contentRepository.settings
             setContent {
                 FangShenTheme(settings.themeMode, settings.visualMode) {
-                    Surface(content = content)
+                    MochiSurface(shape = RectangleShape, color = MochiTheme.colorScheme.surface) { content() }
                 }
             }
         }
@@ -143,12 +144,7 @@ object LongCapture {
         onDone: (Boolean) -> Unit,
     ) {
         runCatching { (activity.window.decorView as ViewGroup).removeView(container) }
-        if (result) {
-            Toast.makeText(activity, "已保存到相册", Toast.LENGTH_SHORT).show()
-        } else {
-            Toast.makeText(activity, "截图失败，请重试", Toast.LENGTH_SHORT).show()
-            bitmap?.recycle()
-        }
+        if (!result) bitmap?.recycle()
         onDone(result)
     }
 }

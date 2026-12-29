@@ -1,5 +1,12 @@
 package com.fangshen.manual.ui.handbook
 
+import ui.feice.mochi.icons.MochiLucideIcon
+import com.fangshen.manual.ui.theme.Text
+import ui.feice.mochi.theme.MochiTheme
+import com.fangshen.manual.ui.components.MemoPage
+import com.fangshen.manual.ui.components.MemoField
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.navigation.MochiBackButton
 import com.fangshen.manual.ui.components.ConfirmDialog
 import ui.feice.mochi.basic.MochiDialogAction
 import ui.feice.mochi.basic.MochiDialogActionRole
@@ -21,17 +28,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import com.fangshen.manual.ui.components.MemoIconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -63,21 +60,17 @@ import ui.feice.mochi.basic.MochiChip
  * 手册：效应词典。按正面/负面/中立列出全部效应定义与其通俗描述，
  * 效应包（综合征）单独成节。点击条目展开完整描述。
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HandbookScreen(
     onBack: () -> Unit,
 ) {
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+    MemoPage(
+        containerColor = MochiTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = { Text("手册", fontWeight = FontWeight.SemiBold) },
-                navigationIcon = {
-                    MemoIconButton(onClick = onBack) {
-                        Icon(Icons.Rounded.ArrowBack, contentDescription = "返回")
-                    }
-                },
+            MochiTitleBar(
+                title = "手册",
+                navigationIcon = { MochiBackButton(onClick = onBack) },
             )
         },
     ) { padding ->
@@ -92,8 +85,8 @@ fun HandbookScreen(
                 Text(
                     text = "手册记录了应用内所有效应的含义：首页的效应条、预警规则与曲线解读都以此为词表。" +
                         "效应权重是示意性推算，不是诊断结论。",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MochiTheme.textStyles.bodySmall,
+                    color = MochiTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(vertical = 8.dp),
                 )
             }
@@ -126,9 +119,9 @@ fun HandbookScreen(
 private fun SectionTitle(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.titleSmall,
+        style = MochiTheme.textStyles.titleSmall,
         fontWeight = FontWeight.SemiBold,
-        color = MaterialTheme.colorScheme.primary,
+        color = MochiTheme.colorScheme.primary,
         modifier = Modifier.padding(top = 12.dp, start = 4.dp),
     )
 }
@@ -146,7 +139,7 @@ private fun ExpandablePack(pack: String, members: List<String>) {
         Column(modifier = Modifier.padding(12.dp)) {
             Text(
                 text = pack,
-                style = MaterialTheme.typography.titleMedium,
+                style = MochiTheme.textStyles.titleMedium,
                 fontWeight = FontWeight.SemiBold,
             )
             FlowRow(
@@ -161,8 +154,8 @@ private fun ExpandablePack(pack: String, members: List<String>) {
             AnimatedVisibility(visible = expanded) {
                 Text(
                     text = EffectCatalog.packDescription(pack),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MochiTheme.textStyles.bodyMedium,
+                    color = MochiTheme.colorScheme.onSurface,
                     modifier = Modifier.padding(top = 8.dp),
                 )
             }
@@ -183,7 +176,7 @@ private fun EffectCard(def: EffectDef) {
         Column(modifier = Modifier.padding(12.dp)) {
             Text(
                 text = def.name,
-                style = MaterialTheme.typography.titleMedium,
+                style = MochiTheme.textStyles.titleMedium,
                 fontWeight = FontWeight.SemiBold,
             )
             FlowRow(
@@ -202,8 +195,8 @@ private fun EffectCard(def: EffectDef) {
             if (!expanded) {
                 Text(
                     text = def.description.take(42) + "…",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MochiTheme.textStyles.bodySmall,
+                    color = MochiTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     modifier = Modifier.padding(top = 4.dp),
                 )
@@ -211,8 +204,8 @@ private fun EffectCard(def: EffectDef) {
             AnimatedVisibility(visible = expanded, enter = expandVertically(), exit = shrinkVertically()) {
                 Text(
                     text = def.description,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MochiTheme.textStyles.bodyMedium,
+                    color = MochiTheme.colorScheme.onSurface,
                     modifier = Modifier.padding(top = 8.dp),
                 )
             }
@@ -222,7 +215,7 @@ private fun EffectCard(def: EffectDef) {
 
 @Composable
 private fun TagChip(text: String, color: Color) {
-    val ink = if (LocalDarkMode.current) MaterialTheme.colorScheme.onSurface else color
+    val ink = if (LocalDarkMode.current) MochiTheme.colorScheme.onSurface else color
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(50))
@@ -231,7 +224,7 @@ private fun TagChip(text: String, color: Color) {
     ) {
         Text(
             text = text,
-            style = MaterialTheme.typography.labelSmall,
+            style = MochiTheme.textStyles.labelSmall,
             color = ink,
         )
     }
@@ -264,8 +257,8 @@ private fun CustomContentSection() {
         if (jsonData.customEffects.isEmpty() && jsonData.customPacks.isEmpty()) {
             Text(
                 "还没有自定义内容。效应和效应包都可以自己定义，会在主页效应流与词典里与内置条目一起出现。",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MochiTheme.textStyles.bodyMedium,
+                color = MochiTheme.colorScheme.onSurfaceVariant,
             )
         }
         jsonData.customEffects.forEach { effect ->
@@ -278,17 +271,17 @@ private fun CustomContentSection() {
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(effect.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text(effect.name, style = MochiTheme.textStyles.titleMedium, fontWeight = FontWeight.SemiBold)
                         if (effect.description.isNotBlank()) {
                             Text(
                                 effect.description,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MochiTheme.textStyles.bodySmall,
+                                color = MochiTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }
                     MemoIconButton(onClick = { deletingEffect = effect.name }) {
-                        Icon(Icons.Rounded.Close, contentDescription = "删除自定义效应")
+                        MochiLucideIcon("x", contentDescription = "删除自定义效应")
                     }
                 }
             }
@@ -303,15 +296,15 @@ private fun CustomContentSection() {
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(pack.name + "（效应包）", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text(pack.name + "（效应包）", style = MochiTheme.textStyles.titleMedium, fontWeight = FontWeight.SemiBold)
                         Text(
                             pack.members.joinToString("、"),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MochiTheme.textStyles.bodySmall,
+                            color = MochiTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                     MemoIconButton(onClick = { deletingPack = pack.name }) {
-                        Icon(Icons.Rounded.Close, contentDescription = "删除自定义效应包")
+                        MochiLucideIcon("x", contentDescription = "删除自定义效应包")
                     }
                 }
             }
@@ -368,7 +361,6 @@ private fun CustomContentSection() {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CustomEffectDialog(
     initial: CustomEffect,
@@ -385,23 +377,23 @@ private fun CustomEffectDialog(
         title = "自定义效应",
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(
+                MemoField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("效应名称") },
+                    label = "效应名称",
                     singleLine = true,
                 )
-                OutlinedTextField(
+                MemoField(
                     value = description,
                     onValueChange = { description = it },
-                    label = { Text("通俗描述") },
+                    label = "通俗描述",
                     minLines = 2,
                 )
                 Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     MemoSwitch(label = "慢性效应", checked = chronic, onCheckedChange = { chronic = it })
                     Text("慢性效应（长期形成）")
                 }
-                Text("效价", style = MaterialTheme.typography.labelLarge)
+                Text("效价", style = MochiTheme.textStyles.labelLarge)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     EffectValence.entries.forEach { v ->
                         MochiChip(
@@ -415,10 +407,10 @@ private fun CustomEffectDialog(
                         )
                     }
                 }
-                OutlinedTextField(
+                MemoField(
                     value = inverseOf,
                     onValueChange = { inverseOf = it },
-                    label = { Text("抵消（填效应名，可空）") },
+                    label = "抵消（填效应名，可空）",
                     singleLine = true,
                 )
             }
@@ -435,7 +427,6 @@ private fun CustomEffectDialog(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CustomPackDialog(
     initial: CustomPack,
@@ -450,22 +441,22 @@ private fun CustomPackDialog(
         title = "自定义效应包",
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(
+                MemoField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("效应包名称") },
+                    label = "效应包名称",
                     singleLine = true,
                 )
-                OutlinedTextField(
+                MemoField(
                     value = members,
                     onValueChange = { members = it },
-                    label = { Text("成员效应（每行一个）") },
+                    label = "成员效应（每行一个）",
                     minLines = 3,
                 )
-                OutlinedTextField(
+                MemoField(
                     value = description,
                     onValueChange = { description = it },
-                    label = { Text("通俗描述") },
+                    label = "通俗描述",
                     minLines = 2,
                 )
             }

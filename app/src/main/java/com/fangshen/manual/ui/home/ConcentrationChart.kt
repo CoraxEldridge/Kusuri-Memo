@@ -1,5 +1,9 @@
 package com.fangshen.manual.ui.home
 
+import ui.feice.mochi.icons.MochiLucideIcon
+import com.fangshen.manual.ui.theme.Text
+import ui.feice.mochi.theme.MochiTheme
+import com.fangshen.manual.ui.components.MemoIconButton
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -19,13 +23,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material.icons.rounded.VisibilityOff
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -105,8 +102,8 @@ fun ConcentrationChart(
                     ChartMode.HIDDEN -> ""
                 },
                 modifier = Modifier.padding(end = 8.dp),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MochiTheme.textStyles.labelMedium,
+                color = MochiTheme.colorScheme.onSurfaceVariant,
             )
             ChartWindow.entries.forEach { option ->
                 MochiChip(
@@ -137,12 +134,12 @@ fun ConcentrationChart(
                 curves.groupBy { if (byUnit) it.drug.doseUnit else null }
             }
             val compact = groups.size > 1
-            val background = MaterialTheme.colorScheme.surfaceContainerLow
+            val background = MochiTheme.colorScheme.surfaceContainerLow
             val shape = RoundedCornerShape(16.dp)
             if (curves.isEmpty()) {
                 Box(Modifier.heightIn(min = 36.dp), contentAlignment = Alignment.CenterStart) {
                     Text(if (sampled == null) "正在计算…" else "当前范围内暂无浓度曲线",
-                        style = MaterialTheme.typography.bodySmall)
+                        style = MochiTheme.textStyles.bodySmall)
                 }
             }
             // 横屏或分屏时限制卡片区高度，给下方记录保留滚动空间。
@@ -225,7 +222,7 @@ private fun ChartLegend(
     val size = if (compact) 30.dp else 36.dp
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         if (unit != null) {
-            Text(unit.axisLabel, Modifier.padding(end = 8.dp), style = MaterialTheme.typography.labelMedium)
+            Text(unit.axisLabel, Modifier.padding(end = 8.dp), style = MochiTheme.textStyles.labelMedium)
         }
         Row(
             Modifier.weight(1f).heightIn(min = size).horizontalScroll(rememberScrollState()),
@@ -238,15 +235,17 @@ private fun ChartLegend(
                     if (!visible && !highlighted) onShowCurves(setOf(drug.id))
                     onLegendClick(drug.id)
                 }
-                IconButton(
+                MemoIconButton(
                     modifier = Modifier.size(size),
                     onClick = {
                         onToggleCurve(drug.id)
                         if (highlighted) onLegendClick(drug.id)
                     },
                 ) {
-                    Icon(if (visible) Icons.Rounded.Visibility else Icons.Rounded.VisibilityOff,
-                        (if (visible) "隐藏" else "显示") + drug.name, Modifier.size(17.dp))
+                    MochiLucideIcon(if (visible) "eye" else "eye-off",
+                        contentDescription = (if (visible) "隐藏" else "显示") + drug.name,
+                        modifier = Modifier.size(17.dp),
+                    )
                 }
             }
         }
@@ -277,8 +276,8 @@ private fun LegendItem(
         Spacer(modifier = Modifier.size(4.dp))
         Text(
             text = if (multipleUnits) "${drug.name} · ${drug.doseUnit.shortLabel}" else drug.name,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurface
+            style = MochiTheme.textStyles.labelSmall,
+            color = MochiTheme.colorScheme.onSurface
                 .copy(alpha = if (highlighted) 1f else 0.4f),
         )
     }

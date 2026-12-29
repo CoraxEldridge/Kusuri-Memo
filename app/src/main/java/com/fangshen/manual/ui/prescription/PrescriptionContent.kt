@@ -1,5 +1,10 @@
 package com.fangshen.manual.ui.prescription
 
+import com.fangshen.manual.ui.theme.Text
+import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.list.MochiListCard
+import ui.feice.mochi.list.MochiListDefaults
+import ui.feice.mochi.basic.MochiSurface
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,10 +18,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -48,15 +49,16 @@ fun PrescriptionForCapture(data: PrescriptionShotData) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.background)
+            .background(MochiTheme.colorScheme.background)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         RxTitle(data.name)
-        MemoCard(
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant,
+        MochiListCard(
+            animateHeight = false,
+            showDividers = false,
+            colors = MochiListDefaults.colors(
+                container = MochiTheme.colorScheme.surfaceVariant,
             ),
             modifier = Modifier.fillMaxWidth(),
         ) {
@@ -67,7 +69,7 @@ fun PrescriptionForCapture(data: PrescriptionShotData) {
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (data.rows.isEmpty()) {
-                    Text("暂未填写药物", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("暂未填写药物", color = MochiTheme.colorScheme.onSurfaceVariant)
                 } else {
                     data.rows.forEach { row -> RxDrugRow(row) }
                 }
@@ -77,8 +79,8 @@ fun PrescriptionForCapture(data: PrescriptionShotData) {
         if (data.indications.isNotEmpty()) {
             Text(
                 text = "适应症：" + data.indications.joinToString("、"),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MochiTheme.textStyles.bodyMedium,
+                color = MochiTheme.colorScheme.onSurfaceVariant,
             )
         }
         // 估算效应（流式布局，和主页一致；截图静态绘制）
@@ -87,8 +89,8 @@ fun PrescriptionForCapture(data: PrescriptionShotData) {
         Text(
             text = "由「Kusuri Memo」生成 · " + SimpleDateFormat("yyyy年M月d日", Locale.getDefault())
                 .format(Date()),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MochiTheme.textStyles.bodySmall,
+            color = MochiTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
@@ -98,7 +100,7 @@ fun PrescriptionForCapture(data: PrescriptionShotData) {
 fun RxTitle(title: String) {
     Text(
         text = title.ifEmpty { "处方" },
-        style = MaterialTheme.typography.titleMedium,
+        style = MochiTheme.textStyles.titleMedium,
         fontWeight = FontWeight.Bold,
     )
 }
@@ -123,22 +125,22 @@ fun RxDrugRow(row: RxRowResolved) {
         )
         Text(
             text = row.name + if (row.arrows.isEmpty()) "" else "  " + row.arrows,
-            style = MaterialTheme.typography.bodyMedium,
+            style = MochiTheme.textStyles.bodyMedium,
             fontWeight = FontWeight.Medium,
             modifier = Modifier.weight(1f),
         )
         if (row.routeLabel.isNotEmpty()) {
             Text(
                 text = row.routeLabel,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MochiTheme.textStyles.bodySmall,
+                color = MochiTheme.colorScheme.onSurfaceVariant,
             )
         }
         if (row.dose.isNotBlank()) {
             Text(
                 text = row.dose,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MochiTheme.textStyles.bodyMedium,
+                color = MochiTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
@@ -193,7 +195,7 @@ fun RxEffectFlow(
             }
             val isAcute = animate && (group.isPack || group.def?.urgency == EffectUrgency.ACUTE)
             val (bg, fg) = effectGroupColors(group)
-            Surface(
+            MochiSurface(
                 shape = RoundedCornerShape(8.dp),
                 color = bg,
                 contentColor = fg,
@@ -201,7 +203,7 @@ fun RxEffectFlow(
             ) {
                 Text(
                     text = prefix + group.name,
-                    style = MaterialTheme.typography.labelLarge,
+                    style = MochiTheme.textStyles.labelLarge,
                     modifier = Modifier.padding(7.dp),
                 )
             }
@@ -212,10 +214,11 @@ fun RxEffectFlow(
 /** 编辑页“效果与相互作用”卡片：效应、酶的诱导与抑制、警示 */
 @Composable
 fun AnalysisCard(analysis: PrescriptionAnalysis) {
-    MemoCard(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+    MochiListCard(
+        animateHeight = false,
+        showDividers = false,
+        colors = MochiListDefaults.colors(
+            container = MochiTheme.colorScheme.surfaceVariant,
         ),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -225,7 +228,7 @@ fun AnalysisCard(analysis: PrescriptionAnalysis) {
         ) {
             Text(
                 text = "同时服用的效应（按当前剂量估算）",
-                style = MaterialTheme.typography.titleSmall,
+                style = MochiTheme.textStyles.titleSmall,
                 fontWeight = FontWeight.SemiBold,
             )
             if (analysis.effectLines.isEmpty()) {
@@ -236,7 +239,7 @@ fun AnalysisCard(analysis: PrescriptionAnalysis) {
             Spacer(Modifier.height(2.dp))
             Text(
                 text = "酶的诱导与抑制",
-                style = MaterialTheme.typography.titleSmall,
+                style = MochiTheme.textStyles.titleSmall,
                 fontWeight = FontWeight.SemiBold,
             )
             if (analysis.enzymeLines.isEmpty()) {
@@ -248,9 +251,9 @@ fun AnalysisCard(analysis: PrescriptionAnalysis) {
                 Spacer(Modifier.height(2.dp))
                 Text(
                     text = "相互作用警示",
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MochiTheme.textStyles.titleSmall,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.error,
+                    color = MochiTheme.colorScheme.error,
                 )
                 analysis.warnings.forEach { line -> BulletLine(line) }
             }
@@ -266,8 +269,8 @@ fun AnalysisCard(analysis: PrescriptionAnalysis) {
 fun BulletLine(text: String) {
     Text(
         text = "·  " + text,
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurface,
+        style = MochiTheme.textStyles.bodyMedium,
+        color = MochiTheme.colorScheme.onSurface,
     )
 }
 
@@ -275,7 +278,7 @@ fun BulletLine(text: String) {
 fun HintText(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MochiTheme.textStyles.bodySmall,
+        color = MochiTheme.colorScheme.onSurfaceVariant,
     )
 }

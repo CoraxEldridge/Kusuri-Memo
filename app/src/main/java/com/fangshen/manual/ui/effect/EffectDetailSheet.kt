@@ -1,5 +1,8 @@
 package com.fangshen.manual.ui.effect
 
+import com.fangshen.manual.ui.theme.Text
+import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.basic.MochiSurface
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import ui.feice.mochi.anim.mochiReduceMotion
@@ -15,9 +18,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -56,10 +56,10 @@ fun EffectDetailSheet(
     val isPackMember = pack == null && EffectCatalog.packOf(name) != null
 
     BottomModalPanel(visible = visible, onDismiss = onDismiss, compact = true) {
-        Surface(
+        MochiSurface(
             modifier = Modifier.fillMaxWidth().animateContentSize(tween(if (mochiReduceMotion()) 0 else 180)),
             shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-            color = MaterialTheme.colorScheme.surface,
+            color = MochiTheme.colorScheme.surface,
         ) {
             Column(
                 modifier = Modifier
@@ -69,7 +69,7 @@ fun EffectDetailSheet(
             ) {
                 Text(
                     text = name,
-                    style = MaterialTheme.typography.titleLarge,
+                    style = MochiTheme.textStyles.titleLarge,
                     fontWeight = FontWeight.Bold,
                 )
                 val subTitle = when {
@@ -80,8 +80,8 @@ fun EffectDetailSheet(
                 val iosDark = LocalDarkMode.current
                 Text(
                     text = subTitle,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = if (iosDark) MaterialTheme.colorScheme.primary else SubtitleBlue,
+                    style = MochiTheme.textStyles.bodyLarge,
+                    color = if (iosDark) MochiTheme.colorScheme.primary else SubtitleBlue,
                 )
                 val description = when {
                     pack != null -> EffectCatalog.packDescription(name)
@@ -90,8 +90,8 @@ fun EffectDetailSheet(
                 if (description.isNotBlank()) {
                     Text(
                         text = description,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MochiTheme.textStyles.bodyMedium,
+                        color = MochiTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 val weight = group?.weight ?: 0
@@ -104,15 +104,15 @@ fun EffectDetailSheet(
                         .joinToString("、") { "${it.key}+${it.value}" }
                     Text(
                         text = "${severity.label}：$sourceText",
-                        style = MaterialTheme.typography.bodyLarge,
+                        style = MochiTheme.textStyles.bodyLarge,
                         fontWeight = FontWeight.SemiBold,
                         color = weightColor,
                     )
                 } else {
                     Text(
                         text = "当前权重：0（未触发）",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MochiTheme.textStyles.bodyLarge,
+                        color = MochiTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 // v5.5：叠加时间（距完整一个半衰期）与消退时间（5 个半衰期，期间无补充则清除）
@@ -128,14 +128,14 @@ fun EffectDetailSheet(
                                 text = "叠加时间：" + drugName + " 距完整一个半衰期" +
                                     (if (stackRemain <= 0.0) "已满" else "还剩" + fmtHours(stackRemain)) +
                                     "（t½ = " + fmtHours(tHalf) + "）",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MochiTheme.textStyles.bodySmall,
+                                color = MochiTheme.colorScheme.onSurfaceVariant,
                             )
                             Text(
                                 text = "消退时间：5 个半衰期" +
                                     (if (clearRemain <= 0.0) "已满，无补充即清除" else "后清除，还需" + fmtHours(clearRemain) + "（无补充时）"),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MochiTheme.textStyles.bodySmall,
+                                color = MochiTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }
@@ -155,8 +155,8 @@ fun EffectDetailSheet(
                 }
                 Text(
                     text = "以上为示意推算，置信度很低，仅为记录提供参考。",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
+                    style = MochiTheme.textStyles.bodySmall,
+                    color = MochiTheme.colorScheme.error,
                 )
             }
         }
@@ -180,7 +180,7 @@ private fun EffectMemberChip(
     }
     val isAcute = group.def?.urgency == EffectUrgency.ACUTE
     val (bg, fg) = effectGroupColors(group)
-    Surface(
+    MochiSurface(
         shape = RoundedCornerShape(8.dp),
         color = bg,
         contentColor = fg,
@@ -190,7 +190,7 @@ private fun EffectMemberChip(
     ) {
         Text(
             text = prefix + group.name,
-            style = MaterialTheme.typography.labelLarge,
+            style = MochiTheme.textStyles.labelLarge,
             modifier = Modifier.padding(7.dp),
         )
     }

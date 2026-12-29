@@ -1,5 +1,8 @@
 package com.fangshen.manual.ui.home
 
+import ui.feice.mochi.theme.MochiDefaults
+import com.fangshen.manual.ui.theme.Text
+import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.anim.mochiReduceMotion
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
@@ -13,9 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -40,7 +40,7 @@ internal fun PrescriptionDoseSheet(
     BottomModalPanel(visible = visible, onDismiss = onDismiss, compact = true) {
         val prescriptions by viewModel.items.collectAsStateWithLifecycle()
         val loading by viewModel.loading.collectAsStateWithLifecycle()
-        Surface(
+        MochiSurface(
             modifier = Modifier
                 .fillMaxWidth()
                 .fillMaxHeight(),
@@ -52,7 +52,7 @@ internal fun PrescriptionDoseSheet(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("按处方服药", modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                    Text("按处方服药", modifier = Modifier.weight(1f), style = MochiTheme.textStyles.titleLarge, fontWeight = FontWeight.SemiBold)
                     MemoButton(onClick = onManage, enabled = visible) { Text("管理处方") }
                 }
                 Text(
@@ -61,8 +61,8 @@ internal fun PrescriptionDoseSheet(
                         prescriptions.isEmpty() -> "还没有处方。点击「管理处方」后，使用加号新建处方。"
                         else -> "点击处方，按所列剂量记入当前时间的服药记录。"
                     },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MochiTheme.textStyles.bodyMedium,
+                    color = MochiTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 6.dp, bottom = 12.dp),
                 )
                 if (!loading && prescriptions.isNotEmpty()) {
@@ -72,7 +72,7 @@ internal fun PrescriptionDoseSheet(
                     ) {
                         items(prescriptions, key = { it.displayName }) { prescription ->
                             MochiSurface(
-                                color = MaterialTheme.colorScheme.surfaceContainer,
+                                color = MochiDefaults.groupedContainer(),
                                 onClick = { onSelect(prescription.displayName) },
                                 enabled = visible && prescription.rows.any { it.recordable },
                                 modifier = (if (mochiReduceMotion()) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().animateItem(placementSpec = tween(180))),
@@ -89,7 +89,7 @@ internal fun PrescriptionDoseSheet(
                                     prescription.rows.forEach { row ->
                                         RxDrugRow(row)
                                         if (!row.recordable) {
-                                            Text("药名或剂量无效，此项不会记录", color = MaterialTheme.colorScheme.error)
+                                            Text("药名或剂量无效，此项不会记录", color = MochiTheme.colorScheme.error)
                                         }
                                     }
                                 }

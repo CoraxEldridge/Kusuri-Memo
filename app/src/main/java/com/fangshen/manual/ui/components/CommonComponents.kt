@@ -1,5 +1,8 @@
 package com.fangshen.manual.ui.components
 
+import ui.feice.mochi.icons.MochiLucideIcon
+import com.fangshen.manual.ui.theme.Text
+import ui.feice.mochi.theme.MochiTheme
 import kotlinx.collections.immutable.persistentListOf
 import ui.feice.mochi.basic.MochiConfirmationDialog
 import ui.feice.mochi.basic.MochiDialogAction
@@ -12,15 +15,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
@@ -56,8 +55,8 @@ fun EmptyState(
 ) {
     Text(
         text = message,
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MochiTheme.textStyles.bodyMedium,
+        color = MochiTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center,
         modifier = modifier
             .fillMaxWidth()
@@ -71,14 +70,14 @@ fun Tag(text: String, modifier: Modifier = Modifier, color: Color? = null) {
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .clip(MaterialTheme.shapes.small)
-            .background(if (LocalDarkMode.current || color == null) MaterialTheme.colorScheme.secondaryContainer else color)
+            .clip(MochiTheme.shapes.small)
+            .background(if (LocalDarkMode.current || color == null) MochiTheme.colorScheme.secondaryContainer else color)
             .padding(horizontal = 8.dp, vertical = 2.dp),
     ) {
         Text(
             text = text,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSecondaryContainer,
+            style = MochiTheme.textStyles.labelSmall,
+            color = MochiTheme.colorScheme.onSecondaryContainer,
             textAlign = TextAlign.Center,
         )
     }
@@ -87,7 +86,7 @@ fun Tag(text: String, modifier: Modifier = Modifier, color: Color? = null) {
 /** 图标与文字横向排列的条目 */
 @Composable
 fun IconTextRow(
-    icon: ImageVector,
+    icon: String,
     text: String,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
@@ -98,16 +97,16 @@ fun IconTextRow(
             .fillMaxWidth()
             .padding(contentPadding),
     ) {
-        Icon(
-            imageVector = icon,
+        MochiLucideIcon(
+            name = icon,
             contentDescription = null,
             modifier = Modifier.size(20.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            tint = MochiTheme.colorScheme.onSurfaceVariant,
         )
         Text(
             text = text,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MochiTheme.textStyles.bodyMedium,
+            color = MochiTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = 8.dp),
         )
     }

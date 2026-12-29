@@ -1,5 +1,8 @@
 package com.fangshen.manual.ui.settings
 
+import com.fangshen.manual.ui.theme.Text
+import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.basic.MochiProgressBar
 import ui.feice.mochi.basic.MochiDialogAction
 import ui.feice.mochi.basic.MochiDialogActionRole
 import ui.feice.mochi.list.MochiListSection
@@ -12,7 +15,6 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -128,8 +130,8 @@ internal fun LegacyMigration(firstLaunch: Boolean, model: LegacyMigrationModel =
     if (!firstLaunch) {
         MochiListSection(animateHeight = false) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("从旧版迁移", style = MaterialTheme.typography.titleMedium)
-                Text(detail, style = MaterialTheme.typography.bodyMedium)
+                Text("从旧版迁移", style = MochiTheme.textStyles.titleMedium)
+                Text(detail, style = MochiTheme.textStyles.bodyMedium)
                 MemoButton(onClick = { start() }, enabled = !model.busy) { Text("一键迁移旧版数据") }
             }
         }
@@ -144,7 +146,7 @@ internal fun LegacyMigration(firstLaunch: Boolean, model: LegacyMigrationModel =
         )
     }
     if (model.busy) MemoDialog(onDismissRequest = {},
-        text = { Column { Text("正在校验并迁移旧版数据…"); LinearProgressIndicator(Modifier.fillMaxWidth()) } },
+        text = { Column { Text("正在校验并迁移旧版数据…"); MochiProgressBar(Modifier.fillMaxWidth()) } },
     )
     model.message?.let { result ->
         MemoDialog(onDismissRequest = { model.message = null },

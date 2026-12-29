@@ -1,5 +1,8 @@
 package com.fangshen.manual.ui.settings
 
+import ui.feice.mochi.icons.MochiLucideIcon
+import ui.feice.mochi.basic.MochiProgressRing
+import com.fangshen.manual.ui.components.MemoIconButton
 import android.graphics.ImageDecoder
 import android.graphics.drawable.AnimatedImageDrawable
 import android.os.Build
@@ -10,9 +13,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,12 +35,12 @@ internal fun AboutEasterEgg(onDismiss: () -> Unit) {
         Box(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp), contentAlignment = Alignment.Center) {
             Box(Modifier.aspectRatio(838f / 720f).clip(RoundedCornerShape(24.dp)).background(Color.White)) {
                 if (Build.VERSION.SDK_INT >= 28) AnimatedEgg() else LegacyEgg()
-                IconButton(
+                MemoIconButton(
                     onClick = onDismiss,
                     modifier = Modifier.align(Alignment.TopEnd).padding(6.dp)
                         .background(Color.Black.copy(alpha = 0.55f), CircleShape),
                 ) {
-                    Icon(Icons.Rounded.Close, contentDescription = "关闭彩蛋", tint = Color.White)
+                    MochiLucideIcon("x", contentDescription = "关闭彩蛋", tint = Color.White)
                 }
             }
         }
@@ -59,7 +59,7 @@ private fun BoxScope.AnimatedEgg() {
             }
         }
     }
-    val drawable = animation ?: return CircularProgressIndicator(Modifier.align(Alignment.Center))
+    val drawable = animation ?: return MochiProgressRing(null, Modifier.align(Alignment.Center))
     AndroidView(
         factory = { ImageView(it).apply { contentDescription = "彩蛋动画" } },
         modifier = Modifier.fillMaxSize(),
@@ -81,7 +81,7 @@ private fun BoxScope.LegacyEgg() {
             resources.openRawResource(R.raw.about_easter_egg).use { android.graphics.Movie.decodeStream(it) }
         }
     }
-    val movie = loaded ?: return CircularProgressIndicator(Modifier.align(Alignment.Center))
+    val movie = loaded ?: return MochiProgressRing(null, Modifier.align(Alignment.Center))
     var playing by remember { mutableStateOf(false) }
     LifecycleResumeEffect(movie) {
         playing = true

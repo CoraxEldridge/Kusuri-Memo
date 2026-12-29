@@ -1,5 +1,9 @@
 package com.fangshen.manual.ui.prescription
 
+import com.fangshen.manual.ui.theme.Text
+import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.basic.MochiSurface
+import com.fangshen.manual.ui.components.MemoField
 import ui.feice.mochi.basic.MochiDialogAction
 import ui.feice.mochi.basic.MochiDialogActionRole
 import com.fangshen.manual.core.Drink
@@ -21,10 +25,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -72,11 +72,11 @@ private fun DrugPickerContent(onDismiss: () -> Unit, onPick: (String, String) ->
     var query by remember { mutableStateOf("") }
     var doseFor by remember { mutableStateOf<DrugInfo?>(null) }
 
-    Surface(
+    MochiSurface(
         modifier = Modifier
             .fillMaxSize(),
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        color = MaterialTheme.colorScheme.surface,
+        color = MochiTheme.colorScheme.surface,
     ) {
         Column(
             modifier = Modifier
@@ -85,7 +85,7 @@ private fun DrugPickerContent(onDismiss: () -> Unit, onPick: (String, String) ->
         ) {
             Text(
                 text = "从药库添加药物（" + catalog.count { !it.hiddenFromCatalog } + " 种）",
-                style = MaterialTheme.typography.titleLarge,
+                style = MochiTheme.textStyles.titleLarge,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 17.dp),
             )
@@ -157,11 +157,11 @@ private fun PrescriptionDoseDialog(
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(text = drugName, fontWeight = FontWeight.SemiBold)
                 if (ethanol) DrinkFields(drink) { drink = it }
-                else OutlinedTextField(
+                else MemoField(
                     value = text,
                     onValueChange = { v -> text = v },
-                    label = { Text("剂量（单位：" + unitLabel + "）") },
-                    placeholder = { Text("如 37.5") },
+                    label = "剂量（单位：" + unitLabel + "）",
+                    placeholder = "如 37.5",
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Decimal,

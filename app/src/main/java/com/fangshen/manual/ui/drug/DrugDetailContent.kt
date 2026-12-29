@@ -1,5 +1,7 @@
 package com.fangshen.manual.ui.drug
 
+import com.fangshen.manual.ui.theme.Text
+import ui.feice.mochi.theme.MochiTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,8 +16,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,7 +42,7 @@ fun DrugDetailContent(drug: DrugInfo, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.background)
+            .background(MochiTheme.colorScheme.background)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -58,20 +58,20 @@ fun DrugDetailContent(drug: DrugInfo, modifier: Modifier = Modifier) {
             )
             Text(
                 text = drug.name,
-                style = MaterialTheme.typography.headlineSmall,
+                style = MochiTheme.textStyles.headlineSmall,
                 fontWeight = FontWeight.Bold,
             )
         }
         Text(
             text = "${drug.managementClass.label} · ${drug.route.label}给药 · 半衰期 ${drug.halfLifeHours} 小时",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MochiTheme.textStyles.bodySmall,
+            color = MochiTheme.colorScheme.onSurfaceVariant,
         )
         if (drug.description != null) {
             SectionCard("简介") {
                 Text(
                     text = drug.description,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MochiTheme.textStyles.bodyMedium,
                 )
             }
         }
@@ -80,8 +80,8 @@ fun DrugDetailContent(drug: DrugInfo, modifier: Modifier = Modifier) {
                 drug.attributes.forEach { attr -> AttributeRangeBar(attr) }
                 Text(
                     text = "属性区间为该药在不同剂量/适应症下的示意范围，仅供参考。",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MochiTheme.textStyles.bodySmall,
+                    color = MochiTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
@@ -94,14 +94,14 @@ fun DrugDetailContent(drug: DrugInfo, modifier: Modifier = Modifier) {
                     Spacer(Modifier.height(6.dp))
                     Text(
                         text = "戒断反应：" + it,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MochiTheme.textStyles.bodySmall,
+                        color = MochiTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 Text(
                     text = "成瘾游标线随给药持续向当前浓度移动；停药后低于临界值时将提示戒断风险。",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MochiTheme.textStyles.bodySmall,
+                    color = MochiTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
@@ -138,8 +138,8 @@ fun DrugDetailContent(drug: DrugInfo, modifier: Modifier = Modifier) {
             Text(
                 text = "以下浓度曲线为单室 Bateman 模型的示意推算，固定 V = 50 L，" +
                     "未考虑蛋白结合、代谢产物与非线性蓄积，置信度很低，仅供参考。",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MochiTheme.textStyles.bodySmall,
+                color = MochiTheme.colorScheme.onSurfaceVariant,
             )
         }
         SectionCard("酶") {
@@ -151,8 +151,8 @@ fun DrugDetailContent(drug: DrugInfo, modifier: Modifier = Modifier) {
             ) {
                 Text(
                     text = "无",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MochiTheme.textStyles.bodyMedium,
+                    color = MochiTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
@@ -160,8 +160,8 @@ fun DrugDetailContent(drug: DrugInfo, modifier: Modifier = Modifier) {
             if (drug.rules.isEmpty()) {
                 Text(
                     text = "无",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MochiTheme.textStyles.bodyMedium,
+                    color = MochiTheme.colorScheme.onSurfaceVariant,
                 )
             } else {
                 drug.rules.forEach { rule ->
@@ -173,13 +173,13 @@ fun DrugDetailContent(drug: DrugInfo, modifier: Modifier = Modifier) {
                     ) {
                         Text(
                             text = "剂量 > ${formatDoseBD(rule.threshold)} ${drug.doseUnit.shortLabel}",
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = MochiTheme.textStyles.bodyMedium,
                             modifier = Modifier.weight(1f),
                         )
                         Text(
                             text = "${rule.effectName} ${if (rule.weight > 0) "+" else ""}${rule.weight}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.primary,
+                            style = MochiTheme.textStyles.bodyMedium,
+                            color = MochiTheme.colorScheme.primary,
                         )
                     }
                 }
@@ -203,9 +203,9 @@ fun SectionCard(title: String, content: @Composable () -> Unit) {
         ) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleSmall,
+                style = MochiTheme.textStyles.titleSmall,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.primary,
+                color = MochiTheme.colorScheme.primary,
             )
             content()
         }
@@ -227,8 +227,8 @@ fun TagRow(title: String, tags: List<String>, color: Color) {
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MochiTheme.textStyles.labelLarge,
+            color = MochiTheme.colorScheme.onSurfaceVariant,
         )
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -257,13 +257,13 @@ fun AttributeRangeBar(attr: DrugAttribute, modifier: Modifier = Modifier) {
         ) {
             Text(
                 text = attr.name,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MochiTheme.textStyles.bodyMedium,
                 fontWeight = FontWeight.Medium,
             )
             Text(
                 text = attributeLevelLabel(attr.from) + " — " + attributeLevelLabel(attr.to),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MochiTheme.textStyles.bodySmall,
+                color = MochiTheme.colorScheme.onSurfaceVariant,
             )
         }
         Row(
@@ -276,8 +276,8 @@ fun AttributeRangeBar(attr: DrugAttribute, modifier: Modifier = Modifier) {
             (-1..5).forEach { level ->
                 val hit = level in attr.from..attr.to
                 val color = when {
-                    !hit -> MaterialTheme.colorScheme.surfaceVariant
-                    LocalDarkMode.current -> MaterialTheme.colorScheme.onSurface
+                    !hit -> MochiTheme.colorScheme.surfaceVariant
+                    LocalDarkMode.current -> MochiTheme.colorScheme.onSurface
                     level < 0 -> Color(0xFFD32F2F)
                     else -> Color(0xFF1E5FA8)
                 }
@@ -301,13 +301,13 @@ fun InfoRow(key: String, value: String) {
     ) {
         Text(
             text = key,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MochiTheme.textStyles.bodyMedium,
+            color = MochiTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.width(96.dp),
         )
         Text(
             text = value,
-            style = MaterialTheme.typography.bodyMedium,
+            style = MochiTheme.textStyles.bodyMedium,
         )
     }
 }

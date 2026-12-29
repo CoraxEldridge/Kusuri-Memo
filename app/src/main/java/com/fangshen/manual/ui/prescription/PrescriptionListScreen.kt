@@ -1,5 +1,14 @@
 package com.fangshen.manual.ui.prescription
 
+import ui.feice.mochi.icons.MochiLucideIcon
+import com.fangshen.manual.ui.theme.Text
+import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.basic.MochiToastHost
+import ui.feice.mochi.basic.rememberMochiToastState
+import com.fangshen.manual.ui.components.MemoPage
+import com.fangshen.manual.ui.components.MemoField
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.navigation.MochiBackButton
 import ui.feice.mochi.basic.MochiDialogAction
 import ui.feice.mochi.basic.MochiDialogActionRole
 import com.fangshen.manual.ui.components.ConfirmDialog
@@ -16,19 +25,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.ArrowBack
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import com.fangshen.manual.ui.components.MemoIconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -40,7 +36,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -52,7 +47,6 @@ import com.fangshen.manual.ui.components.MemoTextButton
 import com.fangshen.manual.util.LongCapture
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PrescriptionListScreen(
     onBack: () -> Unit,
@@ -66,8 +60,8 @@ fun PrescriptionListScreen(
     var actionTarget by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val captureScope = rememberCoroutineScope()
-    val snackbar = remember { SnackbarHostState() }
-    val feedback = com.fangshen.manual.ui.common.rememberLedgerFeedback(snackbar)
+    val toast = rememberMochiToastState()
+    val feedback = com.fangshen.manual.ui.common.rememberLedgerFeedback(toast)
     PrescriptionRepeatDialog(viewModel, feedback)
 
     // 从编辑页返回时刷新
@@ -80,24 +74,20 @@ fun PrescriptionListScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = { SnackbarHost(snackbar) },
+    MemoPage(
+        containerColor = MochiTheme.colorScheme.background,
+        toastHost = { MochiToastHost(toast) },
         topBar = {
-            TopAppBar(
-                title = { Text("处方", fontWeight = FontWeight.SemiBold) },
-                navigationIcon = {
-                    MemoIconButton(onClick = onBack) {
-                        Icon(Icons.Rounded.ArrowBack, contentDescription = "返回")
-                    }
-                },
+            MochiTitleBar(
+                title = "处方",
+                navigationIcon = { MochiBackButton(onClick = onBack) },
             )
         },
         floatingActionButton = {
             MemoFab(
                 onClick = { showCreate = true },
             ) {
-                Icon(Icons.Rounded.Add, contentDescription = "添加新的处方")
+                MochiLucideIcon("plus", contentDescription = "添加新的处方")
             }
         },
     ) { innerPadding ->
@@ -110,8 +100,8 @@ fun PrescriptionListScreen(
             ) {
                 Text(
                     text = "还没有处方。点右下角 + 创建您的药物组合。",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MochiTheme.textStyles.bodyMedium,
+                    color = MochiTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
@@ -128,8 +118,8 @@ fun PrescriptionListScreen(
                 item(key = "prescription_list_hint") {
                     Text(
                         text = "点击处方即可按所列剂量记入当前时间；长按可编辑、分享或删除。",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MochiTheme.textStyles.bodySmall,
+                        color = MochiTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 4.dp).padding(bottom = 2.dp),
                     )
                 }
@@ -175,7 +165,7 @@ fun PrescriptionListScreen(
                 actionTarget = null
                 captureScope.launch {
                     val shot = viewModel.renderForScreenshot(name) ?: return@launch
-                    LongCapture.capture(context, "处方_" + shot.name.ifEmpty { name }) {
+                    LongCapture.capture(context, "处方_" + shot.name.ifEmpty { name }, onDone = { toast.show(if (it) "已保存到相册" else "截图失败，请重试") }) {
                         PrescriptionForCapture(shot)
                     }
                 }
@@ -230,10 +220,10 @@ private fun CreatePrescriptionDialog(
         onDismissRequest = onDismiss,
         title = "新建处方",
         text = {
-            OutlinedTextField(
+            MemoField(
                 value = name,
                 onValueChange = { name = it },
-                label = { Text("处方名称") },
+                label = "处方名称",
                 singleLine = true,
                 supportingText = { Text("例如：加州火箭燃料、氟奥合剂") },
             )
@@ -272,7 +262,7 @@ private fun PrescriptionActionDialog(
                     Text("分享", textAlign = androidx.compose.ui.text.style.TextAlign.Start)
                 }
                 MemoTextButton(onClick = onDelete, modifier = Modifier.fillMaxWidth()) {
-                    Text("删除", color = MaterialTheme.colorScheme.error)
+                    Text("删除", color = MochiTheme.colorScheme.error)
                 }
             }
         },

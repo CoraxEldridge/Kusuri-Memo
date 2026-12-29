@@ -1,5 +1,20 @@
 package com.fangshen.manual.ui.settings
 
+import ui.feice.mochi.theme.MochiDefaults
+import ui.feice.mochi.icons.MochiLucideIcon
+import com.fangshen.manual.ui.theme.Text
+import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.basic.MochiProgressBar
+import ui.feice.mochi.basic.MochiToastHost
+import ui.feice.mochi.basic.rememberMochiToastState
+import ui.feice.mochi.list.MochiListDefaults
+import com.fangshen.manual.ui.components.MemoPage
+import androidx.compose.foundation.border
+import com.fangshen.manual.ui.components.MemoField
+import ui.feice.mochi.navigation.MochiLargeTitleScaffold
+import ui.feice.mochi.navigation.MochiCompactTitleScaffold
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.navigation.MochiBackButton
 import ui.feice.mochi.basic.MochiDialogAction
 import ui.feice.mochi.basic.MochiDialogActionRole
 import ui.feice.mochi.list.MochiListSection
@@ -11,7 +26,6 @@ import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -30,20 +44,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import com.fangshen.manual.ui.components.MemoIconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -99,7 +100,6 @@ import kotlinx.coroutines.withContext
 import ui.feice.mochi.basic.MochiChip
 import ui.feice.mochi.basic.MochiSurface
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ScheduleListScreen(
     onNavigate: (String) -> Unit,
@@ -111,7 +111,8 @@ fun ScheduleListScreen(
     var now by remember { androidx.compose.runtime.mutableLongStateOf(System.currentTimeMillis()) }
     var precise by remember { mutableStateOf(AlarmScheduler.precise(context)) }
     var requestSettings by remember { mutableStateOf(false) }
-    val showError: (String) -> Unit = { android.widget.Toast.makeText(context, it, android.widget.Toast.LENGTH_LONG).show() }
+    val toast = rememberMochiToastState()
+    val showError: (String) -> Unit = { toast.show(it, durationMillis = 4000) }
     androidx.compose.runtime.LaunchedEffect(Unit) {
         while (true) {
             kotlinx.coroutines.delay(30_000)
@@ -127,23 +128,20 @@ fun ScheduleListScreen(
     }
     var pendingDelete by remember { mutableStateOf<EntryEntity?>(null) }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+    MemoPage(
+        toastHost = { MochiToastHost(toast) },
+        containerColor = MochiTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = { Text("日程", fontWeight = FontWeight.SemiBold) },
-                navigationIcon = {
-                    MemoIconButton(onClick = onBack) {
-                        Icon(Icons.Rounded.ArrowBack, contentDescription = "返回")
-                    }
-                },
+            MochiTitleBar(
+                title = "日程",
+                navigationIcon = { MochiBackButton(onClick = onBack) },
             )
         },
         floatingActionButton = {
             MemoFab(
                 onClick = { onNavigate(Routes.entryNew("SCHEDULE")) },
             ) {
-                Icon(Icons.Rounded.Add, contentDescription = "新建日程")
+                MochiLucideIcon("plus", contentDescription = "新建日程")
             }
         },
     ) { innerPadding ->
@@ -152,7 +150,7 @@ fun ScheduleListScreen(
                 message = "暂无日程。点击右下角按钮新建日程。",
                 modifier = Modifier.padding(innerPadding),
             )
-            return@Scaffold
+            return@MemoPage
         }
         val ordered = remember(items, now) {
             items.map { it to it.nextOccurrence(now) }.sortedBy { it.second ?: Long.MAX_VALUE }
@@ -178,13 +176,13 @@ fun ScheduleListScreen(
                         Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                             Text(
                                 text = entry.title,
-                                style = MaterialTheme.typography.titleMedium,
+                                style = MochiTheme.textStyles.titleMedium,
                                 fontWeight = FontWeight.SemiBold,
                             )
                             Text(
                                 text = formatEventTime(next ?: entry.eventTime, now),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MochiTheme.textStyles.bodySmall,
+                                color = MochiTheme.colorScheme.onSurfaceVariant,
                             )
                             Text(
                                 text = repeatOptions[entry.repeatDays].orEmpty() + " · " + when {
@@ -194,8 +192,8 @@ fun ScheduleListScreen(
                                     !precise -> "非精确提醒，可能延迟"
                                     else -> "提醒已开启"
                                 },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MochiTheme.textStyles.bodySmall,
+                                color = MochiTheme.colorScheme.onSurfaceVariant,
                             )
                             if (!canNotify && entry.notify && next != null) {
                                 MemoTextButton(onClick = { requestSettings = true }) { Text("开启系统通知") }
@@ -211,7 +209,7 @@ fun ScheduleListScreen(
                             },
                         )
                         MemoIconButton(onClick = { pendingDelete = entry }) {
-                            Icon(Icons.Rounded.Delete, contentDescription = "删除")
+                            MochiLucideIcon("trash", contentDescription = "删除")
                         }
                     }
                 }
@@ -247,7 +245,6 @@ fun ScheduleListScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileScreen(
     onBack: () -> Unit,
@@ -258,13 +255,14 @@ fun ProfileScreen(
     var pendingDelete by remember { mutableStateOf<Pair<String, DisorderRecord>?>(null) }
     var infoFor by remember { mutableStateOf<String?>(null) }
 
-    SimpleScaffold(title = "个人画像", onBack = onBack) {
+    MochiLargeTitleScaffold(
+        title = "个人画像",
+        navigationIcon = { MochiBackButton(onClick = onBack) },
+        scrollState = rememberScrollState(),
+        contentSpacing = 8.dp,
+    ) {
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(it)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             MemoCard(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
@@ -274,18 +272,18 @@ fun ProfileScreen(
                 ) {
                     Text(
                         text = "精神障碍统计",
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MochiTheme.textStyles.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                     )
                     Text(
                         text = "共 ${state.total} 项 · 涉及 ${state.usedCategories} / 11 个类别",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MochiTheme.textStyles.bodyMedium,
+                        color = MochiTheme.colorScheme.onSurfaceVariant,
                     )
                     Text(
                         text = "点选具体障碍条目即记入统计；未列出的条目可用卡片右上角 + 自行添加。",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MochiTheme.textStyles.bodySmall,
+                        color = MochiTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
@@ -344,19 +342,20 @@ private fun DisorderChip(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
 ) {
-    Surface(
+    MochiSurface(
         shape = RoundedCornerShape(8.dp),
-        color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
-        contentColor = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
-        border = if (selected) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-        modifier = Modifier.combinedClickable(
+        color = if (selected) MochiTheme.colorScheme.primaryContainer else MochiTheme.colorScheme.surface,
+        contentColor = if (selected) MochiTheme.colorScheme.onPrimaryContainer else MochiTheme.colorScheme.onSurface,
+        modifier = Modifier.then(if (selected) Modifier else Modifier.border(
+            1.dp, MochiTheme.colorScheme.outline, RoundedCornerShape(8.dp),
+        )).combinedClickable(
             onClick = onClick,
             onLongClick = onLongClick,
         ),
     ) {
         Text(
             text = item,
-            style = MaterialTheme.typography.labelLarge,
+            style = MochiTheme.textStyles.labelLarge,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
         )
     }
@@ -383,13 +382,13 @@ private fun PhysicalDataCard(
         ) {
             Text(
                 text = "身体数据",
-                style = MaterialTheme.typography.titleMedium,
+                style = MochiTheme.textStyles.titleMedium,
                 fontWeight = FontWeight.SemiBold,
             )
             Text(
                 text = "用于部分联用预警按性别或体重区间生效；不填则相应条件不触发。",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MochiTheme.textStyles.bodySmall,
+                color = MochiTheme.colorScheme.onSurfaceVariant,
             )
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 MochiChip(
@@ -406,20 +405,20 @@ private fun PhysicalDataCard(
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
+                MemoField(
                     value = weight,
                     readOnly = saving,
                     onValueChange = { weight = it.filter(Char::isDigit).take(3) },
-                    label = { Text("体重 (kg)") },
+                    label = "体重 (kg)",
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.weight(1f),
                 )
-                OutlinedTextField(
+                MemoField(
                     value = height,
                     readOnly = saving,
                     onValueChange = { height = it.filter(Char::isDigit).take(3) },
-                    label = { Text("身高 (cm)") },
+                    label = "身高 (cm)",
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.weight(1f),
@@ -430,8 +429,8 @@ private fun PhysicalDataCard(
                     text = "BMI " + run {
                         if (w != null && h != null && h > 0) String.format("%.1f", w / (h / 100.0) / (h / 100.0)) else "—"
                     },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MochiTheme.textStyles.bodyMedium,
+                    color = MochiTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 MemoButton(primary = true, enabled = changed && !saving, onClick = { onSave(sex, w, h) }) {
@@ -444,7 +443,7 @@ private fun PhysicalDataCard(
                 }
             }
             if (changed && saveState == PhysicalSaveState.FAILED) {
-                Text("保存失败，请重试。", color = MaterialTheme.colorScheme.error)
+                Text("保存失败，请重试。", color = MochiTheme.colorScheme.error)
             }
         }
     }
@@ -468,31 +467,31 @@ private fun DisorderCategoryCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = group.name,
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MochiTheme.textStyles.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.weight(1f),
                 )
-                Surface(
+                MochiSurface(
                     shape = RoundedCornerShape(50),
                     color = if (group.count == 0) {
-                        MaterialTheme.colorScheme.surfaceVariant
+                        MochiTheme.colorScheme.surfaceVariant
                     } else {
-                        MaterialTheme.colorScheme.primaryContainer
+                        MochiTheme.colorScheme.primaryContainer
                     },
                     contentColor = if (group.count == 0) {
-                        MaterialTheme.colorScheme.onSurfaceVariant
+                        MochiTheme.colorScheme.onSurfaceVariant
                     } else {
-                        MaterialTheme.colorScheme.onPrimaryContainer
+                        MochiTheme.colorScheme.onPrimaryContainer
                     },
                 ) {
                     Text(
                         text = group.count.toString(),
-                        style = MaterialTheme.typography.labelMedium,
+                        style = MochiTheme.textStyles.labelMedium,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 2.dp),
                     )
                 }
                 MemoIconButton(onClick = onAdd) {
-                    Icon(Icons.Rounded.Add, contentDescription = "添加" + group.name + "的自定义记录")
+                    MochiLucideIcon("plus", contentDescription = "添加" + group.name + "的自定义记录")
                 }
             }
             FlowRow(
@@ -529,12 +528,12 @@ private fun DisorderInfoDialog(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     text = description ?: "暂无该障碍的简介。",
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MochiTheme.textStyles.bodyMedium,
                 )
                 Text(
                     text = "简介仅供了解，不构成诊断依据；诊断与治疗请遵精神科医师。",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MochiTheme.textStyles.bodySmall,
+                    color = MochiTheme.colorScheme.onSurfaceVariant,
                 )
             }
         },
@@ -557,14 +556,14 @@ private fun DisorderRecordRow(
         ) {
             Text(
                 text = record.name,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MochiTheme.textStyles.bodyMedium,
                 fontWeight = FontWeight.Medium,
             )
             if (record.note.isNotEmpty()) {
                 Text(
                     text = record.note,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MochiTheme.textStyles.bodySmall,
+                    color = MochiTheme.colorScheme.onSurfaceVariant,
                 )
             }
             if (record.time > 0L) {
@@ -572,13 +571,13 @@ private fun DisorderRecordRow(
                     text = remember(record.time) {
                         SimpleDateFormat("yyyy年M月d日", Locale.getDefault()).format(Date(record.time))
                     },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MochiTheme.textStyles.bodySmall,
+                    color = MochiTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
         MemoIconButton(onClick = { onDelete(record) }) {
-            Icon(Icons.Rounded.Delete, contentDescription = "删除")
+            MochiLucideIcon("trash", contentDescription = "删除")
         }
     }
 }
@@ -599,19 +598,19 @@ private fun AddDisorderDialog(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     text = "该类别下未列出的障碍可在此自行添加。",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MochiTheme.textStyles.bodySmall,
+                    color = MochiTheme.colorScheme.onSurfaceVariant,
                 )
-                OutlinedTextField(
+                MemoField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("障碍名称（如：重度抑郁障碍）") },
+                    label = "障碍名称（如：重度抑郁障碍）",
                     singleLine = true,
                 )
-                OutlinedTextField(
+                MemoField(
                     value = note,
                     onValueChange = { note = it },
-                    label = { Text("备注（可选）") },
+                    label = "备注（可选）",
                     singleLine = true,
                 )
             }
@@ -806,7 +805,6 @@ class DataManagementViewModel(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DataManagementScreen(
     onBack: () -> Unit,
@@ -835,24 +833,25 @@ fun DataManagementScreen(
     viewModel.progress?.let { label ->
         MemoDialog(
             onDismissRequest = {},
-            text = { Column { Text(label); androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth()) } },
+            text = { Column { Text(label); MochiProgressBar(Modifier.fillMaxWidth()) } },
         )
     }
 
-    SimpleScaffold(title = "数据管理", onBack = onBack) {
+    MochiCompactTitleScaffold(
+        title = "数据管理",
+        navigationIcon = { MochiBackButton(onClick = onBack) },
+        scrollState = scroll,
+        contentSpacing = 12.dp,
+    ) {
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(it)
-                .verticalScroll(scroll)
-                .padding(16.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (dataMessage != null) {
                 MochiListSection(animateHeight = false) {
                     Text(
                         text = dataMessage,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MochiTheme.textStyles.bodyMedium,
                         modifier = Modifier.padding(16.dp),
                     )
                 }
@@ -860,10 +859,10 @@ fun DataManagementScreen(
             LegacyMigration(firstLaunch = false)
             MochiListSection(animateHeight = false) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("自动备份", style = MaterialTheme.typography.titleMedium)
+                    Text("自动备份", style = MochiTheme.textStyles.titleMedium)
                     Text("选择手机中的专用文件夹后，数据变更会自动保存为完整 ZIP，保留最近两份。备份未加密，关闭同步后已保存的文件仍会保留。可通过「导入备份」恢复。",
-                        style = MaterialTheme.typography.bodyMedium)
-                    Text(syncStatus, style = MaterialTheme.typography.bodySmall)
+                        style = MochiTheme.textStyles.bodyMedium)
+                    Text(syncStatus, style = MochiTheme.textStyles.bodySmall)
                     MemoTextButton(onClick = { folderPicker.launch(null) }) {
                         Text(if (syncing) "更换目录" else "选择目录并开启同步")
                     }
@@ -1007,7 +1006,7 @@ fun DataManagementScreen(
                     if (candidate.bundle == null && candidate.snapshot == null) {
                         Text("JSON 只保留附件链接，换机后可能无法打开。处方和报告保持不变。")
                     } else {
-                        Text("覆盖会同时替换本机处方和报告。", color = MaterialTheme.colorScheme.error)
+                        Text("覆盖会同时替换本机处方和报告。", color = MochiTheme.colorScheme.error)
                     }
                     if (candidate.snapshot == null) {
                         Text("合并保留本机设置、同名文件和已有记录，补充新内容。冲突的自建药物会阻止合并。")
@@ -1038,13 +1037,13 @@ private fun DataCard(
         ) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleMedium,
+                style = MochiTheme.textStyles.titleMedium,
                 fontWeight = FontWeight.SemiBold,
             )
             Text(
                 text = description,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MochiTheme.textStyles.bodyMedium,
+                color = MochiTheme.colorScheme.onSurfaceVariant,
             )
             MemoButton(
                 onClick = onClick,
@@ -1053,7 +1052,6 @@ private fun DataCard(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AboutScreen(onBack: () -> Unit) {
     var showEgg by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
@@ -1066,17 +1064,18 @@ fun AboutScreen(onBack: () -> Unit) {
             taps = 0
         }
     }
-    SimpleScaffold(title = "关于", onBack = onBack) {
+    MochiLargeTitleScaffold(
+        title = "关于",
+        navigationIcon = { MochiBackButton(onClick = onBack) },
+        scrollState = rememberScrollState(),
+        contentSpacing = 12.dp,
+    ) {
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(it)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             MochiSurface(
-                color = MaterialTheme.colorScheme.surfaceContainer,
+                color = MochiDefaults.groupedContainer(),
                 onClick = {
                     val now = android.os.SystemClock.elapsedRealtime()
                     taps = if (now - lastTap > 2_000L) 1 else taps + 1
@@ -1092,7 +1091,7 @@ fun AboutScreen(onBack: () -> Unit) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = "Kusuri Memo",
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MochiTheme.textStyles.titleLarge,
                         fontWeight = FontWeight.SemiBold,
                     )
                     Text(
@@ -1100,19 +1099,19 @@ fun AboutScreen(onBack: () -> Unit) {
                             3, 4 -> "再点 ${5 - taps} 次就能发现彩蛋"
                             else -> "版本 ${com.fangshen.manual.BuildConfig.VERSION_NAME} · ${com.fangshen.manual.BuildConfig.APPLICATION_ID}"
                         },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MochiTheme.textStyles.bodyMedium,
+                        color = MochiTheme.colorScheme.onSurfaceVariant,
                     )
                     Text(
                         text = "一款面向精神科病人的药物手册类应用：记录服药与各类台账条目，" +
                             "示意性地推算血药浓度与效应权重变化，并提供代谢酶层面的相互作用提示。",
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MochiTheme.textStyles.bodyMedium,
                     )
                     Text(
                         text = "全部推算均为示意级模型（单室 Bateman 方程、效应线规则、简单权重抵消），" +
                             "未考虑临床药理学的完整复杂性，置信度很低。应用的核心价值是记录本身。",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MochiTheme.textStyles.bodyMedium,
+                        color = MochiTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
@@ -1121,30 +1120,30 @@ fun AboutScreen(onBack: () -> Unit) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DisclaimerScreen(onBack: () -> Unit) {
-    SimpleScaffold(title = "免责声明", onBack = onBack) {
+    MochiCompactTitleScaffold(
+        title = "免责声明",
+        navigationIcon = { MochiBackButton(onClick = onBack) },
+        scrollState = rememberScrollState(),
+        contentSpacing = 12.dp,
+    ) {
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(it)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             MemoCard(
                 shape = RoundedCornerShape(20.dp),
-                colors = androidx.compose.material3.CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.errorContainer,
-                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                colors = MochiListDefaults.colors(
+                    container = MochiTheme.colorScheme.errorContainer,
+                    content = MochiTheme.colorScheme.onErrorContainer,
                 ),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = "重要提示：请先阅读",
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MochiTheme.textStyles.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                     )
                     Text(
@@ -1153,37 +1152,15 @@ fun DisclaimerScreen(onBack: () -> Unit) {
                             "示意级别的简化模型，存在大量假设（固定表观分布容积、线性药代动力学、" +
                             "简单权重抵消等），置信度很低，仅可作为记录的视觉辅助，" +
                             "绝不能作为调整剂量、停药或合用药物的依据。",
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MochiTheme.textStyles.bodyMedium,
                     )
                     Text(
                         text = "用药请务必遵医嘱。如出现严重不适、自杀冲动或中毒表现，请立即寻求专业医疗帮助。",
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MochiTheme.textStyles.bodyMedium,
                         fontWeight = FontWeight.SemiBold,
                     )
                 }
             }
         }
     }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun SimpleScaffold(
-    title: String,
-    onBack: () -> Unit,
-    content: @Composable (androidx.compose.foundation.layout.PaddingValues) -> Unit,
-) {
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            TopAppBar(
-                title = { Text(title, fontWeight = FontWeight.SemiBold) },
-                navigationIcon = {
-                    MemoIconButton(onClick = onBack) {
-                        Icon(Icons.Rounded.ArrowBack, contentDescription = "返回")
-                    }
-                },
-            )
-        },
-    ) { innerPadding -> content(innerPadding) }
 }

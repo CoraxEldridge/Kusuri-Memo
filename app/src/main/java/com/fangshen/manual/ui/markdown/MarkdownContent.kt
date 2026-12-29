@@ -1,5 +1,8 @@
 package com.fangshen.manual.ui.markdown
 
+import com.fangshen.manual.ui.theme.Text
+import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.basic.MochiHorizontalDivider
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -14,8 +17,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -29,7 +30,6 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.SpanStyle
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.foundation.text.ClickableText
 import kotlinx.coroutines.launch
 
@@ -168,7 +168,7 @@ fun MarkdownDoc(
                 is MdBlock.Heading -> item(key = "h$index") {
                     Text(
                         text = block.text,
-                        style = if (block.level == 2) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium,
+                        style = if (block.level == 2) MochiTheme.textStyles.titleLarge else MochiTheme.textStyles.titleMedium,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 6.dp),
                     )
@@ -192,11 +192,11 @@ fun MarkdownDoc(
                             .fillMaxHeight()
                             .width(4.dp)
                             .clip(RoundedCornerShape(2.dp))
-                            .background(MaterialTheme.colorScheme.outlineVariant)) {}
+                            .background(MochiTheme.colorScheme.outlineVariant)) {}
                         Text(
                             text = parseInlineMd(block.text),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MochiTheme.textStyles.bodyMedium,
+                            color = MochiTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.weight(1f),
                         )
                     }
@@ -205,7 +205,7 @@ fun MarkdownDoc(
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
                         block.items.forEach { item ->
                             Row(modifier = Modifier.fillMaxWidth()) {
-                                Text("·  ", style = MaterialTheme.typography.bodyLarge)
+                                Text("·  ", style = MochiTheme.textStyles.bodyLarge)
                                 InlineLine(
                                     segments = item,
                                     onAnchor = { h -> headingIndexes[h]?.let { idx ->
@@ -246,7 +246,7 @@ private fun InlineLine(
     onDocJump: (String, String?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val linkColor = MaterialTheme.colorScheme.primary
+    val linkColor = MochiTheme.colorScheme.primary
     val styled = remember(segments, linkColor) {
         buildAnnotatedString {
             segments.forEach { seg ->
@@ -272,7 +272,7 @@ private fun InlineLine(
     }
     ClickableText(
         text = styled,
-        style = MaterialTheme.typography.bodyLarge,
+        style = MochiTheme.textStyles.bodyLarge,
         modifier = modifier.fillMaxWidth(),
         onClick = { offset ->
             val anchorHit = styled.getStringAnnotations(TAG_ANCHOR, offset, offset).firstOrNull()
@@ -309,7 +309,7 @@ private fun MdTableView(
                 Box(modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .background(MochiTheme.colorScheme.surfaceVariant)
                     .padding(8.dp)) {
                     InlineLine(cell, onAnchor, onDocJump)
                 }
@@ -318,10 +318,10 @@ private fun MdTableView(
                 Box(modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    .background(MaterialTheme.colorScheme.surfaceVariant)) {}
+                    .background(MochiTheme.colorScheme.surfaceVariant)) {}
             }
         }
-        HorizontalDivider()
+        MochiHorizontalDivider()
         table.rows.forEach { row ->
             Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
                 row.forEachIndexed { col, cell ->
@@ -331,7 +331,7 @@ private fun MdTableView(
                 }
                 repeat(cols - row.size) { Box(modifier = Modifier.weight(1f).fillMaxHeight()) {} }
             }
-            HorizontalDivider()
+            MochiHorizontalDivider()
         }
     }
 }

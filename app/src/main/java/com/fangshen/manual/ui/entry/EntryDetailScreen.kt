@@ -1,5 +1,13 @@
 package com.fangshen.manual.ui.entry
 
+import ui.feice.mochi.icons.MochiLucideIcon
+import com.fangshen.manual.ui.theme.Text
+import ui.feice.mochi.theme.MochiTheme
+import com.fangshen.manual.ui.components.MemoPage
+import ui.feice.mochi.basic.MochiPopoverBox
+import com.fangshen.manual.ui.components.MemoTextButton
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.navigation.MochiBackButton
 import android.content.Context
 import android.media.MediaPlayer
 import android.net.Uri
@@ -12,19 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Stop
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import com.fangshen.manual.ui.components.MemoIconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -50,7 +46,6 @@ import com.fangshen.manual.ui.components.MemoCard
 import com.fangshen.manual.ui.components.MemoTextButton
 import com.fangshen.manual.ui.navigation.Routes
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EntryDetailScreen(
     onNavigate: (String) -> Unit,
@@ -61,22 +56,33 @@ fun EntryDetailScreen(
     val context = LocalContext.current
     var showDelete by remember { mutableStateOf(false) }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+    MemoPage(
+        containerColor = MochiTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = { Text(EntryType.fromName(entry?.type).label) },
-                navigationIcon = {
-                    MemoIconButton(onClick = onBack) {
-                        Icon(Icons.Rounded.ArrowBack, contentDescription = "返回")
-                    }
-                },
+            MochiTitleBar(
+                title = EntryType.fromName(entry?.type).label,
+                navigationIcon = { MochiBackButton(onClick = onBack) },
                 actions = {
-                    MemoIconButton(onClick = { entry?.let { onNavigate(Routes.entryEdit(it.id)) } }) {
-                        Icon(Icons.Rounded.Edit, contentDescription = "编辑")
-                    }
-                    MemoIconButton(onClick = { showDelete = true }) {
-                        Icon(Icons.Rounded.Delete, contentDescription = "删除")
+                    var expanded by remember { mutableStateOf(false) }
+                    MochiPopoverBox(
+                        expanded = expanded,
+                        onExpandedChange = { expanded = it },
+                        popover = {
+                            MemoTextButton(onClick = {
+                                expanded = false
+                                entry?.let { onNavigate(Routes.entryEdit(it.id)) }
+                            }, modifier = Modifier.fillMaxWidth()) { Text("编辑记录") }
+                            MemoTextButton(onClick = {
+                                expanded = false
+                                showDelete = true
+                            }, modifier = Modifier.fillMaxWidth()) {
+                                Text("删除记录", color = MochiTheme.colorScheme.error)
+                            }
+                        },
+                    ) {
+                        MemoIconButton(onClick = { expanded = true }) {
+                            MochiLucideIcon("ellipsis-vertical", contentDescription = "更多操作")
+                        }
                     }
                 },
             )
@@ -85,7 +91,7 @@ fun EntryDetailScreen(
         val e = entry
         if (e == null) {
             EmptyState(message = "正在加载条目…", modifier = Modifier.padding(innerPadding))
-            return@Scaffold
+            return@MemoPage
         }
         Column(
             modifier = Modifier
@@ -97,27 +103,27 @@ fun EntryDetailScreen(
         ) {
             Text(
                 text = e.title,
-                style = MaterialTheme.typography.headlineSmall,
+                style = MochiTheme.textStyles.headlineSmall,
                 fontWeight = FontWeight.SemiBold,
             )
             Text(
                 text = "${EntryType.fromName(e.type).label} · ${formatFullDateTime(e.eventTime)}",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MochiTheme.textStyles.bodySmall,
+                color = MochiTheme.colorScheme.onSurfaceVariant,
             )
             if (e.type == "DOSE") {
                 val unit = DoseUnit.fromName(e.doseUnit)
                 Text(
                     text = "剂量：${com.fangshen.manual.core.formatDoseBD(e.doseAmount?.toBigDecimalOrNull() ?: java.math.BigDecimal.ZERO)} ${unit.shortLabel}（${Route.fromName(e.route).label}）",
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = MochiTheme.textStyles.bodyLarge,
                 )
             }
             if (e.type == "SCHEDULE") {
                 Text(
                     text = com.fangshen.manual.alarm.repeatOptions[e.repeatDays].orEmpty() +
                         if (e.notify) " · 已设置到点提醒" else " · 未设置提醒",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MochiTheme.textStyles.bodyMedium,
+                    color = MochiTheme.colorScheme.onSurfaceVariant,
                 )
             }
             e.content?.takeIf { it.isNotBlank() }?.let { content ->
@@ -127,7 +133,7 @@ fun EntryDetailScreen(
                 ) {
                     Text(
                         text = content,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MochiTheme.textStyles.bodyMedium,
                         modifier = Modifier.padding(16.dp),
                     )
                 }
@@ -213,8 +219,8 @@ private fun AttachmentViewer(
                             }
                         }
                     }) {
-                        Icon(
-                            imageVector = if (playing) Icons.Rounded.Stop else Icons.Rounded.PlayArrow,
+                        MochiLucideIcon(
+                            name = if (playing) "square" else "play",
                             contentDescription = null,
                         )
                         Text(if (playing) "停止" else "播放", modifier = Modifier.padding(start = 8.dp))

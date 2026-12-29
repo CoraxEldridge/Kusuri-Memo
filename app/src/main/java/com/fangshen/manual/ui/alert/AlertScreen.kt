@@ -1,5 +1,16 @@
 package com.fangshen.manual.ui.alert
 
+import ui.feice.mochi.icons.MochiLucideIcon
+import com.fangshen.manual.ui.theme.Text
+import ui.feice.mochi.theme.MochiTheme
+import com.fangshen.manual.ui.components.MemoPage
+import ui.feice.mochi.basic.MochiPopoverBox
+import com.fangshen.manual.ui.components.MemoField
+import androidx.compose.foundation.clickable
+import ui.feice.mochi.basic.MochiSuggestionField
+import kotlinx.collections.immutable.toImmutableList
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.navigation.MochiBackButton
 import ui.feice.mochi.basic.MochiDialogAction
 import ui.feice.mochi.basic.MochiDialogActionRole
 import com.fangshen.manual.ui.components.ConfirmDialog
@@ -14,24 +25,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Remove
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.Icon
 import com.fangshen.manual.ui.components.MemoIconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -138,7 +132,6 @@ class AlertViewModel(application: Application) : AndroidViewModel(application) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AlertScreen(
     onBack: () -> Unit,
@@ -148,27 +141,18 @@ fun AlertScreen(
     var editing by remember { mutableStateOf<AlertRule?>(null) }
     var pendingDelete by remember { mutableStateOf<AlertRule?>(null) }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+    MemoPage(
+        containerColor = MochiTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = { Text("预警", fontWeight = FontWeight.SemiBold) },
-                navigationIcon = {
-                    MemoIconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回")
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    navigationIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                ),
+            MochiTitleBar(
+                title = "预警",
+                navigationIcon = { MochiBackButton(onClick = onBack) },
             )
         },
         floatingActionButton = {
             MemoFab(
                 onClick = { editing = AlertRule(id = 0, name = "", drug = "", effect = "", weight = 1) },
-            ) { Icon(Icons.Rounded.Add, contentDescription = "添加预警规则") }
+            ) { MochiLucideIcon("plus", contentDescription = "添加预警规则") }
         },
     ) { padding ->
         LazyColumn(
@@ -187,7 +171,7 @@ fun AlertScreen(
                     ) {
                         Text(
                             "对联用药物或特定画像进行预警",
-                            style = MaterialTheme.typography.titleMedium,
+                            style = MochiTheme.textStyles.titleMedium,
                             fontWeight = FontWeight.SemiBold,
                         )
                         Text(
@@ -195,8 +179,8 @@ fun AlertScreen(
                                 "· 画像：某药生效且画像命中所选障碍时加权，如「选择性血清素再摄取抑制剂 与 双相 → 躁狂」。\n" +
                                 "每个条件既可填具体药物，也可填标签（镇痛剂、镇静剂、选择性血清素再摄取抑制剂等）；" +
                                 "画像条件可选类别或具体障碍条目。生效后权重会并入主页效应流。",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MochiTheme.textStyles.bodyMedium,
+                            color = MochiTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
@@ -216,8 +200,8 @@ fun AlertScreen(
                 item {
                     Text(
                         "暂无预警规则。点击右下角 + 添加一条。",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MochiTheme.textStyles.bodyMedium,
+                        color = MochiTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(vertical = 24.dp),
                     )
                 }
@@ -267,23 +251,23 @@ private fun AlertRuleCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = rule.name,
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MochiTheme.textStyles.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.weight(1f),
                 )
                 MemoSwitch(label = "启用规则：${rule.name}", checked = rule.enabled, onCheckedChange = { onToggle() })
                 MemoIconButton(onClick = onDelete) {
-                    Icon(Icons.Rounded.Delete, contentDescription = "删除")
+                    MochiLucideIcon("trash", contentDescription = "删除")
                 }
             }
             Text(
                 text = ruleConditionText(rule, drugNames),
-                style = MaterialTheme.typography.bodyMedium,
+                style = MochiTheme.textStyles.bodyMedium,
             )
             Text(
                 text = "效应 ${rule.effect} ${if (rule.weight >= 0) "+" else ""}${rule.weight}",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MochiTheme.textStyles.bodySmall,
+                color = MochiTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
@@ -313,7 +297,6 @@ private fun ruleConditionText(rule: AlertRule, drugNames: List<String>): String 
     return if (extra.isEmpty()) cond else cond + " " + extra
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AlertRuleDialog(
     rule: AlertRule,
@@ -342,10 +325,10 @@ private fun AlertRuleDialog(
         title = if (rule.id == 0L) "添加预警规则" else "编辑预警规则",
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(
+                MemoField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("规则名称") },
+                    label = "规则名称",
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -354,7 +337,7 @@ private fun AlertRuleDialog(
                     onProfileChange = { isProfile = it },
                 )
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("条件一", style = MaterialTheme.typography.labelLarge)
+                    Text("条件一", style = MochiTheme.textStyles.labelLarge)
                     SideKindToggle(isTag = aIsTag, onToggle = { aIsTag = it })
                 }
                 if (aIsTag) {
@@ -381,7 +364,7 @@ private fun AlertRuleDialog(
                     )
                 } else {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("条件二", style = MaterialTheme.typography.labelLarge)
+                        Text("条件二", style = MochiTheme.textStyles.labelLarge)
                         SideKindToggle(isTag = bIsTag, onToggle = { bIsTag = it })
                     }
                     if (bIsTag) {
@@ -406,7 +389,7 @@ private fun AlertRuleDialog(
                     onValueChange = { effect = it },
                 )
                 // v5 画像条件（可选）：性别与体重区间
-                Text("附加条件（可空）", style = MaterialTheme.typography.labelLarge)
+                Text("附加条件（可空）", style = MochiTheme.textStyles.labelLarge)
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -426,18 +409,18 @@ private fun AlertRuleDialog(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    OutlinedTextField(
+                    MemoField(
                         value = weightMin,
                         onValueChange = { weightMin = it.filter(Char::isDigit).take(3) },
-                        label = { Text("体重≥(kg)") },
+                        label = "体重≥(kg)",
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.weight(1f),
                     )
-                    OutlinedTextField(
+                    MemoField(
                         value = weightMax,
                         onValueChange = { weightMax = it.filter(Char::isDigit).take(3) },
-                        label = { Text("体重≤(kg)") },
+                        label = "体重≤(kg)",
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.weight(1f),
@@ -447,18 +430,18 @@ private fun AlertRuleDialog(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Text("权重", style = MaterialTheme.typography.bodyMedium)
+                    Text("权重", style = MochiTheme.textStyles.bodyMedium)
                     MemoIconButton(onClick = { weight = (weight - 1).coerceIn(-9, 9) }) {
-                        Icon(Icons.Rounded.Remove, contentDescription = "减少")
+                        MochiLucideIcon("minus", contentDescription = "减少")
                     }
                     Text(
                         text = if (weight >= 0) "+$weight" else weight.toString(),
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MochiTheme.textStyles.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(horizontal = 8.dp),
                     )
                     MemoIconButton(onClick = { weight = (weight + 1).coerceIn(-9, 9) }) {
-                        Icon(Icons.Rounded.Add, contentDescription = "增加")
+                        MochiLucideIcon("plus", contentDescription = "增加")
                     }
                 }
             }
@@ -525,7 +508,6 @@ private fun SideKindToggle(isTag: Boolean, onToggle: (Boolean) -> Unit) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DropdownField(
     label: String,
@@ -534,68 +516,25 @@ private fun DropdownField(
     onValueChange: (String) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    ExposedDropdownMenuBox(
-        expanded = expanded,
-        onExpandedChange = { expanded = it },
-    ) {
-        OutlinedTextField(
-            value = value,
-            onValueChange = {},
-            readOnly = true,
-            label = { Text(label) },
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-            modifier = Modifier
-                .fillMaxWidth()
-                .menuAnchor(),
-        )
-        ExposedDropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-        ) {
-            options.forEach { option ->
-                DropdownMenuItem(
-                    text = { Text(option) },
-                    onClick = { onValueChange(option); expanded = false },
-                )
-            }
+    MochiPopoverBox(expanded, { expanded = it }, popover = {
+        options.forEach { option ->
+            MemoTextButton(onClick = { onValueChange(option); expanded = false }) { Text(option) }
         }
+    }) {
+        MemoField(value, {}, label, Modifier.fillMaxWidth().clickable { expanded = true },
+            readOnly = true, trailingIcon = { Text("▾") })
     }
 }
 
 /****** 效应名：可输入或从已知效应中选择 ******/
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun EffectField(
     value: String,
     options: List<String>,
     onValueChange: (String) -> Unit,
 ) {
-    var expanded by remember { mutableStateOf(false) }
-    ExposedDropdownMenuBox(
-        expanded = expanded,
-        onExpandedChange = { expanded = it },
-    ) {
-        OutlinedTextField(
-            value = value,
-            onValueChange = { onValueChange(it); expanded = true },
-            label = { Text("效应（如：躁狂/呼吸抑制）") },
-            singleLine = true,
-            modifier = Modifier
-                .fillMaxWidth()
-                .menuAnchor(),
-        )
-        ExposedDropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-        ) {
-            options.forEach { option ->
-                DropdownMenuItem(
-                    text = { Text(option) },
-                    onClick = { onValueChange(option); expanded = false },
-                )
-            }
-        }
-    }
+    Text("效应（如：躁狂/呼吸抑制）")
+    MochiSuggestionField(value, onValueChange, options.toImmutableList(), Modifier.fillMaxWidth())
 }
 
 /** 自定义联用配对：药物A × 药物B → 标题+提示，可在预警页增删改 */
@@ -611,14 +550,14 @@ private fun CustomInteractionSection() {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
             text = "自定义联用配对",
-            style = MaterialTheme.typography.titleMedium,
+            style = MochiTheme.textStyles.titleMedium,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(top = 8.dp),
         )
         Text(
             "两条药物（或标签）同时生效时给出预警。条件可填药名或标签名。",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MochiTheme.textStyles.bodyMedium,
+            color = MochiTheme.colorScheme.onSurfaceVariant,
         )
         pairs.forEach { pair ->
             MemoCard(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
@@ -629,13 +568,13 @@ private fun CustomInteractionSection() {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             pair.title.ifBlank { pair.matcherA + " × " + pair.matcherB },
-                            style = MaterialTheme.typography.titleSmall,
+                            style = MochiTheme.textStyles.titleSmall,
                             fontWeight = FontWeight.SemiBold,
                         )
                         Text(
                             pair.message,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MochiTheme.textStyles.bodySmall,
+                            color = MochiTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                     MemoSwitch(
@@ -647,7 +586,7 @@ private fun CustomInteractionSection() {
                         },
                     )
                     MemoIconButton(onClick = { deleting = pair }) {
-                        Icon(Icons.Rounded.Close, contentDescription = "删除配对")
+                        MochiLucideIcon("x", contentDescription = "删除配对")
                     }
                 }
             }
@@ -680,7 +619,6 @@ private fun CustomInteractionSection() {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CustomInteractionDialog(
     initial: CustomInteraction,
@@ -696,28 +634,28 @@ private fun CustomInteractionDialog(
         title = "联用配对",
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(
+                MemoField(
                     value = a,
                     onValueChange = { a = it },
-                    label = { Text("药物/标签 A") },
+                    label = "药物/标签 A",
                     singleLine = true,
                 )
-                OutlinedTextField(
+                MemoField(
                     value = b,
                     onValueChange = { b = it },
-                    label = { Text("药物/标签 B") },
+                    label = "药物/标签 B",
                     singleLine = true,
                 )
-                OutlinedTextField(
+                MemoField(
                     value = title,
                     onValueChange = { title = it },
-                    label = { Text("标题（如：呼吸抑制）") },
+                    label = "标题（如：呼吸抑制）",
                     singleLine = true,
                 )
-                OutlinedTextField(
+                MemoField(
                     value = message,
                     onValueChange = { message = it },
-                    label = { Text("提示文字") },
+                    label = "提示文字",
                     minLines = 2,
                 )
             }
@@ -742,9 +680,9 @@ private fun BuiltinInteractionSection() {
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
             text = "内置联用预警",
-            style = MaterialTheme.typography.titleMedium,
+            style = MochiTheme.textStyles.titleMedium,
             fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.primary,
+            color = MochiTheme.colorScheme.primary,
             modifier = Modifier.padding(vertical = 6.dp),
         )
         InteractionEngine.BUILTIN_INTERACTIONS.forEach { (title, message) ->
@@ -762,14 +700,14 @@ private fun BuiltinInteractionSection() {
                 ) {
                     Text(
                         text = title,
-                        style = MaterialTheme.typography.titleSmall,
+                        style = MochiTheme.textStyles.titleSmall,
                         fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.error,
+                        color = MochiTheme.colorScheme.error,
                     )
                     Text(
                         text = message,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MochiTheme.textStyles.bodySmall,
+                        color = MochiTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }

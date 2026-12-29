@@ -1,5 +1,13 @@
 package com.fangshen.manual.ui.docs
 
+import ui.feice.mochi.icons.MochiLucideIcon
+import com.fangshen.manual.ui.theme.Text
+import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.basic.MochiToastHost
+import ui.feice.mochi.basic.rememberMochiToastState
+import com.fangshen.manual.ui.components.MemoPage
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.navigation.MochiBackButton
 import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
@@ -11,18 +19,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.PhotoCamera
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import com.fangshen.manual.ui.components.MemoIconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -39,7 +36,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** 文档阅读页：主/次标题 + 前言引用块 + 正文（锚点与跨文档跳转） */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DocReaderScreen(
     docId: String,
@@ -52,32 +48,30 @@ fun DocReaderScreen(
     val view = LocalView.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val snackbar = remember { SnackbarHostState() }
+    val toast = rememberMochiToastState()
 
-    Scaffold(
+    MemoPage(
         topBar = {
-            TopAppBar(
-                title = { Text(doc?.title ?: "文档", fontWeight = FontWeight.SemiBold) },
-                navigationIcon = {
-                    MemoIconButton(onClick = onBack) { Icon(Icons.Rounded.ArrowBack, contentDescription = "返回") }
-                },
+            MochiTitleBar(
+                title = doc?.title ?: "文档",
+                navigationIcon = { MochiBackButton(onClick = onBack) },
                 actions = {
                     MemoIconButton(onClick = {
                         scope.launch {
                             val msg = saveDocScreenshot(context, view, doc?.title ?: "文档")
-                            snackbar.showSnackbar(msg)
+                            toast.show(msg)
                         }
-                    }) { Icon(Icons.Rounded.PhotoCamera, contentDescription = "保存截图到相册") }
+                    }) { MochiLucideIcon("camera", contentDescription = "保存截图到相册") }
                 },
             )
         },
-        snackbarHost = { SnackbarHost(snackbar) },
+        toastHost = { MochiToastHost(toast) },
     ) { padding ->
         if (doc == null) {
             Column(modifier = Modifier.fillMaxSize().padding(padding).padding(24.dp)) {
-                Text("文档不存在", style = MaterialTheme.typography.bodyLarge)
+                Text("文档不存在", style = MochiTheme.textStyles.bodyLarge)
             }
-            return@Scaffold
+            return@MemoPage
         }
         Column(
             modifier = Modifier
@@ -88,14 +82,14 @@ fun DocReaderScreen(
             Column(modifier = Modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     doc.title,
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = MochiTheme.textStyles.headlineSmall,
                     fontWeight = FontWeight.Bold,
                 )
                 if (doc.subtitle.isNotBlank()) {
                     Text(
                         doc.subtitle,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MochiTheme.textStyles.bodyMedium,
+                        color = MochiTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }

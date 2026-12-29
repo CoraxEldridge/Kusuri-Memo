@@ -1,5 +1,10 @@
 package com.fangshen.manual.ui.home
 
+import ui.feice.mochi.icons.MochiLucideIcon
+import com.fangshen.manual.ui.theme.Text
+import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.basic.MochiHorizontalDivider
+import ui.feice.mochi.basic.MochiSurface
 import ui.feice.mochi.basic.MochiDialogAction
 import ui.feice.mochi.basic.MochiDialogActionRole
 import ui.feice.mochi.anim.mochiReduceMotion
@@ -14,9 +19,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.*
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -97,16 +99,16 @@ fun DosingSheet(
                 }
             }
         }
-        Surface(
+        MochiSurface(
             modifier = Modifier.fillMaxWidth().fillMaxHeight(),
             shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         ) {
             Column(Modifier.navigationBarsPadding()) {
                 Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("服药", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold,
+                    Text("服药", style = MochiTheme.textStyles.titleLarge, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.weight(1f))
                     MemoButton(onClick = { chooseTime = true }, enabled = !viewModel.saving) {
-                        Icon(Icons.Rounded.Schedule, contentDescription = "设置服药时间", modifier = Modifier.size(18.dp))
+                        MochiLucideIcon("clock", contentDescription = "设置服药时间", modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(viewModel.recordTime?.let { formatEventTime(it) } ?: "现在")
                     }
@@ -129,7 +131,7 @@ fun DosingSheet(
                                 filter == DrugFilter.RECENT -> "记录服药后，最近服用的药物会显示在这里"
                                 else -> "暂无可选药物"
                             }
-                            Text(hint, modifier = Modifier.padding(12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(hint, modifier = Modifier.padding(12.dp), color = MochiTheme.colorScheme.onSurfaceVariant)
                         }
                         items(filtered, key = { it.id }) { drug ->
                             DrugPickCard(
@@ -145,14 +147,14 @@ fun DosingSheet(
                             )
                         }
                     }
-                    HorizontalDivider(Modifier.padding(top = 4.dp))
+                    MochiHorizontalDivider(Modifier.padding(top = 4.dp))
                     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("待服用（${queue.size}）", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                        Text("待服用（${queue.size}）", style = MochiTheme.textStyles.titleSmall, modifier = Modifier.weight(1f))
                         if (queue.isNotEmpty()) {
-                            Text("点药名调整剂量", style = MaterialTheme.typography.bodySmall)
+                            Text("点药名调整剂量", style = MochiTheme.textStyles.bodySmall)
                             MemoTextButton(onClick = viewModel::clearQueue, enabled = !viewModel.saving) { Text("清空") }
                         } else {
-                            Text("点击加一片，长按自定义", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 12.dp))
+                            Text("点击加一片，长按自定义", style = MochiTheme.textStyles.bodySmall, modifier = Modifier.padding(vertical = 12.dp))
                         }
                     }
                     val drugs = remember(queue, state.drugIndex) { queue.mapNotNull { state.drugIndex[it.drugId] } }
@@ -174,7 +176,7 @@ fun DosingSheet(
                             }
                         }
                     }
-                    viewModel.queueError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                    viewModel.queueError?.let { Text(it, color = MochiTheme.colorScheme.error) }
                     MemoButton(
                         primary = true,
                         onClick = { viewModel.confirmQueue(onRecorded) },
@@ -201,7 +203,7 @@ fun DosingSheet(
                         Text(formatEventTime(time))
                         DateTimePickers(time) { time = it }
                         if (time > System.currentTimeMillis()) {
-                            Text("补录时间不能晚于现在", color = MaterialTheme.colorScheme.error)
+                            Text("补录时间不能晚于现在", color = MochiTheme.colorScheme.error)
                         }
                     }
                 },
@@ -230,7 +232,7 @@ fun DosingSheet(
                         if (draft.drink != null) {
                             Text(
                                 "今日は何を飲む？ ビール、ハイボール、それともシャンパン？",
-                                style = MaterialTheme.typography.bodyMedium,
+                                style = MochiTheme.textStyles.bodyMedium,
                                 modifier = Modifier.padding(bottom = 8.dp),
                             )
                         }
@@ -267,23 +269,23 @@ private fun QueueRow(
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).clickable(enabled = enabled, onClickLabel = "修改剂量和给药途径", onClick = onEdit)
             .padding(vertical = 8.dp)) {
-            Text(drug.name + suffix, style = MaterialTheme.typography.titleSmall)
+            Text(drug.name + suffix, style = MochiTheme.textStyles.titleSmall)
             val label = draft.drink?.label ?: "${draft.text} ${draft.unit.shortLabel}"
-            Text("$label · ${draft.route.label}", style = MaterialTheme.typography.bodySmall)
+            Text("$label · ${draft.route.label}", style = MochiTheme.textStyles.bodySmall)
         }
         if (item.customAmount == null) {
             MemoIconButton(onClick = { onAdjust(-1) }, enabled = enabled && item.tablets > 1) {
-                Icon(Icons.Rounded.Remove, contentDescription = "减少一片")
+                MochiLucideIcon("minus", contentDescription = "减少一片")
             }
             Text("${item.tablets} 片", modifier = Modifier.animateContentSize(tween(if (mochiReduceMotion()) 0 else 120)))
             MemoIconButton(onClick = { onAdjust(1) }, enabled = enabled) {
-                Icon(Icons.Rounded.Add, contentDescription = "增加一片")
+                MochiLucideIcon("plus", contentDescription = "增加一片")
             }
         } else {
-            MemoIconButton(onClick = onEdit, enabled = enabled) { Icon(Icons.Rounded.Edit, contentDescription = "修改剂量") }
+            MemoIconButton(onClick = onEdit, enabled = enabled) { MochiLucideIcon("pencil", contentDescription = "修改剂量") }
         }
         MemoIconButton(onClick = onRemove, enabled = enabled) {
-            Icon(Icons.Rounded.Close, contentDescription = "移除${drug.name}")
+            MochiLucideIcon("x", contentDescription = "移除${drug.name}")
         }
     }
 }

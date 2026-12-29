@@ -1,5 +1,14 @@
 package com.fangshen.manual.ui.entry
 
+import ui.feice.mochi.icons.MochiLucideIcon
+import com.fangshen.manual.ui.theme.Text
+import ui.feice.mochi.theme.MochiTheme
+import com.fangshen.manual.ui.components.MemoPage
+import com.fangshen.manual.ui.components.MemoField
+import com.fangshen.manual.ui.components.MemoTimeDialog
+import com.fangshen.manual.ui.components.MemoDateDialog
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.navigation.MochiBackButton
 import android.Manifest
 import android.app.Application
 import android.content.Context
@@ -20,17 +29,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Mic
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Stop
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import com.fangshen.manual.ui.components.MemoIconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -43,7 +41,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fangshen.manual.core.formatDuration
@@ -56,7 +53,6 @@ import com.fangshen.manual.ui.components.MemoTextButton
 import java.io.File
 import ui.feice.mochi.basic.MochiChip
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EntryEditScreen(
     onBack: () -> Unit,
@@ -124,8 +120,8 @@ fun EntryEditScreen(
             form.error?.let { error ->
                 Text(
                     text = error,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error,
+                    style = MochiTheme.textStyles.bodyMedium,
+                    color = MochiTheme.colorScheme.error,
                 )
             }
             if (viewModel.type.isEmpty()) {
@@ -134,7 +130,7 @@ fun EntryEditScreen(
             }
             val draft = form.dose
             if (draft != null) {
-                Text(form.title, style = MaterialTheme.typography.titleLarge)
+                Text(form.title, style = MochiTheme.textStyles.titleLarge)
                 DoseFields(draft, form.drug) { value ->
                     viewModel.update { it.copy(dose = value, error = null) }
                 }
@@ -142,20 +138,20 @@ fun EntryEditScreen(
                 DateTimePickers(form.eventTime) { time ->
                     viewModel.update { it.copy(eventTime = time, error = null) }
                 }
-            } else OutlinedTextField(
+            } else MemoField(
                 value = form.title,
                 onValueChange = { v -> viewModel.update { it.copy(title = v) } },
-                label = { Text("标题") },
+                label = "标题",
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
-            OutlinedTextField(
+            MemoField(
                 value = form.content,
                 onValueChange = { v -> viewModel.update { it.copy(content = v) } },
-                label = { Text(if (draft != null) "备注" else "内容") },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(120.dp),
+                label = if (draft != null) "备注" else "内容",
+                modifier = Modifier.fillMaxWidth(),
+                minLines = 4,
+                maxLines = 6,
             )
 
             when (EntryType.fromName(viewModel.type)) {
@@ -166,8 +162,8 @@ fun EntryEditScreen(
                         } else {
                             "点击麦克风开始录音"
                         },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MochiTheme.textStyles.bodyMedium,
+                        color = MochiTheme.colorScheme.onSurfaceVariant,
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         MemoButton(
@@ -212,8 +208,8 @@ fun EntryEditScreen(
                             },
                             enabled = hasMicPermission,
                         ) {
-                            Icon(
-                                imageVector = if (recording) Icons.Rounded.Stop else Icons.Rounded.Mic,
+                            MochiLucideIcon(
+                                name = if (recording) "square" else "mic",
                                 contentDescription = if (recording) "停止" else "录音",
                             )
                             Text(
@@ -243,8 +239,8 @@ fun EntryEditScreen(
                                     }
                                 }
                             }) {
-                                Icon(
-                                    imageVector = if (previewPlaying) Icons.Rounded.Stop else Icons.Rounded.PlayArrow,
+                                MochiLucideIcon(
+                                    name = if (previewPlaying) "square" else "play",
                                     contentDescription = null,
                                 )
                                 Text("试听", modifier = Modifier.padding(start = 4.dp))
@@ -254,8 +250,8 @@ fun EntryEditScreen(
                     if (!hasMicPermission) {
                         Text(
                             text = "需要麦克风权限才能录音。请授予 RECORD_AUDIO 权限。",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
+                            style = MochiTheme.textStyles.bodySmall,
+                            color = MochiTheme.colorScheme.error,
                         )
                         MemoTextButton(onClick = { micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO) }) {
                             Text("重新请求权限")
@@ -263,11 +259,11 @@ fun EntryEditScreen(
                     }
                 }
                 EntryType.SCHEDULE -> {
-                    OutlinedTextField(
+                    MemoField(
                         value = formatEventTime(form.eventTime),
                         onValueChange = {},
                         readOnly = true,
-                        label = { Text("日程时间") },
+                        label = "日程时间",
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Row(
@@ -278,12 +274,12 @@ fun EntryEditScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "到点提醒",
-                                style = MaterialTheme.typography.bodyLarge,
+                                style = MochiTheme.textStyles.bodyLarge,
                             )
                             Text(
                                 text = "在日程时间发送通知提醒",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MochiTheme.textStyles.bodySmall,
+                                color = MochiTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                         MemoSwitch(
@@ -346,7 +342,6 @@ fun EntryEditScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun DateTimePickers(
     timeMillis: Long,
@@ -359,52 +354,15 @@ internal fun DateTimePickers(
         MemoTextButton(onClick = { showTime = true }) { Text("选择时间") }
     }
     if (showDate) {
-        val state = androidx.compose.material3.rememberDatePickerState(
-            initialSelectedDateMillis = com.fangshen.manual.core.pickerDay(timeMillis),
-        )
-        androidx.compose.material3.DatePickerDialog(
-            onDismissRequest = { showDate = false },
-            confirmButton = {
-                MemoTextButton(onClick = {
-                    state.selectedDateMillis?.let { onTimeChange(com.fangshen.manual.core.changeLocalDate(timeMillis, it)) }
-                    showDate = false
-                }) { Text("确定") }
-            },
-            dismissButton = {
-                MemoTextButton(onClick = { showDate = false }) { Text("取消") }
-            },
-        ) {
-            androidx.compose.material3.DatePicker(state = state)
+        MemoDateDialog(timeMillis, { showDate = false }) {
+            onTimeChange(it)
+            showDate = false
         }
     }
     if (showTime) {
-        val cal = java.util.Calendar.getInstance().apply { timeInMillis = timeMillis }
-        val state = androidx.compose.material3.rememberTimePickerState(
-            initialHour = cal.get(java.util.Calendar.HOUR_OF_DAY),
-            initialMinute = cal.get(java.util.Calendar.MINUTE),
-            is24Hour = true,
-        )
-        androidx.compose.material3.TimePickerDialog(
-            onDismissRequest = { showTime = false },
-            confirmButton = {
-                MemoTextButton(onClick = {
-                    val newCal = java.util.Calendar.getInstance().apply {
-                        timeInMillis = timeMillis
-                        set(java.util.Calendar.HOUR_OF_DAY, state.hour)
-                        set(java.util.Calendar.MINUTE, state.minute)
-                        set(java.util.Calendar.SECOND, 0)
-                        set(java.util.Calendar.MILLISECOND, 0)
-                    }
-                    onTimeChange(newCal.timeInMillis)
-                    showTime = false
-                }) { Text("确定") }
-            },
-            title = { Text("选择时间") },
-            dismissButton = {
-                MemoTextButton(onClick = { showTime = false }) { Text("取消") }
-            },
-        ) {
-            androidx.compose.material3.TimePicker(state = state)
+        MemoTimeDialog(timeMillis, { showTime = false }) {
+            onTimeChange(it)
+            showTime = false
         }
     }
 }
@@ -424,7 +382,7 @@ private fun AttachmentSummary(
             val (displayName, bitmap) = rememberAttachment(parsed, if (type == "PHOTO") 720 else null)
             Text(
                 text = "附件：" + (displayName ?: "未知"),
-                style = MaterialTheme.typography.bodyMedium,
+                style = MochiTheme.textStyles.bodyMedium,
             )
             if (type == "PHOTO") {
                 bitmap?.let {
@@ -442,23 +400,18 @@ private fun AttachmentSummary(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun EntryScaffold(
     title: String,
     onBack: () -> Unit,
     content: @Composable (androidx.compose.foundation.layout.PaddingValues) -> Unit,
 ) {
-    androidx.compose.material3.Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+    MemoPage(
+        containerColor = MochiTheme.colorScheme.background,
         topBar = {
-            androidx.compose.material3.TopAppBar(
-                title = { Text(title, fontWeight = FontWeight.SemiBold) },
-                navigationIcon = {
-                    MemoIconButton(onClick = onBack) {
-                        Icon(Icons.Rounded.ArrowBack, contentDescription = "返回")
-                    }
-                },
+            MochiTitleBar(
+                title = title,
+                navigationIcon = { MochiBackButton(onClick = onBack) },
             )
         },
     ) { innerPadding -> content(innerPadding) }

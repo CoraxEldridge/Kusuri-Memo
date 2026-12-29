@@ -1,5 +1,8 @@
 package com.fangshen.manual.ui.home
 
+import ui.feice.mochi.theme.MochiDefaults
+import com.fangshen.manual.ui.theme.Text
+import ui.feice.mochi.theme.MochiTheme
 import com.fangshen.manual.core.drink
 
 import com.fangshen.manual.ui.theme.drugMarkerColor
@@ -21,8 +24,6 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import ui.feice.mochi.basic.MochiSurface
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -55,21 +56,21 @@ fun EntryCard(
     drug: DrugInfo?,
     now: Long,
     onClick: () -> Unit,
-    onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
     nameSuffix: String = "",
 ) {
     val barColor = if (entry.type == "DOSE") {
-        drug?.let { drugMarkerColor(Color(com.fangshen.manual.model.SubjectiveTagColors.colorOf(it))) } ?: MaterialTheme.colorScheme.primary
+        drug?.let { drugMarkerColor(Color(com.fangshen.manual.model.SubjectiveTagColors.colorOf(it))) } ?: MochiTheme.colorScheme.primary
     } else {
-        MaterialTheme.colorScheme.outline
+        MochiTheme.colorScheme.outline
     }
     MochiSurface(
         shape = RoundedCornerShape(16.dp),
-        color = if (LocalDarkMode.current) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surfaceVariant,
+        color = MochiDefaults.groupedContainer(),
+        contentColor = MochiTheme.colorScheme.onSurface,
         modifier = modifier
             .fillMaxWidth()
-            .pressableCard(onClick, onLongClick),
+            .pressableCard(onClick),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -94,13 +95,13 @@ fun EntryCard(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             text = drug?.name ?: entry.title,
-                            style = MaterialTheme.typography.titleMedium,
+                            style = MochiTheme.textStyles.titleMedium,
                             fontWeight = FontWeight.SemiBold,
                         )
                         if (nameSuffix.isNotEmpty()) {
                             Text(
                                 text = annotatedArrows(nameSuffix, LocalDarkMode.current),
-                                style = MaterialTheme.typography.titleMedium,
+                                style = MochiTheme.textStyles.titleMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier.graphicsLayer {
                                     alpha = arrowAlpha?.value ?: 1f
@@ -110,8 +111,8 @@ fun EntryCard(
                     }
                     Text(
                         text = formatEventTime(entry.eventTime, now),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MochiTheme.textStyles.bodySmall,
+                        color = MochiTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 Column(
@@ -120,13 +121,13 @@ fun EntryCard(
                 ) {
                     Text(
                         text = entry.drink()?.label ?: (formatDoseBD(entry.doseAmount?.toBigDecimalOrNull() ?: java.math.BigDecimal.ZERO) + " " + doseUnitShort(entry.doseUnit)),
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MochiTheme.textStyles.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                     )
                     Text(
                         text = Route.fromName(entry.route).label,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MochiTheme.textStyles.bodySmall,
+                        color = MochiTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             } else {
@@ -136,19 +137,19 @@ fun EntryCard(
                 ) {
                     Text(
                         text = entry.title,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MochiTheme.textStyles.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                     )
                     Text(
                         text = formatEventTime(entry.eventTime, now),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MochiTheme.textStyles.bodySmall,
+                        color = MochiTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 Text(
                     text = "[" + entryTypeLabel(entry.type) + "]",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MochiTheme.textStyles.bodySmall,
+                    color = MochiTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }

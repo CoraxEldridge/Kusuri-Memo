@@ -1,5 +1,14 @@
 package com.fangshen.manual.ui.drug
 
+import ui.feice.mochi.theme.MochiDefaults
+import ui.feice.mochi.icons.MochiLucideIcon
+import com.fangshen.manual.ui.theme.Text
+import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.basic.rememberMochiToastState
+import ui.feice.mochi.basic.MochiToastHost
+import com.fangshen.manual.ui.components.MemoPage
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.navigation.MochiBackButton
 import ui.feice.mochi.basic.MochiDialogAction
 import ui.feice.mochi.basic.MochiDialogActionRole
 import com.fangshen.manual.ui.components.ConfirmDialog
@@ -21,16 +30,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.ArrowBack
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import com.fangshen.manual.ui.components.MemoIconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -62,7 +61,6 @@ private const val UNGROUPED = "未分类"
 /** 未分类分组的小竖条颜色（灰色：表示没有主观标签，区别于“不在表中”的黑色） */
 private val UngroupedGray = Color(0xFFB8B3C4)
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DrugListScreen(
     onNavigate: (String) -> Unit,
@@ -71,27 +69,25 @@ fun DrugListScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val toast = rememberMochiToastState()
     // 长按选中的药物（弹操作对话框）
     var pendingDelete by remember { mutableStateOf<DrugInfo?>(null) }
     var actionTarget by remember { mutableStateOf<DrugInfo?>(null) }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+    MemoPage(
+        toastHost = { MochiToastHost(toast) },
+        containerColor = MochiTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = { Text("药物管理", fontWeight = FontWeight.SemiBold) },
-                navigationIcon = {
-                    MemoIconButton(onClick = onBack) {
-                        Icon(Icons.Rounded.ArrowBack, contentDescription = "返回")
-                    }
-                },
+            MochiTitleBar(
+                title = "药物管理",
+                navigationIcon = { MochiBackButton(onClick = onBack) },
             )
         },
         floatingActionButton = {
             MemoFab(
                 onClick = { onNavigate(Routes.drugEdit("new")) },
             ) {
-                Icon(Icons.Rounded.Add, contentDescription = "添加药物")
+                MochiLucideIcon("plus", contentDescription = "添加药物")
             }
         },
     ) { innerPadding ->
@@ -112,8 +108,8 @@ fun DrugListScreen(
                 ) {
                     Text(
                         text = "没有匹配的药物",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MochiTheme.textStyles.bodyMedium,
+                        color = MochiTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
@@ -164,7 +160,7 @@ fun DrugListScreen(
             onScreenshot = {
                 actionTarget = null
                 val target = drug
-                LongCapture.capture(context, "药物_" + target.name) {
+                LongCapture.capture(context, "药物_" + target.name, onDone = { toast.show(if (it) "已保存到相册" else "截图失败，请重试") }) {
                     DrugDetailContent(target)
                 }
             },
@@ -200,13 +196,13 @@ private fun DrugActionDialog(
                         )
                     }
                     MemoButton(onClick = onDelete, modifier = Modifier.fillMaxWidth()) {
-                        Text("删除", color = MaterialTheme.colorScheme.error)
+                        Text("删除", color = MochiTheme.colorScheme.error)
                     }
                 } else {
                     Text(
                         text = "内置药物，不支持编辑与删除",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MochiTheme.textStyles.bodySmall,
+                        color = MochiTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(bottom = 4.dp),
                     )
                 }
@@ -276,9 +272,9 @@ private fun TagGroupHeader(group: TagGroup) {
         )
         Text(
             text = group.label,
-            style = MaterialTheme.typography.titleSmall,
+            style = MochiTheme.textStyles.titleSmall,
             fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSecondaryContainer,
+            color = MochiTheme.colorScheme.onSecondaryContainer,
         )
     }
 }
@@ -287,7 +283,7 @@ private fun TagGroupHeader(group: TagGroup) {
 @Composable
 private fun DrugRow(drug: DrugInfo, onClick: () -> Unit, onLongClick: () -> Unit) {
     MochiSurface(
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        color = MochiDefaults.groupedContainer(),
         shape = RoundedCornerShape(20.dp),
         modifier = Modifier
             .fillMaxWidth()
@@ -322,8 +318,8 @@ private fun DrugRow(drug: DrugInfo, onClick: () -> Unit, onLongClick: () -> Unit
                 modifier = Modifier.padding(horizontal = 16.dp),
                 text = "半衰期 ${drug.halfLifeHours} 小时 · 生物利用度 ${drug.bioavailabilityPct}% · " +
                     "${drug.route.label}给药",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MochiTheme.textStyles.bodySmall,
+                color = MochiTheme.colorScheme.onSurfaceVariant,
             )
         }
     }

@@ -6,8 +6,6 @@ coreKtx = "1.15.0"
 lifecycle = "2.8.7"
 activityCompose = "1.10.1"
 composeBom = "2026.02.00"
-# BOM 对应的 Material 3 1.4.0 未公开 Expressive 主题与 MotionScheme。
-material3 = "1.5.0-alpha14"
 mochi = "0.8.5"
 navCompose = "2.8.5"
 room = "2.8.4"
@@ -27,10 +25,9 @@ androidx-ui-graphics = { group = "androidx.compose.ui", name = "ui-graphics" }
 androidx-ui-tooling = { group = "androidx.compose.ui", name = "ui-tooling" }
 androidx-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview" }
 androidx-foundation = { group = "androidx.compose.foundation", name = "foundation" }
-androidx-material3 = { group = "androidx.compose.material3", name = "material3", version.ref = "material3" }
-androidx-material-icons-extended = { group = "androidx.compose.material", name = "material-icons-extended" }
 collections-immutable = { module = "org.jetbrains.kotlinx:kotlinx-collections-immutable", version = "0.5.2" }
 coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version = "1.10.1" }
+mochi-icons = { group = "io.github.feice11", name = "mochi-icons", version.ref = "mochi" }
 mochi-ios = { group = "io.github.feice11", name = "mochi-ios", version.ref = "mochi" }
 androidx-navigation-compose = { group = "androidx.navigation", name = "navigation-compose", version.ref = "navCompose" }
 

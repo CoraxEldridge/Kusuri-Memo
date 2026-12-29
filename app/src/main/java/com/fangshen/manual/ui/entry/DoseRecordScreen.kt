@@ -1,5 +1,17 @@
 package com.fangshen.manual.ui.entry
 
+import ui.feice.mochi.icons.MochiLucideIcon
+import com.fangshen.manual.ui.theme.Text
+import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.list.MochiListDefaults
+import com.fangshen.manual.ui.components.MemoPage
+import com.fangshen.manual.ui.components.MemoField
+import ui.feice.mochi.basic.MochiPopoverBox
+import androidx.compose.foundation.clickable
+import com.fangshen.manual.ui.components.MemoTimeDialog
+import com.fangshen.manual.ui.components.MemoDateDialog
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.navigation.MochiBackButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,25 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.ArrowDropDown
-import androidx.compose.material.icons.rounded.Warning
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import com.fangshen.manual.ui.components.MemoIconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.material3.TimePicker
-import androidx.compose.material3.TimePickerDialog
-import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,9 +41,7 @@ import com.fangshen.manual.ui.components.IconTextRow
 import com.fangshen.manual.ui.components.MemoButton
 import com.fangshen.manual.ui.components.MemoCard
 import com.fangshen.manual.ui.components.MemoTextButton
-import java.util.Calendar
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DoseRecordScreen(
     onBack: () -> Unit,
@@ -57,7 +49,7 @@ fun DoseRecordScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var showDatePicker by remember { mutableStateOf(false) }
-    var showTimePicker by remember { mutableStateOf(false) }
+    var pendingDay by remember { mutableStateOf<Long?>(null) }
 
     ScaffoldContainer(title = "记录服药", onBack = onBack) { innerPadding ->
         Column(
@@ -71,42 +63,37 @@ fun DoseRecordScreen(
             state.error?.let { error ->
                 Text(
                     text = error,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error,
+                    style = MochiTheme.textStyles.bodyMedium,
+                    color = MochiTheme.colorScheme.error,
                 )
             }
             val drugs = state.drugs.filter { !it.hiddenFromCatalog }
             val selected = drugs.firstOrNull { it.id == state.selectedDrugId }
             Box {
                 var expanded by remember { mutableStateOf(false) }
-                OutlinedTextField(
-                    value = selected?.name ?: "",
-                    onValueChange = {},
-                    readOnly = true,
-                    label = { Text("药物") },
-                    singleLine = true,
-                    isError = state.selectedDrugId == null,
-                    supportingText = { if (state.selectedDrugId == null) Text("必选") },
-                    trailingIcon = {
-                        MemoIconButton(onClick = { expanded = !expanded }) {
-                            Icon(Icons.Rounded.ArrowDropDown, contentDescription = null)
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                DropdownMenu(
-                    expanded = expanded,
-                    onDismissRequest = { expanded = false },
-                ) {
+                MochiPopoverBox(expanded = expanded, onExpandedChange = { expanded = it }, popover = {
                     drugs.forEach { drug ->
-                        DropdownMenuItem(
-                            text = { Text(drug.name) },
-                            onClick = {
+                        MemoTextButton(onClick = {
                                 viewModel.selectDrug(drug.id)
                                 expanded = false
-                            },
-                        )
+                            }, modifier = Modifier.fillMaxWidth()) { Text(drug.name) }
                     }
+                }) {
+                    MemoField(
+                        value = selected?.name ?: "",
+                        onValueChange = {},
+                        readOnly = true,
+                        label = "药物",
+                        singleLine = true,
+                        isError = state.selectedDrugId == null,
+                        supportingText = { if (state.selectedDrugId == null) Text("必选") },
+                        trailingIcon = {
+                            MemoIconButton(onClick = { expanded = !expanded }) {
+                                MochiLucideIcon("chevron-down", contentDescription = null)
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth().clickable { expanded = true },
+                    )
                 }
             }
             if (selected != null) {
@@ -114,16 +101,16 @@ fun DoseRecordScreen(
                     text = "分类：${selected.managementClass.label} · " +
                         (if (selected.isEthanol) "" else "单位：${selected.doseUnit.label} · ") +
                         "半衰期 ${selected.halfLifeHours} 小时",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MochiTheme.textStyles.bodySmall,
+                    color = MochiTheme.colorScheme.onSurfaceVariant,
                 )
             }
             if (selected?.isEthanol == true) {
                 DrinkFields(state.drink, viewModel::setDrink)
-            } else OutlinedTextField(
+            } else MemoField(
                 value = state.amountText,
                 onValueChange = viewModel::setAmount,
-                label = { Text("剂量（${selected?.doseUnit?.label ?: "单位"}）") },
+                label = "剂量（${selected?.doseUnit?.label ?: "单位"}）",
                 singleLine = true,
                 isError = state.amountText.toBigDecimalOrNull()?.let { it <= java.math.BigDecimal.ZERO } != false,
                 supportingText = { Text("必填，须大于 0") },
@@ -132,39 +119,34 @@ fun DoseRecordScreen(
             Box {
                 var expanded by remember { mutableStateOf(false) }
                 val route = Route.fromName(state.routeName)
-                OutlinedTextField(
-                    value = route.label,
-                    onValueChange = {},
-                    readOnly = true,
-                    label = { Text("给药途径") },
-                    singleLine = true,
-                    trailingIcon = {
-                        MemoIconButton(onClick = { expanded = !expanded }) {
-                            Icon(Icons.Rounded.ArrowDropDown, contentDescription = null)
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                DropdownMenu(
-                    expanded = expanded,
-                    onDismissRequest = { expanded = false },
-                ) {
+                MochiPopoverBox(expanded = expanded, onExpandedChange = { expanded = it }, popover = {
                     Route.entries.forEach { r ->
-                        DropdownMenuItem(
-                            text = { Text(r.label) },
-                            onClick = {
+                        MemoTextButton(onClick = {
                                 viewModel.setRoute(r.name)
                                 expanded = false
-                            },
-                        )
+                            }, modifier = Modifier.fillMaxWidth()) { Text(r.label) }
                     }
+                }) {
+                    MemoField(
+                        value = route.label,
+                        onValueChange = {},
+                        readOnly = true,
+                        label = "给药途径",
+                        singleLine = true,
+                        trailingIcon = {
+                            MemoIconButton(onClick = { expanded = !expanded }) {
+                                MochiLucideIcon("chevron-down", contentDescription = null)
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth().clickable { expanded = true },
+                    )
                 }
             }
-            OutlinedTextField(
+            MemoField(
                 value = formatEventTime(state.eventTime),
                 onValueChange = {},
                 readOnly = true,
-                label = { Text("服药时间") },
+                label = "服药时间",
                 singleLine = true,
                 trailingIcon = {
                     MemoTextButton(onClick = { showDatePicker = true }) { Text("修改") }
@@ -175,9 +157,9 @@ fun DoseRecordScreen(
                 state.warnings.forEach { warning ->
                     MemoCard(
                         shape = RoundedCornerShape(20.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.errorContainer,
-                            contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                        colors = MochiListDefaults.colors(
+                            container = MochiTheme.colorScheme.errorContainer,
+                            content = MochiTheme.colorScheme.onErrorContainer,
                         ),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
@@ -188,17 +170,17 @@ fun DoseRecordScreen(
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Rounded.Warning, contentDescription = null)
+                                MochiLucideIcon("triangle-exclamation-point", contentDescription = null)
                                 Text(
                                     text = "相互作用提示（${warning.kind.label}：${warning.enzyme}）",
-                                    style = MaterialTheme.typography.titleSmall,
+                                    style = MochiTheme.textStyles.titleSmall,
                                     fontWeight = FontWeight.SemiBold,
                                     modifier = Modifier.padding(start = 8.dp),
                                 )
                             }
                             Text(
                                 text = warning.message,
-                                style = MaterialTheme.typography.bodySmall,
+                                style = MochiTheme.textStyles.bodySmall,
                             )
                         }
                     }
@@ -215,81 +197,38 @@ fun DoseRecordScreen(
             Text(
                 text = "相互作用检查基于代谢酶的示意规则（抑制剂使共用酶的药物浓度升高、诱导剂使其降低、" +
                     "共用底物方向不明），并非完整药物相互作用数据库，只能作为提示。",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MochiTheme.textStyles.bodySmall,
+                color = MochiTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
 
     if (showDatePicker) {
-        val datePickerState = rememberDatePickerState(
-            initialSelectedDateMillis = com.fangshen.manual.core.pickerDay(state.eventTime),
-        )
-        DatePickerDialog(
-            onDismissRequest = { showDatePicker = false },
-            confirmButton = {
-                MemoTextButton(onClick = {
-                    datePickerState.selectedDateMillis?.let { dateMillis ->
-                        viewModel.setTime(com.fangshen.manual.core.changeLocalDate(state.eventTime, dateMillis))
-                    }
-                    showDatePicker = false
-                    showTimePicker = true
-                }) { Text("下一步") }
-            },
-            dismissButton = {
-                MemoTextButton(onClick = { showDatePicker = false }) { Text("取消") }
-            },
-        ) {
-            DatePicker(state = datePickerState)
+        MemoDateDialog(state.eventTime, { showDatePicker = false }, "下一步") {
+            pendingDay = it
+            showDatePicker = false
         }
     }
-    if (showTimePicker) {
-        val init = Calendar.getInstance().apply { timeInMillis = state.eventTime }
-        val timePickerState = rememberTimePickerState(
-            initialHour = init.get(Calendar.HOUR_OF_DAY),
-            initialMinute = init.get(Calendar.MINUTE),
-            is24Hour = true,
-        )
-        TimePickerDialog(
-            onDismissRequest = { showTimePicker = false },
-            title = { Text("选择时间") },
-            confirmButton = {
-                MemoTextButton(onClick = {
-                    val cal = Calendar.getInstance().apply {
-                        timeInMillis = state.eventTime
-                        set(Calendar.HOUR_OF_DAY, timePickerState.hour)
-                        set(Calendar.MINUTE, timePickerState.minute)
-                    }
-                    viewModel.setTime(cal.timeInMillis)
-                    showTimePicker = false
-                }) { Text("确定") }
-            },
-            dismissButton = {
-                MemoTextButton(onClick = { showTimePicker = false }) { Text("取消") }
-            },
-        ) {
-            TimePicker(state = timePickerState)
+    pendingDay?.let { day ->
+        MemoTimeDialog(day, { pendingDay = null }) {
+            viewModel.setTime(it)
+            pendingDay = null
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ScaffoldContainer(
     title: String,
     onBack: () -> Unit,
     content: @Composable (androidx.compose.foundation.layout.PaddingValues) -> Unit,
 ) {
-    androidx.compose.material3.Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+    MemoPage(
+        containerColor = MochiTheme.colorScheme.background,
         topBar = {
-            androidx.compose.material3.TopAppBar(
-                title = { Text(title, fontWeight = FontWeight.SemiBold) },
-                navigationIcon = {
-                    MemoIconButton(onClick = onBack) {
-                        Icon(Icons.Rounded.ArrowBack, contentDescription = "返回")
-                    }
-                },
+            MochiTitleBar(
+                title = title,
+                navigationIcon = { MochiBackButton(onClick = onBack) },
             )
         },
     ) { innerPadding -> content(innerPadding) }

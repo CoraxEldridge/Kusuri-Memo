@@ -20,7 +20,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun Modifier.pressableCard(onClick: () -> Unit, onLongClick: () -> Unit): Modifier {
+internal fun Modifier.pressableCard(onClick: () -> Unit, onLongClick: (() -> Unit)? = null): Modifier {
     val interactions = remember { MutableInteractionSource() }
     val pressed by interactions.collectIsPressedAsState()
     val scale by animateFloatAsState(

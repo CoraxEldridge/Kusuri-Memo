@@ -1,5 +1,7 @@
 package com.fangshen.manual.ui.home
 
+import com.fangshen.manual.ui.theme.Text
+import ui.feice.mochi.theme.MochiTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -7,8 +9,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
@@ -162,7 +162,7 @@ internal fun MochiConcentrationPlot(
     val count = labels.size
     val currentPin by rememberUpdatedState(pinned)
     val currentOnPin by rememberUpdatedState(onPin)
-    val marker = MaterialTheme.colorScheme.primary
+    val marker = MochiTheme.colorScheme.primary
     val textHeight = remember(measurer, style) { measurer.measure("现在", style).size.height.toFloat() }
     val strokeWidth = if (compact) 1.5.dp else 2.dp
     fun select(x: Float, width: Int, toggle: Boolean) {
@@ -188,10 +188,10 @@ internal fun MochiConcentrationPlot(
                 }
                 Text(
                     reading,
-                    Modifier.background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(8.dp))
+                    Modifier.background(MochiTheme.colorScheme.secondaryContainer, RoundedCornerShape(8.dp))
                         .horizontalScroll(rememberScrollState()).padding(horizontal = 7.dp, vertical = 3.dp),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    style = MochiTheme.textStyles.labelSmall,
+                    color = MochiTheme.colorScheme.onSecondaryContainer,
                     maxLines = 1,
                 )
             }

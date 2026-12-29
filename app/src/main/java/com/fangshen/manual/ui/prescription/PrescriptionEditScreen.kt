@@ -1,5 +1,15 @@
 package com.fangshen.manual.ui.prescription
 
+import ui.feice.mochi.icons.MochiLucideIcon
+import com.fangshen.manual.ui.theme.Text
+import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.basic.rememberMochiToastState
+import ui.feice.mochi.basic.MochiToastHost
+import com.fangshen.manual.ui.components.MemoPage
+import ui.feice.mochi.basic.MochiRemovableChip
+import com.fangshen.manual.ui.components.MemoField
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.navigation.MochiBackButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -13,23 +23,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.PhotoCamera
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import com.fangshen.manual.ui.components.MemoIconButton
-import androidx.compose.material3.InputChip
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -52,7 +46,7 @@ import com.fangshen.manual.util.LongCapture
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PrescriptionEditScreen(
     displayName: String,
@@ -62,6 +56,7 @@ fun PrescriptionEditScreen(
     val form by viewModel.form.collectAsStateWithLifecycle()
     val analysis by viewModel.analysis.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val toast = rememberMochiToastState()
     val captureScope = rememberCoroutineScope()
     var showPicker by remember { mutableStateOf(false) }
     val catalog by (context.applicationContext as FangShenApplication)
@@ -70,22 +65,14 @@ fun PrescriptionEditScreen(
     val visibleCount = remember(catalog) { catalog.count { !it.hiddenFromCatalog } }
     var indText by remember { mutableStateOf("") }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+    MemoPage(
+        toastHost = { MochiToastHost(toast) },
+        containerColor = MochiTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        if (form.name.isEmpty() && form.displayName.isEmpty()) "新处方"
+            MochiTitleBar(
+                title = if (form.name.isEmpty() && form.displayName.isEmpty()) "新处方"
                         else form.name.ifEmpty { displayName },
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                },
-                navigationIcon = {
-                    MemoIconButton(onClick = onBack) {
-                        Icon(Icons.Rounded.ArrowBack, contentDescription = "返回")
-                    }
-                },
+                navigationIcon = { MochiBackButton(onClick = onBack) },
                 actions = {
                     MemoIconButton(onClick = {
                         captureScope.launch {
@@ -99,12 +86,12 @@ fun PrescriptionEditScreen(
                             val catalog = (context.applicationContext as FangShenApplication)
                                 .drugRepository.drugs.first()
                             val shot = buildShotData(catalog, parsed)
-                            LongCapture.capture(context, "处方_" + shot.name) {
+                            LongCapture.capture(context, "处方_" + shot.name, onDone = { toast.show(if (it) "已保存到相册" else "截图失败，请重试") }) {
                                 PrescriptionForCapture(shot)
                             }
                         }
                     }) {
-                        Icon(Icons.Rounded.PhotoCamera, contentDescription = "保存到相册")
+                        MochiLucideIcon("camera", contentDescription = "保存到相册")
                     }
                 },
             )
@@ -121,16 +108,16 @@ fun PrescriptionEditScreen(
             form.error?.let { error ->
                 Text(
                     text = error,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error,
+                    style = MochiTheme.textStyles.bodyMedium,
+                    color = MochiTheme.colorScheme.error,
                 )
             }
 
             SectionTitle("处方名称")
-            OutlinedTextField(
+            MemoField(
                 value = form.name,
                 onValueChange = { v -> viewModel.update { it.copy(name = v) } },
-                label = { Text("例如：加州火箭燃料、氟奥合剂") },
+                label = "例如：加州火箭燃料、氟奥合剂",
                 singleLine = true,
                 isError = form.name.isBlank(),
                 supportingText = { if (form.name.isBlank()) Text("必填") },
@@ -143,23 +130,23 @@ fun PrescriptionEditScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    OutlinedTextField(
+                    MemoField(
                         value = row.name,
                         onValueChange = { v -> viewModel.update { f ->
                             f.copy(drugs = f.drugs.toMutableList().also { it[index] = it[index].copy(name = v) })
                         } },
-                        label = { Text("药物名称") },
+                        label = "药物名称",
                         singleLine = true,
                         modifier = Modifier.weight(1.4f),
                     )
-                    OutlinedTextField(
+                    MemoField(
                         value = row.dose,
                         onValueChange = { v -> viewModel.update { f ->
                             f.copy(drugs = f.drugs.toMutableList().also { it[index] = it[index].copy(dose = v) })
                         } },
-                        label = { Text("剂量") },
+                        label = "剂量",
                         singleLine = true,
-                        placeholder = { Text("如 50 mg") },
+                        placeholder = "如 50 mg",
                         isError = parsePrescriptionDose(row.dose) == null,
                         supportingText = if (parsePrescriptionDose(row.dose) == null) {
                             { Text("请填写单个正数，可带单位") }
@@ -167,7 +154,7 @@ fun PrescriptionEditScreen(
                         modifier = Modifier.weight(1f),
                     )
                     MemoIconButton(onClick = { viewModel.removeDrug(index) }) {
-                        Icon(Icons.Rounded.Close, contentDescription = "删除该药物")
+                        MochiLucideIcon("x", contentDescription = "删除该药物")
                     }
                 }
             }
@@ -175,8 +162,8 @@ fun PrescriptionEditScreen(
                 onClick = { showPicker = true },
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Icon(
-                    Icons.Rounded.Add,
+                MochiLucideIcon(
+                    "plus",
                     contentDescription = null,
                     modifier = Modifier.padding(end = 6.dp),
                 )
@@ -187,18 +174,7 @@ fun PrescriptionEditScreen(
             if (form.indications.isNotEmpty()) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     form.indications.forEach { text ->
-                        InputChip(
-                            selected = false,
-                            onClick = { viewModel.removeIndication(text) },
-                            label = { Text(text) },
-                            trailingIcon = {
-                                Icon(
-                                    Icons.Rounded.Close,
-                                    contentDescription = "点击整个条目可移除",
-                                    modifier = Modifier.padding(end = 2.dp),
-                                )
-                            },
-                        )
+                        MochiRemovableChip(text, onRemove = { viewModel.removeIndication(text) })
                     }
                 }
             }
@@ -206,12 +182,12 @@ fun PrescriptionEditScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                OutlinedTextField(
+                MemoField(
                     value = indText,
                     onValueChange = { indText = it },
-                    label = { Text("添加适应症") },
+                    label = "添加适应症",
                     singleLine = true,
-                    placeholder = { Text("如 双相情感障碍") },
+                    placeholder = "如 双相情感障碍",
                     modifier = Modifier.weight(1f),
                 )
                 MemoTextButton(onClick = {
@@ -252,8 +228,8 @@ fun PrescriptionEditScreen(
 private fun SectionTitle(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.titleSmall,
+        style = MochiTheme.textStyles.titleSmall,
         fontWeight = FontWeight.SemiBold,
-        color = MaterialTheme.colorScheme.primary,
+        color = MochiTheme.colorScheme.primary,
     )
 }

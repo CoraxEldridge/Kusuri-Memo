@@ -1,28 +1,25 @@
 package com.fangshen.manual.ui.home
 
+import com.fangshen.manual.ui.drawer.drawerMatches
 import com.fangshen.manual.data.entity.EntryEntity
 import java.util.Calendar
 import org.junit.Assert.*
 import org.junit.Test
 
 class HomeMotionTest {
-    @Test fun dragTracksPanelSizeAndStaysWithinBounds() {
-        assertEquals(0.25f, panelOffset(0f, 100f, 400), 0f)
-        assertEquals(0.5f, panelOffset(0.75f, -75f, 300), 0f)
-        assertEquals(0f, panelOffset(0.2f, -500f, 400), 0f)
-        assertEquals(1f, panelOffset(0.7f, 500f, 400), 0f)
-        assertEquals(0.2f, panelOffset(0.2f, 1f, 0), 0f)
+    @Test fun emptyQueryShowsAllDestinationsOnce() {
+        val rows = drawerMatches("   ")
+        assertEquals(12, rows.size)
+        assertEquals(rows.size, rows.distinctBy { it.route }.size)
     }
 
-    @Test fun shortDragReturnsAndLongDragCloses() {
-        assertFalse(shouldClosePanel(0.31f, 100f))
-        assertTrue(shouldClosePanel(0.32f, 0f))
+    @Test fun menuSearchMatchesLabelAndDescription() {
+        assertEquals("处方", drawerMatches(" 处方 ").single().label)
+        assertEquals("设置", drawerMatches("外观").single().label)
     }
 
-    @Test fun flingDirectionOverridesDistanceOnlyAfterMoving() {
-        assertTrue(shouldClosePanel(0.05f, 900f))
-        assertFalse(shouldClosePanel(0.75f, -900f))
-        assertFalse(shouldClosePanel(0f, 900f))
+    @Test fun unmatchedQueryHasNoActions() {
+        assertTrue(drawerMatches("xyz").isEmpty())
     }
 
     @Test fun timelinePreservesOrderAndRelabelsDaysAtMidnight() {

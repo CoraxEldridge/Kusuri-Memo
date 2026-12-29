@@ -1,5 +1,12 @@
 package com.fangshen.manual.ui.components
 
+import ui.feice.mochi.theme.MochiDefaults
+import com.fangshen.manual.ui.theme.Text
+import com.fangshen.manual.ui.theme.ProvideTextStyle
+import ui.feice.mochi.theme.LocalContentColor
+import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.list.MochiListDefaults
+import ui.feice.mochi.list.MochiListColors
 import com.fangshen.manual.model.VisualMode
 import com.fangshen.manual.ui.theme.LocalVisualMode
 import ui.feice.mochi.basic.MochiIconButton
@@ -7,11 +14,6 @@ import ui.feice.mochi.anim.mochiReduceMotion
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CardColors
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -74,7 +76,7 @@ internal fun MemoButton(
     MochiButton(onClick = onClick, modifier = modifier, enabled = enabled, style = style, colors = colors, behavior = memoBehavior()) {
         // Material 的文字和图标读取自己的前景色。
         CompositionLocalProvider(LocalContentColor provides if (enabled) colors.content else colors.disabledContent) {
-            ProvideTextStyle(MaterialTheme.typography.labelLarge) { content() }
+            ProvideTextStyle(MochiTheme.textStyles.labelLarge) { content() }
         }
     }
 }
@@ -94,7 +96,7 @@ internal fun MemoDialog(
         onDismiss = { reason -> if (reason != MochiDialogDismissReason.Action) onDismissRequest() },
         dismissOnOutsideTap = true,
     ) {
-        ProvideTextStyle(MaterialTheme.typography.bodyMedium, text)
+        ProvideTextStyle(MochiTheme.textStyles.bodyMedium, text)
     }
 }
 
@@ -112,18 +114,18 @@ internal fun MemoTextButton(
 internal fun MemoCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
-    shape: Shape = MaterialTheme.shapes.large,
-    colors: CardColors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+    shape: Shape = MochiTheme.shapes.large,
+    colors: MochiListColors = MochiListDefaults.colors(container = MochiDefaults.groupedContainer()),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     MochiSurface(
         modifier = modifier,
         onClick = onClick,
-        color = colors.containerColor,
-        contentColor = colors.contentColor,
+        color = colors.container,
+        contentColor = colors.content,
         shape = shape,
     ) {
-        CompositionLocalProvider(LocalContentColor provides colors.contentColor) {
+        CompositionLocalProvider(LocalContentColor provides colors.content) {
             Column(content = content)
         }
     }
@@ -131,7 +133,7 @@ internal fun MemoCard(
 
 @Composable
 internal fun MemoFab(onClick: () -> Unit, content: @Composable () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
+    val scheme = MochiTheme.colorScheme
     MochiFloatingActionButton(
         size = 56.dp,
         onClick = onClick,

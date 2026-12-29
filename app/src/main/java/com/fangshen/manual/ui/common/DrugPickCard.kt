@@ -1,5 +1,12 @@
 package com.fangshen.manual.ui.common
 
+import ui.feice.mochi.icons.MochiIconStyle
+import ui.feice.mochi.icons.MochiLucideIcon
+import com.fangshen.manual.ui.theme.Text
+import ui.feice.mochi.theme.MochiTheme
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import com.fangshen.manual.ui.components.MemoIconButton
 import com.fangshen.manual.core.isEthanol
 
 import com.fangshen.manual.ui.theme.drugMarkerColor
@@ -13,14 +20,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material.icons.rounded.StarBorder
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconToggleButton
 import ui.feice.mochi.list.MochiListRow
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,19 +67,20 @@ fun DrugPickCard(
                             hasTablet -> formatDoseBD(drug.tabletDose!!) + " " + drug.doseUnit.shortLabel
                             else -> "—"
                         },
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MochiTheme.textStyles.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                     )
                     Text(
                         text = drug.route.label,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MochiTheme.textStyles.bodySmall,
+                        color = MochiTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 if (onFavorite != null) {
-                    IconToggleButton(checked = favorite, onCheckedChange = { onFavorite() }) {
-                        Icon(
-                            if (favorite) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+                    MemoIconButton(onClick = { onFavorite() }, modifier = Modifier.semantics { selected = favorite }) {
+                        MochiLucideIcon(
+                            "star",
+                            style = if (favorite) MochiIconStyle.Filled else MochiIconStyle.Outline,
                             contentDescription = if (favorite) "取消收藏${drug.name}" else "收藏${drug.name}",
                         )
                     }

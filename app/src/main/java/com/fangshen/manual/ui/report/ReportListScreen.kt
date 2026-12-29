@@ -1,5 +1,14 @@
 package com.fangshen.manual.ui.report
 
+import ui.feice.mochi.icons.MochiLucideIcon
+import com.fangshen.manual.ui.theme.Text
+import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.basic.rememberMochiToastState
+import ui.feice.mochi.basic.MochiToastHost
+import com.fangshen.manual.ui.components.MemoPage
+import com.fangshen.manual.ui.components.MemoField
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.navigation.MochiBackButton
 import ui.feice.mochi.basic.MochiDialogAction
 import ui.feice.mochi.basic.MochiDialogActionRole
 import com.fangshen.manual.ui.components.ConfirmDialog
@@ -15,17 +24,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.ArrowBack
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import com.fangshen.manual.ui.components.MemoIconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -50,7 +48,6 @@ import com.fangshen.manual.ui.components.MemoTextButton
 import com.fangshen.manual.util.LongCapture
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReportListScreen(
     onOpenReport: (String) -> Unit,
@@ -61,6 +58,7 @@ fun ReportListScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var showCreate by remember { mutableStateOf(false) }
     val context = LocalContext.current
+    val toast = rememberMochiToastState()
     val captureScope = rememberCoroutineScope()
 
     // 从阅读/编辑页返回时刷新列表（新建的报告才能显示）
@@ -76,23 +74,20 @@ fun ReportListScreen(
     var pendingDelete by remember { mutableStateOf<String?>(null) }
     var actionTarget by remember { mutableStateOf<String?>(null) }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+    MemoPage(
+        toastHost = { MochiToastHost(toast) },
+        containerColor = MochiTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = { Text("报告", fontWeight = FontWeight.SemiBold) },
-                navigationIcon = {
-                    MemoIconButton(onClick = onBack) {
-                        Icon(Icons.Rounded.ArrowBack, contentDescription = "返回")
-                    }
-                },
+            MochiTitleBar(
+                title = "报告",
+                navigationIcon = { MochiBackButton(onClick = onBack) },
             )
         },
         floatingActionButton = {
             MemoFab(
                 onClick = { showCreate = true },
             ) {
-                Icon(Icons.Rounded.Add, contentDescription = "添加新的报告")
+                MochiLucideIcon("plus", contentDescription = "添加新的报告")
             }
         },
     ) { innerPadding ->
@@ -105,8 +100,8 @@ fun ReportListScreen(
             ) {
                 Text(
                     text = "还没有报告。点右下角 + 写一份吧。",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MochiTheme.textStyles.bodyMedium,
+                    color = MochiTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
@@ -157,7 +152,7 @@ fun ReportListScreen(
                 actionTarget = null
                 captureScope.launch {
                     val report = viewModel.parseForScreenshot(fileName) ?: return@launch
-                    LongCapture.capture(context, "报告_" + report.head.name.ifEmpty { fileName }) {
+                    LongCapture.capture(context, "报告_" + report.head.name.ifEmpty { fileName }, onDone = { toast.show(if (it) "已保存到相册" else "截图失败，请重试") }) {
                         ReportForCapture(report)
                     }
                 }
@@ -192,7 +187,7 @@ private fun ReportCard(
             // 左上：报告名
             Text(
                 text = summary.name.ifEmpty { summary.fileName },
-                style = MaterialTheme.typography.titleMedium,
+                style = MochiTheme.textStyles.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -200,8 +195,8 @@ private fun ReportCard(
             // 左下：前言
             Text(
                 text = summary.preface.ifEmpty { "（无前言）" },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MochiTheme.textStyles.bodySmall,
+                color = MochiTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -219,10 +214,10 @@ private fun CreateReportDialog(
         onDismissRequest = onDismiss,
         title = "新建报告",
         text = {
-            OutlinedTextField(
+            MemoField(
                 value = name,
                 onValueChange = { name = it },
-                label = { Text("报告名") },
+                label = "报告名",
                 singleLine = true,
                 isError = name.isNotBlank() && name.isBlank(),
             )
@@ -265,7 +260,7 @@ private fun ReportActionDialog(
                     Text("截图保存到相册", textAlign = androidx.compose.ui.text.style.TextAlign.Start)
                 }
                 MemoTextButton(onClick = onDelete, modifier = Modifier.fillMaxWidth()) {
-                    Text("删除", color = MaterialTheme.colorScheme.error)
+                    Text("删除", color = MochiTheme.colorScheme.error)
                 }
             }
         },

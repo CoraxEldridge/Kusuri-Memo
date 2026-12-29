@@ -1,15 +1,15 @@
 package com.fangshen.manual.ui.prescription
 
+import ui.feice.mochi.icons.MochiIconStyle
+import ui.feice.mochi.icons.MochiLucideIcon
+import com.fangshen.manual.ui.theme.Text
+import ui.feice.mochi.theme.MochiTheme
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import com.fangshen.manual.ui.components.MemoIconButton
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.PushPin
-import androidx.compose.material.icons.rounded.PushPin
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconToggleButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -25,13 +25,14 @@ internal fun PrescriptionHeading(item: PrescriptionSummary, onPin: () -> Unit) {
         Column(Modifier.weight(1f)) {
             RxTitle(item.name.ifBlank { item.displayName })
             item.lastUsed?.let {
-                Text("上次记录  ${formatEventTime(it)}", style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("上次记录  ${formatEventTime(it)}", style = MochiTheme.textStyles.bodySmall,
+                    color = MochiTheme.colorScheme.onSurfaceVariant)
             }
         }
-        IconToggleButton(checked = item.pinned, onCheckedChange = { onPin() }) {
-            Icon(
-                if (item.pinned) Icons.Rounded.PushPin else Icons.Outlined.PushPin,
+        MemoIconButton(onClick = { onPin() }, modifier = Modifier.semantics { selected = item.pinned }) {
+            MochiLucideIcon(
+                "pin",
+                style = if (item.pinned) MochiIconStyle.Filled else MochiIconStyle.Outline,
                 contentDescription = if (item.pinned) "取消置顶" else "置顶处方",
             )
         }

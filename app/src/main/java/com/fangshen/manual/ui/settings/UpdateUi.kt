@@ -1,5 +1,8 @@
 package com.fangshen.manual.ui.settings
 
+import com.fangshen.manual.ui.theme.Text
+import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.basic.MochiProgressBar
 import ui.feice.mochi.basic.MochiDialogAction
 import ui.feice.mochi.basic.MochiDialogActionRole
 import ui.feice.mochi.list.MochiListSection
@@ -12,7 +15,6 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -119,12 +121,12 @@ internal fun UpdateCard() {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val label = "自动检查更新"
-                Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                Text(label, Modifier.weight(1f), style = MochiTheme.textStyles.titleMedium)
                 MemoSwitch(label = label, checked = model.auto, onCheckedChange = model::toggle)
             }
             Text("进入应用时每天最多检查一次 GitHub 正式版。下载前会征求确认，不上传服药数据。",
-                style = MaterialTheme.typography.bodyMedium)
-            if (model.status.isNotEmpty()) Text(model.status, style = MaterialTheme.typography.bodySmall)
+                style = MochiTheme.textStyles.bodyMedium)
+            if (model.status.isNotEmpty()) Text(model.status, style = MochiTheme.textStyles.bodySmall)
             MemoButton(onClick = { model.checkUpdates(true) }, enabled = !model.checking && model.progress == null) {
                 Text(if (model.checking) "检查中…" else "检查更新")
             }
@@ -166,11 +168,11 @@ internal fun UpdateDialog(model: UpdateModel) {
                 Text("安装包 ${info.size / 1048576} MB")
                 Text(info.notes.ifBlank { "有新版本可用" })
                 if (percent != null) {
-                    LinearProgressIndicator(progress = { percent / 100f }, modifier = Modifier.fillMaxWidth())
+                    MochiProgressBar(progress = percent / 100f, modifier = Modifier.fillMaxWidth())
                     Text(if (percent == 100) "正在校验安装包…" else "正在下载 $percent%")
                 }
                 if (model.apk != null) Text("校验通过。首次安装更新时，请在系统设置中允许此应用安装未知应用。")
-                if (model.errorText.isNotEmpty()) Text(model.errorText, color = MaterialTheme.colorScheme.error)
+                if (model.errorText.isNotEmpty()) Text(model.errorText, color = MochiTheme.colorScheme.error)
             }
         },
         actions = listOfNotNull(

@@ -1,5 +1,14 @@
 package com.fangshen.manual.ui.docs
 
+import ui.feice.mochi.icons.MochiLucideIcon
+import com.fangshen.manual.ui.theme.Text
+import ui.feice.mochi.theme.MochiTheme
+import com.fangshen.manual.ui.components.MemoPage
+import com.fangshen.manual.ui.components.MemoField
+import ui.feice.mochi.basic.MochiSuggestionField
+import kotlinx.collections.immutable.toImmutableList
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.navigation.MochiBackButton
 import ui.feice.mochi.basic.MochiDialogAction
 import ui.feice.mochi.basic.MochiDialogActionRole
 import com.fangshen.manual.ui.components.ConfirmDialog
@@ -15,22 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.Icon
 import com.fangshen.manual.ui.components.MemoIconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,7 +46,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** 文档库：按种类分组的通俗读物列表（内置 + 用户自建） */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DocsScreen(
     onBack: () -> Unit,
@@ -73,13 +66,11 @@ fun DocsScreen(
     }
     val categories = remember(storeState) { repo.categories() }
 
-    Scaffold(
+    MemoPage(
         topBar = {
-            TopAppBar(
-                title = { Text("文档", fontWeight = FontWeight.SemiBold) },
-                navigationIcon = {
-                    MemoIconButton(onClick = onBack) { Icon(Icons.Rounded.ArrowBack, contentDescription = "返回") }
-                },
+            MochiTitleBar(
+                title = "文档",
+                navigationIcon = { MochiBackButton(onClick = onBack) },
             )
         },
         floatingActionButton = {
@@ -89,7 +80,7 @@ fun DocsScreen(
                     order = 0, isCustom = true,
                 )
             }) {
-                Icon(Icons.Rounded.Add, contentDescription = "新建文档")
+                MochiLucideIcon("plus", contentDescription = "新建文档")
             }
         },
     ) { padding ->
@@ -103,9 +94,9 @@ fun DocsScreen(
                 item(key = "cat_$category") {
                     Text(
                         text = category,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MochiTheme.textStyles.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = MochiTheme.colorScheme.primary,
                         modifier = Modifier.padding(top = 14.dp, start = 4.dp),
                     )
                 }
@@ -163,27 +154,26 @@ private fun DocCard(
                 modifier = Modifier.weight(1f).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Text(doc.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(doc.title, style = MochiTheme.textStyles.titleMedium, fontWeight = FontWeight.SemiBold)
                 if (doc.subtitle.isNotBlank()) {
                     Text(
                         doc.subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MochiTheme.textStyles.bodySmall,
+                        color = MochiTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
             if (onEdit != null) {
-                MemoIconButton(onClick = onEdit) { Icon(Icons.Rounded.Edit, contentDescription = "编辑") }
+                MemoIconButton(onClick = onEdit) { MochiLucideIcon("pencil", contentDescription = "编辑") }
             }
             if (onDelete != null) {
-                MemoIconButton(onClick = onDelete) { Icon(Icons.Rounded.Delete, contentDescription = "删除") }
+                MemoIconButton(onClick = onDelete) { MochiLucideIcon("trash", contentDescription = "删除") }
             }
         }
     }
 }
 
 /** 新建/编辑自建文档：标题、分类（可选择或填写新分类）、副标题、正文 */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DocEditDialog(
     initial: DocEntry,
@@ -195,52 +185,32 @@ private fun DocEditDialog(
     var category by remember { mutableStateOf(initial.category.ifBlank { categories.first() }) }
     var subtitle by remember { mutableStateOf(initial.subtitle) }
     var content by remember { mutableStateOf(initial.content) }
-    var menuExpanded by remember { mutableStateOf(false) }
 
     MemoDialog(
         onDismissRequest = onDismiss,
         title = if (initial.id.isBlank()) "新建文档" else "编辑文档",
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(
+                MemoField(
                     value = title,
                     onValueChange = { title = it },
-                    label = { Text("标题") },
+                    label = "标题",
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                ExposedDropdownMenuBox(
-                    expanded = menuExpanded,
-                    onExpandedChange = { menuExpanded = it },
-                ) {
-                    OutlinedTextField(
-                        value = category,
-                        onValueChange = { category = it },
-                        label = { Text("分类（可选已有或输入新分类）") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth().menuAnchor(),
-                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = menuExpanded) },
-                    )
-                    ExposedDropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
-                        categories.forEach { name ->
-                            DropdownMenuItem(
-                                text = { Text(name) },
-                                onClick = { category = name; menuExpanded = false },
-                            )
-                        }
-                    }
-                }
-                OutlinedTextField(
+                Text("分类（可选已有或输入新分类）")
+                MochiSuggestionField(category, { category = it }, categories.toImmutableList(), Modifier.fillMaxWidth())
+                MemoField(
                     value = subtitle,
                     onValueChange = { subtitle = it },
-                    label = { Text("副标题（可空）") },
+                    label = "副标题（可空）",
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                OutlinedTextField(
+                MemoField(
                     value = content,
                     onValueChange = { content = it },
-                    label = { Text("正文（支持标题/引用/列表/表格/粗体/[[跳转]]）") },
+                    label = "正文（支持标题/引用/列表/表格/粗体/[[跳转]]）",
                     modifier = Modifier.fillMaxWidth().height(220.dp),
                 )
             }
