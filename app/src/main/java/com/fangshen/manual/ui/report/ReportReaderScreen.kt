@@ -1,5 +1,7 @@
 package com.fangshen.manual.ui.report
 
+import ui.feice.mochi.basic.MochiDialogAction
+import ui.feice.mochi.basic.MochiDialogActionRole
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,7 +33,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fangshen.manual.model.ReportCharacter
 import com.fangshen.manual.ui.components.MemoDialog
-import com.fangshen.manual.ui.components.MemoTextButton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -98,11 +99,11 @@ fun ReportReaderScreen(
     noteCharacter?.let { c ->
         MemoDialog(
             onDismissRequest = { noteCharacter = null },
-            title = { Text(c.name) },
+            title = c.name,
             text = { Text(c.note.orEmpty()) },
-            confirmButton = {
-                MemoTextButton(onClick = { noteCharacter = null }) { Text("知道了") }
-            },
+            actions = listOf(
+                MochiDialogAction("知道了", MochiDialogActionRole.Primary, onClick = { noteCharacter = null }),
+            ),
         )
     }
 }

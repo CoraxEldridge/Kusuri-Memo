@@ -133,6 +133,7 @@ fun DrugDetailScreen(
             title = "删除药物",
             message = "确认删除「${drug?.name ?: ""}」吗？其效应线规则也会一并删除。",
             confirmText = "删除",
+            destructive = true,
             onConfirm = {
                 showDelete = false
                 viewModel.delete(onDone = onBack)

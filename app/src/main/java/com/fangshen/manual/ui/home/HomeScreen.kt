@@ -1,7 +1,6 @@
 package com.fangshen.manual.ui.home
 
 import ui.feice.mochi.anim.mochiReduceMotion
-import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -410,6 +409,7 @@ fun HomeScreen(
                 records.joinToString("、", limit = 8) { it.title }
             else "确认删除「${records.first().title}」这条记录吗？",
             confirmText = if (batch) "撤销整组" else "删除",
+            destructive = true,
             onConfirm = {
                 pendingDelete = null
                 viewModel.removeRecords(records, feedback)

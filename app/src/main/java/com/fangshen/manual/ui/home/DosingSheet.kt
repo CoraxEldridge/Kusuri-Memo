@@ -1,5 +1,7 @@
 package com.fangshen.manual.ui.home
 
+import ui.feice.mochi.basic.MochiDialogAction
+import ui.feice.mochi.basic.MochiDialogActionRole
 import ui.feice.mochi.anim.mochiReduceMotion
 import com.fangshen.manual.ui.components.MemoIconButton
 import androidx.compose.animation.animateContentSize
@@ -96,11 +98,11 @@ fun DosingSheet(
             }
         }
         Surface(
-            modifier = Modifier.fillMaxWidth().fillMaxHeight(0.9f),
+            modifier = Modifier.fillMaxWidth().fillMaxHeight(),
             shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         ) {
-            Column(Modifier.navigationBarsPadding().imePadding().padding(horizontal = 16.dp)) {
-                Row(Modifier.fillMaxWidth().padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.navigationBarsPadding()) {
+                Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("服药", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.weight(1f))
                     MemoButton(onClick = { chooseTime = true }, enabled = !viewModel.saving) {
@@ -109,80 +111,82 @@ fun DosingSheet(
                         Text(viewModel.recordTime?.let { formatEventTime(it) } ?: "现在")
                     }
                 }
-                DrugSearch(query, { query = it }, Modifier.fillMaxWidth().padding(vertical = 6.dp))
-                Row(
-                    modifier = Modifier.padding(bottom = 8.dp).horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    DrugFilter.entries.forEach { option ->
-                        MochiChip(label = option.label, selected = option == filter, onClick = { filter = option })
-                    }
-                }
-                LazyColumn(Modifier.fillMaxWidth().weight(1.4f), state = listState) {
-                    if (filtered.isEmpty()) item {
-                        val hint = when {
-                            query.isNotBlank() -> "当前分类下没有匹配的药物"
-                            filter == DrugFilter.FAVORITE -> "点击药物旁的星标即可收藏"
-                            filter == DrugFilter.RECENT -> "记录服药后，最近服用的药物会显示在这里"
-                            else -> "暂无可选药物"
+                DrugSearch(query, { query = it }, Modifier.fillMaxWidth())
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                    Row(
+                        modifier = Modifier.padding(bottom = 8.dp).horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        DrugFilter.entries.forEach { option ->
+                            MochiChip(label = option.label, selected = option == filter, onClick = { filter = option })
                         }
-                        Text(hint, modifier = Modifier.padding(12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    items(filtered, key = { it.id }) { drug ->
-                        DrugPickCard(
-                            drug = drug,
-                            favorite = drug.id in favorites,
-                            onFavorite = { viewModel.toggleFavorite(drug.id) },
-                            onClick = {
-                                focus.clearFocus()
-                                if (!drug.isEthanol && drug.tabletDose?.signum() == 1) viewModel.takeTablet(drug)
-                                else editing = EditDose(drug)
-                            },
-                            onLongClick = { focus.clearFocus(); editing = EditDose(drug) },
-                        )
+                    LazyColumn(Modifier.fillMaxWidth().weight(1.4f), state = listState) {
+                        if (filtered.isEmpty()) item {
+                            val hint = when {
+                                query.isNotBlank() -> "当前分类下没有匹配的药物"
+                                filter == DrugFilter.FAVORITE -> "点击药物旁的星标即可收藏"
+                                filter == DrugFilter.RECENT -> "记录服药后，最近服用的药物会显示在这里"
+                                else -> "暂无可选药物"
+                            }
+                            Text(hint, modifier = Modifier.padding(12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        items(filtered, key = { it.id }) { drug ->
+                            DrugPickCard(
+                                drug = drug,
+                                favorite = drug.id in favorites,
+                                onFavorite = { viewModel.toggleFavorite(drug.id) },
+                                onClick = {
+                                    focus.clearFocus()
+                                    if (!drug.isEthanol && drug.tabletDose?.signum() == 1) viewModel.takeTablet(drug)
+                                    else editing = EditDose(drug)
+                                },
+                                onLongClick = { focus.clearFocus(); editing = EditDose(drug) },
+                            )
+                        }
                     }
-                }
-                HorizontalDivider(Modifier.padding(top = 4.dp))
-                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("待服用（${queue.size}）", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                    if (queue.isNotEmpty()) {
-                        Text("点药名调整剂量", style = MaterialTheme.typography.bodySmall)
-                        MemoTextButton(onClick = viewModel::clearQueue, enabled = !viewModel.saving) { Text("清空") }
-                    } else {
-                        Text("点击加一片，长按自定义", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 12.dp))
+                    HorizontalDivider(Modifier.padding(top = 4.dp))
+                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("待服用（${queue.size}）", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                        if (queue.isNotEmpty()) {
+                            Text("点药名调整剂量", style = MaterialTheme.typography.bodySmall)
+                            MemoTextButton(onClick = viewModel::clearQueue, enabled = !viewModel.saving) { Text("清空") }
+                        } else {
+                            Text("点击加一片，长按自定义", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 12.dp))
+                        }
                     }
-                }
-                val drugs = remember(queue, state.drugIndex) { queue.mapNotNull { state.drugIndex[it.drugId] } }
-                LazyColumn(
-                    Modifier.fillMaxWidth().animateContentSize(tween(if (mochiReduceMotion()) 0 else 150)).heightIn(max = maxQueueHeight),
-                    state = queueState,
-                ) {
-                    items(queue, key = { it.id }) { item ->
-                        Box((if (mochiReduceMotion()) Modifier else Modifier.animateItem(placementSpec = tween(160)))) {
-                            val drug = state.drugIndex[item.drugId]
-                            if (drug == null) {
-                                MemoTextButton(onClick = { viewModel.removeQueueItem(item) }) { Text("药物已移除，点击清除此项") }
-                            } else {
-                                QueueRow(item, drug, enzymeArrowsSuffix(drug, drugs),
-                                    enabled = !viewModel.saving, onEdit = { editing = EditDose(drug, item) },
-                                    onAdjust = { viewModel.adjustTablets(item, it) },
-                                    onRemove = { viewModel.removeQueueItem(item) })
+                    val drugs = remember(queue, state.drugIndex) { queue.mapNotNull { state.drugIndex[it.drugId] } }
+                    LazyColumn(
+                        Modifier.fillMaxWidth().animateContentSize(tween(if (mochiReduceMotion()) 0 else 150)).heightIn(max = maxQueueHeight),
+                        state = queueState,
+                    ) {
+                        items(queue, key = { it.id }) { item ->
+                            Box((if (mochiReduceMotion()) Modifier else Modifier.animateItem(placementSpec = tween(160)))) {
+                                val drug = state.drugIndex[item.drugId]
+                                if (drug == null) {
+                                    MemoTextButton(onClick = { viewModel.removeQueueItem(item) }) { Text("药物已移除，点击清除此项") }
+                                } else {
+                                    QueueRow(item, drug, enzymeArrowsSuffix(drug, drugs),
+                                        enabled = !viewModel.saving, onEdit = { editing = EditDose(drug, item) },
+                                        onAdjust = { viewModel.adjustTablets(item, it) },
+                                        onRemove = { viewModel.removeQueueItem(item) })
+                                }
                             }
                         }
                     }
-                }
-                viewModel.queueError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                MemoButton(
-                    primary = true,
-                    onClick = { viewModel.confirmQueue(onRecorded) },
-                    enabled = visible && !viewModel.saving && queue.isNotEmpty(),
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                ) {
-                    Text(when {
-                        viewModel.saving -> "正在保存…"
-                        viewModel.recordTime != null -> "确认补录（${queue.size} 条）"
-                        else -> "确认服用（${queue.size} 条）"
-                    })
+                    viewModel.queueError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                    MemoButton(
+                        primary = true,
+                        onClick = { viewModel.confirmQueue(onRecorded) },
+                        enabled = visible && !viewModel.saving && queue.isNotEmpty(),
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    ) {
+                        Text(when {
+                            viewModel.saving -> "正在保存…"
+                            viewModel.recordTime != null -> "确认补录（${queue.size} 条）"
+                            else -> "确认服用（${queue.size} 条）"
+                        })
+                    }
                 }
             }
         }
@@ -191,7 +195,7 @@ fun DosingSheet(
             var time by remember { mutableLongStateOf(viewModel.recordTime ?: System.currentTimeMillis()) }
             MemoDialog(
                 onDismissRequest = { chooseTime = false },
-                title = { Text("本次服药时间") },
+                title = "本次服药时间",
                 text = {
                     Column {
                         Text(formatEventTime(time))
@@ -201,15 +205,16 @@ fun DosingSheet(
                         }
                     }
                 },
-                confirmButton = {
-                    MemoButton(primary = true, enabled = time <= System.currentTimeMillis(), onClick = {
-                        viewModel.selectRecordTime(time)
-                        chooseTime = false
-                    }) { Text("使用此时间") }
-                },
-                dismissButton = {
-                    MemoButton(onClick = { viewModel.selectRecordTime(null); chooseTime = false }) { Text("改为现在") }
-                },
+                actions = listOf(
+                    MochiDialogAction(
+                        "使用此时间", MochiDialogActionRole.Primary,
+                        enabled = time <= System.currentTimeMillis(), onClick = {
+                            viewModel.selectRecordTime(time)
+                            chooseTime = false
+                        },
+                    ),
+                    MochiDialogAction("改为现在", MochiDialogActionRole.Cancel, onClick = { viewModel.selectRecordTime(null); chooseTime = false }),
+                ),
             )
         }
         editing?.let { (drug, item) ->
@@ -219,7 +224,7 @@ fun DosingSheet(
             }
             MemoDialog(
                 onDismissRequest = { editing = null },
-                title = { Text(drug.name) },
+                title = drug.name,
                 text = {
                     Column {
                         if (draft.drink != null) {
@@ -232,14 +237,17 @@ fun DosingSheet(
                         DoseFields(draft, drug) { draft = it }
                     }
                 },
-                confirmButton = {
-                    MemoButton(primary = true, enabled = draft.amount != null && !viewModel.saving, onClick = {
-                        if (item == null) viewModel.addCustomDose(drug, draft)
-                        else viewModel.replaceDose(item, draft)
-                        editing = null
-                    }) { Text(if (item == null) "加入待服用" else "保存修改") }
-                },
-                dismissButton = { MemoButton(onClick = { editing = null }) { Text("取消") } },
+                actions = listOf(
+                    MochiDialogAction(
+                        if (item == null) "加入待服用" else "保存修改", MochiDialogActionRole.Primary,
+                        enabled = draft.amount != null && !viewModel.saving, onClick = {
+                            if (item == null) viewModel.addCustomDose(drug, draft)
+                            else viewModel.replaceDose(item, draft)
+                            editing = null
+                        },
+                    ),
+                    MochiDialogAction("取消", MochiDialogActionRole.Cancel, onClick = { editing = null }),
+                ),
             )
         }
     }

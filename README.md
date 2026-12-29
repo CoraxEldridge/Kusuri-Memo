@@ -6,7 +6,14 @@ Kusuri Memo（くすりメモ，药笔记）基于 [Function-Manual](https://git
 
 > 本软件为科普辅助工具，所有浓度曲线与效应推演均为**示意性估算**，不构成任何医疗建议。用药请遵医嘱。
 
-[下载 Kusuri Memo 2.0.0](https://github.com/CoraxEldridge/Kusuri-Memo/releases/download/v2.0.0/Kusuri-Memo-com.kusuri.memo-17-2.0.0-release.apk)
+[下载 Kusuri Memo 2.0.1](https://github.com/CoraxEldridge/Kusuri-Memo/releases/download/v2.0.1/Kusuri-Memo-com.kusuri.memo-18-2.0.1-release.apk)
+
+## 2.0.1 · Mochi 控件更新
+
+- 服药、快捷处方、处方选药和效应详情采用 Mochi 底部面板。药物管理和选药共用搜索工具栏与列表行。
+- 设置改用分组卡片和分段选择器。普通弹窗的操作按钮固定在底部，长表单可滚动。
+- 首页记录短滑露出删除按钮，左滑超过三分之二可直接打开确认框，确认后才删除。
+- 统计页可切换 7 天和 30 天柱状图，点选日期查看当天记录。
 
 ## 2.0.0 · Mochi 界面更新
 

@@ -40,7 +40,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fangshen.manual.core.formatDuration
 import com.fangshen.manual.core.formatFullDateTime
-import com.fangshen.manual.data.entity.EntryEntity
 import com.fangshen.manual.model.DoseUnit
 import com.fangshen.manual.model.EntryType
 import com.fangshen.manual.model.Route
@@ -150,6 +149,7 @@ fun EntryDetailScreen(
             title = "删除条目",
             message = "确认删除「${entry?.title ?: ""}」吗？",
             confirmText = "删除",
+            destructive = true,
             onConfirm = {
                 showDelete = false
                 viewModel.delete(onDone = onBack)

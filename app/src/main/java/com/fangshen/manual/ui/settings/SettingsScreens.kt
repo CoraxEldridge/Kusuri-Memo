@@ -1,5 +1,8 @@
 package com.fangshen.manual.ui.settings
 
+import ui.feice.mochi.basic.MochiDialogAction
+import ui.feice.mochi.basic.MochiDialogActionRole
+import ui.feice.mochi.list.MochiListSection
 import android.app.Application
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -32,7 +35,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Event
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import com.fangshen.manual.ui.components.MemoIconButton
@@ -50,7 +52,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -236,6 +237,7 @@ fun ScheduleListScreen(
             title = "删除日程",
             message = "确认删除「${entry.title}」吗？",
             confirmText = "删除",
+            destructive = true,
             onConfirm = {
                 pendingDelete = null
                 viewModel.delete(entry, onDone = {})
@@ -323,6 +325,7 @@ fun ProfileScreen(
             title = "删除记录",
             message = "确认删除「${record.name}」吗？",
             confirmText = "删除",
+            destructive = true,
             onConfirm = {
                 viewModel.deleteRecord(category, record)
                 pendingDelete = null
@@ -521,7 +524,7 @@ private fun DisorderInfoDialog(
 ) {
     MemoDialog(
         onDismissRequest = onDismiss,
-        title = { Text(name, fontWeight = FontWeight.SemiBold) },
+        title = name,
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
@@ -535,9 +538,9 @@ private fun DisorderInfoDialog(
                 )
             }
         },
-        confirmButton = {
-            MemoTextButton(onClick = onDismiss) { Text("关闭") }
-        },
+        actions = listOf(
+            MochiDialogAction("关闭", MochiDialogActionRole.Primary, onClick = onDismiss),
+        ),
     )
 }
 
@@ -591,7 +594,7 @@ private fun AddDisorderDialog(
     var note by remember { mutableStateOf("") }
     MemoDialog(
         onDismissRequest = onDismiss,
-        title = { Text("添加到$category") },
+        title = "添加到$category",
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
@@ -613,15 +616,14 @@ private fun AddDisorderDialog(
                 )
             }
         },
-        confirmButton = {
-            MemoTextButton(
+        actions = listOf(
+            MochiDialogAction(
+                "添加", MochiDialogActionRole.Primary,
                 onClick = { if (name.isNotBlank()) onConfirm(name, note) },
                 enabled = name.isNotBlank(),
-            ) { Text("添加") }
-        },
-        dismissButton = {
-            MemoTextButton(onClick = onDismiss) { Text("取消") }
-        },
+            ),
+            MochiDialogAction("取消", MochiDialogActionRole.Cancel, onClick = onDismiss),
+        ),
     )
 }
 
@@ -834,7 +836,6 @@ fun DataManagementScreen(
         MemoDialog(
             onDismissRequest = {},
             text = { Column { Text(label); androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth()) } },
-            confirmButton = {},
         )
     }
 
@@ -848,7 +849,7 @@ fun DataManagementScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (dataMessage != null) {
-                MemoCard(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+                MochiListSection(animateHeight = false) {
                     Text(
                         text = dataMessage,
                         style = MaterialTheme.typography.bodyMedium,
@@ -857,7 +858,7 @@ fun DataManagementScreen(
                 }
             }
             LegacyMigration(firstLaunch = false)
-            MemoCard(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+            MochiListSection(animateHeight = false) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("自动备份", style = MaterialTheme.typography.titleMedium)
                     Text("选择手机中的专用文件夹后，数据变更会自动保存为完整 ZIP，保留最近两份。备份未加密，关闭同步后已保存的文件仍会保留。可通过「导入备份」恢复。",
@@ -987,6 +988,7 @@ fun DataManagementScreen(
             title = option.title,
             message = option.description + "继续操作会替换上一次导入或清理前的快照。",
             confirmText = "确认清理",
+            destructive = true,
             onConfirm = {
                 pendingClear = null
                 viewModel.clear(option)
@@ -998,7 +1000,7 @@ fun DataManagementScreen(
     viewModel.preview?.let { candidate ->
         MemoDialog(
             onDismissRequest = viewModel::dismissPreview,
-            title = { Text("导入预览") },
+            title = "导入预览",
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(candidate.summary)
@@ -1013,13 +1015,11 @@ fun DataManagementScreen(
                     Text("本次操作前将自动保存一份本机快照，替换上一次快照。")
                 }
             },
-            confirmButton = {
-                if (candidate.snapshot == null) MemoTextButton(onClick = { viewModel.confirmImport(true) }) { Text("合并") }
-                MemoTextButton(onClick = { viewModel.confirmImport(false) }) {
-                    Text("覆盖恢复", color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = { MemoTextButton(onClick = viewModel::dismissPreview) { Text("取消") } },
+            actions = listOfNotNull(
+                if (candidate.snapshot == null) MochiDialogAction("合并", MochiDialogActionRole.Primary) { viewModel.confirmImport(true) } else null,
+                MochiDialogAction("覆盖恢复", MochiDialogActionRole.Destructive) { viewModel.confirmImport(false) },
+                MochiDialogAction("取消", MochiDialogActionRole.Cancel, onClick = viewModel::dismissPreview),
+            ),
         )
     }
 }
@@ -1031,7 +1031,7 @@ private fun DataCard(
     buttonText: String,
     onClick: () -> Unit,
 ) {
-    MemoCard(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+    MochiListSection(animateHeight = false) {
         Column(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),

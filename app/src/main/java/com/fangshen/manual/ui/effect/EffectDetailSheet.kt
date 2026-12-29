@@ -1,5 +1,7 @@
 package com.fangshen.manual.ui.effect
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import ui.feice.mochi.anim.mochiReduceMotion
 import com.fangshen.manual.ui.theme.LocalDarkMode
 import androidx.compose.animation.animateContentSize
@@ -53,7 +55,7 @@ fun EffectDetailSheet(
     val pack = EffectCatalog.PACKS[name]
     val isPackMember = pack == null && EffectCatalog.packOf(name) != null
 
-    BottomModalPanel(visible = visible, onDismiss = onDismiss) {
+    BottomModalPanel(visible = visible, onDismiss = onDismiss, compact = true) {
         Surface(
             modifier = Modifier.fillMaxWidth().animateContentSize(tween(if (mochiReduceMotion()) 0 else 180)),
             shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
@@ -61,7 +63,7 @@ fun EffectDetailSheet(
         ) {
             Column(
                 modifier = Modifier
-                    .padding(horizontal = 24.dp)
+                    .verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)
                     .padding(top = 14.dp, bottom = 32.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {

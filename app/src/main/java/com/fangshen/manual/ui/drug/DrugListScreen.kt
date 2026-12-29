@@ -1,5 +1,9 @@
 package com.fangshen.manual.ui.drug
 
+import ui.feice.mochi.basic.MochiDialogAction
+import ui.feice.mochi.basic.MochiDialogActionRole
+import com.fangshen.manual.ui.components.ConfirmDialog
+import ui.feice.mochi.list.MochiListRow
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -41,7 +45,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fangshen.manual.model.DrugInfo
-import com.fangshen.manual.model.ManagementClass
 import com.fangshen.manual.model.SubjectiveTagColors
 import com.fangshen.manual.ui.common.DrugSearch
 import com.fangshen.manual.ui.components.MemoButton
@@ -69,6 +72,7 @@ fun DrugListScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     // 长按选中的药物（弹操作对话框）
+    var pendingDelete by remember { mutableStateOf<DrugInfo?>(null) }
     var actionTarget by remember { mutableStateOf<DrugInfo?>(null) }
 
     Scaffold(
@@ -96,7 +100,7 @@ fun DrugListScreen(
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
-            DrugSearch(state.query, viewModel::setQuery, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp))
+            DrugSearch(state.query, viewModel::setQuery, Modifier.fillMaxWidth())
             val listState = androidx.compose.foundation.lazy.rememberLazyListState()
             androidx.compose.runtime.LaunchedEffect(state.query) { listState.scrollToItem(0) }
             if (state.visible.isEmpty()) {
@@ -136,6 +140,16 @@ fun DrugListScreen(
         }
     }
 
+    pendingDelete?.let { drug ->
+        ConfirmDialog(
+            title = "删除药物",
+            message = "确认删除「${drug.name}」吗？",
+            confirmText = "删除",
+            destructive = true,
+            onConfirm = { viewModel.deleteDrug(drug) { } },
+            onDismiss = { pendingDelete = null },
+        )
+    }
     actionTarget?.let { drug ->
         DrugActionDialog(
             drug = drug,
@@ -156,7 +170,7 @@ fun DrugListScreen(
             },
             onDelete = {
                 actionTarget = null
-                viewModel.deleteDrug(drug) { }
+                pendingDelete = drug
             },
             onDismiss = { actionTarget = null },
         )
@@ -174,7 +188,7 @@ private fun DrugActionDialog(
 ) {
     MemoDialog(
         onDismissRequest = onDismiss,
-        title = { Text(drug.name) },
+        title = drug.name,
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 // 内置药物不支持编辑/删除
@@ -210,10 +224,9 @@ private fun DrugActionDialog(
                 }
             }
         },
-        confirmButton = {},
-        dismissButton = {
-            MemoButton(onClick = onDismiss) { Text("取消") }
-        },
+        actions = listOf(
+            MochiDialogAction("取消", MochiDialogActionRole.Cancel, onClick = onDismiss),
+        ),
     )
 }
 
@@ -283,37 +296,19 @@ private fun DrugRow(drug: DrugInfo, onClick: () -> Unit, onLongClick: () -> Unit
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+                .padding(bottom = 14.dp),
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                // 名称左侧圆角小竖条：颜色取自第一个主观标签
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .padding(end = 8.dp)
-                            .width(4.dp)
-                            .height(18.dp)
-                            .clip(RoundedCornerShape(2.dp))
-                            .background(drugMarkerColor(Color(SubjectiveTagColors.colorOf(drug)))),
-                    )
-                    Text(
-                        text = drug.name,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
-                Text(
-                    text = ManagementClass.fromName(drug.managementClass.name).label,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            MochiListRow(
+                title = drug.name,
+                value = drug.managementClass.label,
+                leadingSize = 6.dp,
+                leading = {
+                    Box(Modifier.width(4.dp).height(18.dp).clip(RoundedCornerShape(2.dp))
+                        .background(drugMarkerColor(Color(SubjectiveTagColors.colorOf(drug)))))
+                },
+            )
             FlowRow(
+                modifier = Modifier.padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
@@ -324,6 +319,7 @@ private fun DrugRow(drug: DrugInfo, onClick: () -> Unit, onLongClick: () -> Unit
                 }
             }
             Text(
+                modifier = Modifier.padding(horizontal = 16.dp),
                 text = "半衰期 ${drug.halfLifeHours} 小时 · 生物利用度 ${drug.bioavailabilityPct}% · " +
                     "${drug.route.label}给药",
                 style = MaterialTheme.typography.bodySmall,

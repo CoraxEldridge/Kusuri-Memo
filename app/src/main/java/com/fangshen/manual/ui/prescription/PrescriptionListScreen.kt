@@ -1,5 +1,8 @@
 package com.fangshen.manual.ui.prescription
 
+import ui.feice.mochi.basic.MochiDialogAction
+import ui.feice.mochi.basic.MochiDialogActionRole
+import com.fangshen.manual.ui.components.ConfirmDialog
 import ui.feice.mochi.anim.mochiReduceMotion
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
@@ -7,10 +10,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -18,8 +19,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowBack
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import com.fangshen.manual.ui.components.MemoIconButton
@@ -42,7 +41,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -64,6 +62,7 @@ fun PrescriptionListScreen(
     val items by viewModel.items.collectAsStateWithLifecycle()
     val loading by viewModel.loading.collectAsStateWithLifecycle()
     var showCreate by remember { mutableStateOf(false) }
+    var pendingDelete by remember { mutableStateOf<String?>(null) }
     var actionTarget by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val captureScope = rememberCoroutineScope()
@@ -159,6 +158,16 @@ fun PrescriptionListScreen(
         )
     }
 
+    pendingDelete?.let { name ->
+        ConfirmDialog(
+            title = "删除处方",
+            message = "确认删除「${name}」吗？",
+            confirmText = "删除",
+            destructive = true,
+            onConfirm = { viewModel.delete(name) },
+            onDismiss = { pendingDelete = null },
+        )
+    }
     actionTarget?.let { name ->
         PrescriptionActionDialog(
             onEdit = { actionTarget = null; onEdit(name) },
@@ -171,7 +180,7 @@ fun PrescriptionListScreen(
                     }
                 }
             },
-            onDelete = { actionTarget = null; viewModel.delete(name) },
+            onDelete = { actionTarget = null; pendingDelete = name },
             onShare = { actionTarget = null; viewModel.share(name) },
             onDismiss = { actionTarget = null },
         )
@@ -219,7 +228,7 @@ private fun CreatePrescriptionDialog(
     var name by remember { mutableStateOf("") }
     MemoDialog(
         onDismissRequest = onDismiss,
-        title = { Text("新建处方") },
+        title = "新建处方",
         text = {
             OutlinedTextField(
                 value = name,
@@ -229,15 +238,14 @@ private fun CreatePrescriptionDialog(
                 supportingText = { Text("例如：加州火箭燃料、氟奥合剂") },
             )
         },
-        confirmButton = {
-            MemoTextButton(
+        actions = listOf(
+            MochiDialogAction(
+                "创建并编辑", MochiDialogActionRole.Primary,
                 onClick = { onConfirm(name) },
                 enabled = name.isNotBlank(),
-            ) { Text("创建并编辑") }
-        },
-        dismissButton = {
-            MemoTextButton(onClick = onDismiss) { Text("取消") }
-        },
+            ),
+            MochiDialogAction("取消", MochiDialogActionRole.Cancel, onClick = onDismiss),
+        ),
     )
 }
 
@@ -251,7 +259,7 @@ private fun PrescriptionActionDialog(
 ) {
     MemoDialog(
         onDismissRequest = onDismiss,
-        title = { Text("处方操作") },
+        title = "处方操作",
         text = {
             Column {
                 MemoTextButton(onClick = onEdit, modifier = Modifier.fillMaxWidth()) {
@@ -268,9 +276,8 @@ private fun PrescriptionActionDialog(
                 }
             }
         },
-        confirmButton = {},
-        dismissButton = {
-            MemoTextButton(onClick = onDismiss) { Text("取消") }
-        },
+        actions = listOf(
+            MochiDialogAction("取消", MochiDialogActionRole.Cancel, onClick = onDismiss),
+        ),
     )
 }

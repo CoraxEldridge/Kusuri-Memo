@@ -1,5 +1,8 @@
 package com.fangshen.manual.ui.handbook
 
+import com.fangshen.manual.ui.components.ConfirmDialog
+import ui.feice.mochi.basic.MochiDialogAction
+import ui.feice.mochi.basic.MochiDialogActionRole
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
@@ -251,6 +254,8 @@ private fun urgencyColor(urgency: EffectUrgency): Color = when (urgency) {
 private fun CustomContentSection() {
     val app = LocalApplication.current as FangShenApplication
     val jsonData by app.contentRepository.state.collectAsState()
+    var deletingEffect by remember { mutableStateOf<String?>(null) }
+    var deletingPack by remember { mutableStateOf<String?>(null) }
     var editingEffect by remember { mutableStateOf<CustomEffect?>(null) }
     var editingPack by remember { mutableStateOf<CustomPack?>(null) }
 
@@ -282,7 +287,7 @@ private fun CustomContentSection() {
                             )
                         }
                     }
-                    MemoIconButton(onClick = { app.contentRepository.deleteCustomEffect(effect.name) }) {
+                    MemoIconButton(onClick = { deletingEffect = effect.name }) {
                         Icon(Icons.Rounded.Close, contentDescription = "删除自定义效应")
                     }
                 }
@@ -305,7 +310,7 @@ private fun CustomContentSection() {
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    MemoIconButton(onClick = { app.contentRepository.deleteCustomPack(pack.name) }) {
+                    MemoIconButton(onClick = { deletingPack = pack.name }) {
                         Icon(Icons.Rounded.Close, contentDescription = "删除自定义效应包")
                     }
                 }
@@ -321,6 +326,26 @@ private fun CustomContentSection() {
         }
     }
 
+    deletingEffect?.let { name ->
+        ConfirmDialog(
+            title = "删除自定义效应",
+            message = "确认删除「$name」吗？",
+            confirmText = "删除",
+            destructive = true,
+            onConfirm = { app.contentRepository.deleteCustomEffect(name) },
+            onDismiss = { deletingEffect = null },
+        )
+    }
+    deletingPack?.let { name ->
+        ConfirmDialog(
+            title = "删除自定义效应包",
+            message = "确认删除「$name」吗？",
+            confirmText = "删除",
+            destructive = true,
+            onConfirm = { app.contentRepository.deleteCustomPack(name) },
+            onDismiss = { deletingPack = null },
+        )
+    }
     editingEffect?.let { effect ->
         CustomEffectDialog(
             initial = effect,
@@ -357,7 +382,7 @@ private fun CustomEffectDialog(
     var inverseOf by remember { mutableStateOf(initial.inverseOf ?: "") }
     MemoDialog(
         onDismissRequest = onDismiss,
-        title = { Text("自定义效应") },
+        title = "自定义效应",
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
@@ -398,12 +423,15 @@ private fun CustomEffectDialog(
                 )
             }
         },
-        confirmButton = {
-            MemoTextButton(onClick = {
-                onConfirm(CustomEffect(name.trim(), valence, chronic, description.trim(), inverseOf.ifBlank { null }))
-            }) { Text("保存") }
-        },
-        dismissButton = { MemoTextButton(onClick = onDismiss) { Text("取消") } },
+        actions = listOf(
+            MochiDialogAction(
+                "保存", MochiDialogActionRole.Primary,
+                onClick = {
+                    onConfirm(CustomEffect(name.trim(), valence, chronic, description.trim(), inverseOf.ifBlank { null }))
+                },
+            ),
+            MochiDialogAction("取消", MochiDialogActionRole.Cancel, onClick = onDismiss),
+        ),
     )
 }
 
@@ -419,7 +447,7 @@ private fun CustomPackDialog(
     var description by remember { mutableStateOf(initial.description) }
     MemoDialog(
         onDismissRequest = onDismiss,
-        title = { Text("自定义效应包") },
+        title = "自定义效应包",
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
@@ -442,11 +470,14 @@ private fun CustomPackDialog(
                 )
             }
         },
-        confirmButton = {
-            MemoTextButton(onClick = {
-                onConfirm(CustomPack(name.trim(), members.split("\n").map { it.trim() }.filter { it.isNotBlank() }, description.trim()))
-            }) { Text("保存") }
-        },
-        dismissButton = { MemoTextButton(onClick = onDismiss) { Text("取消") } },
+        actions = listOf(
+            MochiDialogAction(
+                "保存", MochiDialogActionRole.Primary,
+                onClick = {
+                    onConfirm(CustomPack(name.trim(), members.split("\n").map { it.trim() }.filter { it.isNotBlank() }, description.trim()))
+                },
+            ),
+            MochiDialogAction("取消", MochiDialogActionRole.Cancel, onClick = onDismiss),
+        ),
     )
 }

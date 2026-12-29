@@ -1,5 +1,8 @@
 package com.fangshen.manual.ui.docs
 
+import ui.feice.mochi.basic.MochiDialogAction
+import ui.feice.mochi.basic.MochiDialogActionRole
+import com.fangshen.manual.ui.components.ConfirmDialog
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,7 +47,6 @@ import com.fangshen.manual.data.DocsRepository
 import com.fangshen.manual.ui.components.MemoCard
 import com.fangshen.manual.ui.components.MemoDialog
 import com.fangshen.manual.ui.components.MemoFab
-import com.fangshen.manual.ui.components.MemoTextButton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -134,17 +136,13 @@ fun DocsScreen(
         )
     }
     deleting?.let { doc ->
-        MemoDialog(
-            onDismissRequest = { deleting = null },
-            title = { Text("删除文档") },
-            text = { Text("确认删除「${doc.title}」吗？") },
-            confirmButton = {
-                MemoTextButton(onClick = {
-                    scope.launch(Dispatchers.IO) { repo.deleteCustom(doc.id) }
-                    deleting = null
-                }) { Text("删除") }
-            },
-            dismissButton = { MemoTextButton(onClick = { deleting = null }) { Text("取消") } },
+        ConfirmDialog(
+            title = "删除文档",
+            message = "确认删除「${doc.title}」吗？",
+            confirmText = "删除",
+            destructive = true,
+            onConfirm = { scope.launch(Dispatchers.IO) { repo.deleteCustom(doc.id) } },
+            onDismiss = { deleting = null },
         )
     }
 }
@@ -201,7 +199,7 @@ private fun DocEditDialog(
 
     MemoDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (initial.id.isBlank()) "新建文档" else "编辑文档") },
+        title = if (initial.id.isBlank()) "新建文档" else "编辑文档",
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
@@ -247,15 +245,16 @@ private fun DocEditDialog(
                 )
             }
         },
-        confirmButton = {
-            MemoTextButton(
+        actions = listOf(
+            MochiDialogAction(
+                "保存", MochiDialogActionRole.Primary,
                 onClick = {
-                    if (title.isBlank()) return@MemoTextButton
+                    if (title.isBlank()) return@MochiDialogAction
                     onConfirm(category.trim(), title.trim(), subtitle.trim(), content)
                 },
                 enabled = title.isNotBlank(),
-            ) { Text("保存") }
-        },
-        dismissButton = { MemoTextButton(onClick = onDismiss) { Text("取消") } },
+            ),
+            MochiDialogAction("取消", MochiDialogActionRole.Cancel, onClick = onDismiss),
+        ),
     )
 }

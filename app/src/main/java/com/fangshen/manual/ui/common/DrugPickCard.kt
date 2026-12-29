@@ -18,7 +18,7 @@ import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconToggleButton
-import ui.feice.mochi.basic.MochiSurface
+import ui.feice.mochi.list.MochiListRow
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,70 +42,49 @@ fun DrugPickCard(
     val hasTablet = drug.tabletDose?.let { it > java.math.BigDecimal.ZERO } == true
     // 分类按药物标签中的第一个标签（如“抗精神病剂”“心境稳定剂”“抗抑郁剂”）
     val classify = drug.subjectiveTags.firstOrNull() ?: drug.managementClass.label
-    MochiSurface(
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 3.dp)
+    MochiListRow(
+        title = drug.name,
+        subtitle = classify + if (hasTablet || drug.isEthanol) "" else " · 长按输入剂量",
+        modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)
+            .clip(RoundedCornerShape(16.dp))
             .pressableCard(onClick, onLongClick),
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-        ) {
+        leadingSize = 6.dp,
+        leading = {
             Box(
-                modifier = Modifier
-                    .width(6.dp)
-                    .height(40.dp)
-                    .clip(RoundedCornerShape(3.dp))
+                Modifier.width(6.dp).height(36.dp).clip(RoundedCornerShape(3.dp))
                     .background(drugMarkerColor(Color(com.fangshen.manual.model.SubjectiveTagColors.colorOf(drug)))),
             )
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    text = drug.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Text(
-                    text = classify + if (hasTablet) "" else " · 无单片剂量，请长按输入",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Column(
-                horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    text = when {
-                        drug.isEthanol -> "mL · % vol"
-                        hasTablet -> formatDoseBD(drug.tabletDose!!) + " " + drug.doseUnit.shortLabel
-                        else -> "—"
-                    },
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Text(
-                    text = drug.route.label,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            if (onFavorite != null) {
-                IconToggleButton(checked = favorite, onCheckedChange = { onFavorite() }) {
-                    Icon(
-                        if (favorite) Icons.Rounded.Star else Icons.Rounded.StarBorder,
-                        contentDescription = if (favorite) "取消收藏${drug.name}" else "收藏${drug.name}",
+        },
+        trailing = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        text = when {
+                            drug.isEthanol -> "mL · % vol"
+                            hasTablet -> formatDoseBD(drug.tabletDose!!) + " " + drug.doseUnit.shortLabel
+                            else -> "—"
+                        },
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        text = drug.route.label,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+                if (onFavorite != null) {
+                    IconToggleButton(checked = favorite, onCheckedChange = { onFavorite() }) {
+                        Icon(
+                            if (favorite) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+                            contentDescription = if (favorite) "取消收藏${drug.name}" else "收藏${drug.name}",
+                        )
+                    }
+                }
             }
-        }
-    }
+        },
+    )
 }

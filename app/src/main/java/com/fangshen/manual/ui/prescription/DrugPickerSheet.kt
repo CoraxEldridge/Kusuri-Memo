@@ -1,12 +1,13 @@
 package com.fangshen.manual.ui.prescription
 
+import ui.feice.mochi.basic.MochiDialogAction
+import ui.feice.mochi.basic.MochiDialogActionRole
 import com.fangshen.manual.core.Drink
 import com.fangshen.manual.core.isEthanol
 import com.fangshen.manual.ui.common.DrugSearch
 import com.fangshen.manual.ui.common.matchingDrugs
 import com.fangshen.manual.ui.components.MemoButton
 import com.fangshen.manual.ui.components.MemoDialog
-import com.fangshen.manual.ui.components.MemoTextButton
 import com.fangshen.manual.ui.entry.DrinkFields
 
 import androidx.compose.foundation.layout.Arrangement
@@ -14,16 +15,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -34,9 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -76,32 +71,29 @@ private fun DrugPickerContent(onDismiss: () -> Unit, onPick: (String, String) ->
         .collectAsStateWithLifecycle(emptyList())
     var query by remember { mutableStateOf("") }
     var doseFor by remember { mutableStateOf<DrugInfo?>(null) }
-    val screenHeight = LocalConfiguration.current.screenHeightDp
 
     Surface(
         modifier = Modifier
-            .fillMaxWidth()
-            .height((screenHeight * 3 / 4).dp),
+            .fillMaxSize(),
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         color = MaterialTheme.colorScheme.surface,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .navigationBarsPadding().imePadding()
-                .padding(horizontal = 16.dp),
+                .navigationBarsPadding(),
         ) {
             Text(
                 text = "从药库添加药物（" + catalog.count { !it.hiddenFromCatalog } + " 种）",
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(top = 17.dp, bottom = 8.dp),
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 17.dp),
             )
-            DrugSearch(query, { query = it }, Modifier.fillMaxWidth().padding(bottom = 8.dp))
+            DrugSearch(query, { query = it }, Modifier.fillMaxWidth())
             val filtered = remember(catalog, query) { catalog.matchingDrugs(query) }
             val listState = androidx.compose.foundation.lazy.rememberLazyListState()
             androidx.compose.runtime.LaunchedEffect(query) { listState.scrollToItem(0) }
-            LazyColumn(modifier = Modifier.fillMaxWidth().weight(1f), state = listState) {
+            LazyColumn(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).weight(1f), state = listState) {
                 if (filtered.isEmpty()) item { Text("没有匹配的药物", modifier = Modifier.padding(12.dp)) }
                 items(filtered, key = { it.id }) { drug ->
                     DrugPickCard(
@@ -160,7 +152,7 @@ private fun PrescriptionDoseDialog(
     val amount = if (ethanol) drink.grams else com.fangshen.manual.core.positiveDose(text)
     MemoDialog(
         onDismissRequest = onDismiss,
-        title = { Text("输入剂量") },
+        title = "输入剂量",
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(text = drugName, fontWeight = FontWeight.SemiBold)
@@ -179,15 +171,13 @@ private fun PrescriptionDoseDialog(
                 )
             }
         },
-        confirmButton = {
-            MemoButton(
-                primary = true,
+        actions = listOf(
+            MochiDialogAction(
+                "添加", MochiDialogActionRole.Primary,
                 enabled = amount != null,
                 onClick = { amount?.let { onConfirm(formatDoseBD(it) + " " + unitLabel) } },
-            ) { Text("添加") }
-        },
-        dismissButton = {
-            MemoTextButton(onClick = onDismiss) { Text("取消") }
-        },
+            ),
+            MochiDialogAction("取消", MochiDialogActionRole.Cancel, onClick = onDismiss),
+        ),
     )
 }

@@ -1,5 +1,8 @@
 package com.fangshen.manual.ui.report
 
+import ui.feice.mochi.basic.MochiDialogAction
+import ui.feice.mochi.basic.MochiDialogActionRole
+import com.fangshen.manual.ui.components.ConfirmDialog
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -70,6 +73,7 @@ fun ReportListScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     // 长按选中的报告（弹“删除 / 编辑 / 分享”对话框）
+    var pendingDelete by remember { mutableStateOf<String?>(null) }
     var actionTarget by remember { mutableStateOf<String?>(null) }
 
     Scaffold(
@@ -135,6 +139,16 @@ fun ReportListScreen(
         )
     }
 
+    pendingDelete?.let { fileName ->
+        ConfirmDialog(
+            title = "删除报告",
+            message = "确认删除「${fileName}」吗？",
+            confirmText = "删除",
+            destructive = true,
+            onConfirm = { viewModel.delete(fileName) },
+            onDismiss = { pendingDelete = null },
+        )
+    }
     actionTarget?.let { fileName ->
         ReportActionDialog(
             onOpen = { actionTarget = null; onOpenReport(fileName) },
@@ -148,7 +162,7 @@ fun ReportListScreen(
                     }
                 }
             },
-            onDelete = { actionTarget = null; viewModel.delete(fileName) },
+            onDelete = { actionTarget = null; pendingDelete = fileName },
             onShare = { actionTarget = null; viewModel.share(fileName) },
             onDismiss = { actionTarget = null },
         )
@@ -203,7 +217,7 @@ private fun CreateReportDialog(
     var name by remember { mutableStateOf("") }
     MemoDialog(
         onDismissRequest = onDismiss,
-        title = { Text("新建报告") },
+        title = "新建报告",
         text = {
             OutlinedTextField(
                 value = name,
@@ -213,15 +227,14 @@ private fun CreateReportDialog(
                 isError = name.isNotBlank() && name.isBlank(),
             )
         },
-        confirmButton = {
-            MemoTextButton(
+        actions = listOf(
+            MochiDialogAction(
+                "创建并编辑", MochiDialogActionRole.Primary,
                 onClick = { onConfirm(name) },
                 enabled = name.isNotBlank(),
-            ) { Text("创建并编辑") }
-        },
-        dismissButton = {
-            MemoTextButton(onClick = onDismiss) { Text("取消") }
-        },
+            ),
+            MochiDialogAction("取消", MochiDialogActionRole.Cancel, onClick = onDismiss),
+        ),
     )
 }
 
@@ -236,7 +249,7 @@ private fun ReportActionDialog(
 ) {
     MemoDialog(
         onDismissRequest = onDismiss,
-        title = { Text("报告操作") },
+        title = "报告操作",
         text = {
             Column {
                 MemoTextButton(onClick = onOpen, modifier = Modifier.fillMaxWidth()) {
@@ -256,9 +269,8 @@ private fun ReportActionDialog(
                 }
             }
         },
-        confirmButton = {},
-        dismissButton = {
-            MemoTextButton(onClick = onDismiss) { Text("取消") }
-        },
+        actions = listOf(
+            MochiDialogAction("取消", MochiDialogActionRole.Cancel, onClick = onDismiss),
+        ),
     )
 }

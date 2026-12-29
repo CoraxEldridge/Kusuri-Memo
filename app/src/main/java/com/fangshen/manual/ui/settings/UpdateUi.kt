@@ -1,5 +1,8 @@
 package com.fangshen.manual.ui.settings
 
+import ui.feice.mochi.basic.MochiDialogAction
+import ui.feice.mochi.basic.MochiDialogActionRole
+import ui.feice.mochi.list.MochiListSection
 import android.app.Application
 import android.content.Context
 import android.content.Intent
@@ -28,7 +31,6 @@ import com.fangshen.manual.ui.components.MemoSwitch
 import java.io.File
 import kotlinx.coroutines.*
 import org.json.JSONObject
-import ui.feice.mochi.basic.MochiSurface
 
 internal val LocalUpdates = staticCompositionLocalOf<UpdateModel> { error("缺少更新服务") }
 
@@ -113,7 +115,7 @@ internal class UpdateModel(private val app: Application) : AndroidViewModel(app)
 @Composable
 internal fun UpdateCard() {
     val model = LocalUpdates.current
-    MochiSurface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainer) {
+    MochiListSection(animateHeight = false) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val label = "自动检查更新"
@@ -158,9 +160,10 @@ internal fun UpdateDialog(model: UpdateModel) {
     val percent = model.progress
     MemoDialog(
         onDismissRequest = { if (percent == null) model.visible = false },
-        title = { Text("Kusuri Memo ${info.version}") },
+        title = "Kusuri Memo ${info.version}",
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("安装包 ${info.size / 1048576} MB")
                 Text(info.notes.ifBlank { "有新版本可用" })
                 if (percent != null) {
                     LinearProgressIndicator(progress = { percent / 100f }, modifier = Modifier.fillMaxWidth())
@@ -170,20 +173,20 @@ internal fun UpdateDialog(model: UpdateModel) {
                 if (model.errorText.isNotEmpty()) Text(model.errorText, color = MaterialTheme.colorScheme.error)
             }
         },
-        confirmButton = {
-            if (percent == null) MemoButton(primary = true, onClick = {
-                if (model.apk == null) model.download(info)
-                else if (allowed()) install()
-                else try {
-                    permission.launch(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + context.packageName)))
-                } catch (e: RuntimeException) {
-                    model.errorText = "请在系统设置中开启安装未知应用权限。"
-                }
-            }) { Text(if (model.apk == null) "下载更新（${info.size / 1048576} MB）" else "安装更新") }
-        },
-        dismissButton = {
-            MemoButton(onClick = { if (percent == null) model.visible = false else model.cancel() }) {
-                Text(if (percent == null) "稍后" else "取消下载")
-            }
-        })
+        actions = listOfNotNull(
+            if (percent == null) MochiDialogAction(
+                if (model.apk == null) "下载更新" else "安装更新", MochiDialogActionRole.Primary,
+                onClick = {
+                    if (model.apk == null) model.download(info)
+                    else if (allowed()) install()
+                    else try {
+                        permission.launch(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + context.packageName)))
+                    } catch (e: RuntimeException) {
+                        model.errorText = "请在系统设置中开启安装未知应用权限。"
+                    }
+                },
+            ) else null,
+            MochiDialogAction(if (percent == null) "稍后" else "取消下载", MochiDialogActionRole.Cancel, onClick = { if (percent == null) model.visible = false else model.cancel() }),
+        ),
+    )
 }

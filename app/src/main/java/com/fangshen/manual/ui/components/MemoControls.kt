@@ -19,8 +19,10 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import kotlinx.collections.immutable.toImmutableList
+import ui.feice.mochi.basic.MochiDialogAction
+import ui.feice.mochi.basic.MochiDialogDismissReason
+import ui.feice.mochi.basic.MochiDialog
 import ui.feice.mochi.basic.MochiButton
 import ui.feice.mochi.basic.MochiButtonDefaults
 import ui.feice.mochi.basic.MochiButtonStyle
@@ -80,38 +82,19 @@ internal fun MemoButton(
 @Composable
 internal fun MemoDialog(
     onDismissRequest: () -> Unit,
-    title: (@Composable () -> Unit)? = null,
+    title: String = "",
     text: @Composable () -> Unit,
-    confirmButton: @Composable () -> Unit,
-    dismissButton: (@Composable () -> Unit)? = null,
+    actions: List<MochiDialogAction> = emptyList(),
 ) {
-    Dialog(
-        onDismissRequest = onDismissRequest,
-        properties = DialogProperties(decorFitsSystemWindows = false),
+    MochiDialog(
+        visible = true,
+        title = title,
+        actions = actions.toImmutableList(),
+        // 表单操作自行决定何时关闭，避免校验失败或下载开始时直接退出。
+        onDismiss = { reason -> if (reason != MochiDialogDismissReason.Action) onDismissRequest() },
+        dismissOnOutsideTap = true,
     ) {
-        MochiSurface(
-            modifier = Modifier.fillMaxWidth().safeDrawingPadding(),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            shape = MaterialTheme.shapes.extraLarge,
-        ) {
-            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Column(
-                    Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    if (title != null) ProvideTextStyle(MaterialTheme.typography.titleLarge, title)
-                    ProvideTextStyle(MaterialTheme.typography.bodyMedium, text)
-                }
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, androidx.compose.ui.Alignment.End),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    dismissButton?.invoke()
-                    confirmButton()
-                }
-            }
-        }
+        ProvideTextStyle(MaterialTheme.typography.bodyMedium, text)
     }
 }
 

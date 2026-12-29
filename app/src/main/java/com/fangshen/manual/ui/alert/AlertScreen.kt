@@ -1,5 +1,8 @@
 package com.fangshen.manual.ui.alert
 
+import ui.feice.mochi.basic.MochiDialogAction
+import ui.feice.mochi.basic.MochiDialogActionRole
+import com.fangshen.manual.ui.components.ConfirmDialog
 import android.app.Application
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -234,16 +237,13 @@ fun AlertScreen(
         )
     }
     pendingDelete?.let { rule ->
-        MemoDialog(
-            onDismissRequest = { pendingDelete = null },
-            title = { Text("删除规则") },
-            text = { Text("确认删除「${rule.name}」吗？") },
-            confirmButton = {
-                MemoTextButton(onClick = { viewModel.delete(rule); pendingDelete = null }) { Text("删除") }
-            },
-            dismissButton = {
-                MemoTextButton(onClick = { pendingDelete = null }) { Text("取消") }
-            },
+        ConfirmDialog(
+            title = "删除规则",
+            message = "确认删除「${rule.name}」吗？",
+            confirmText = "删除",
+            destructive = true,
+            onConfirm = { viewModel.delete(rule) },
+            onDismiss = { pendingDelete = null },
         )
     }
 }
@@ -339,7 +339,7 @@ private fun AlertRuleDialog(
 
     MemoDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (rule.id == 0L) "添加预警规则" else "编辑预警规则") },
+        title = if (rule.id == 0L) "添加预警规则" else "编辑预警规则",
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
@@ -463,10 +463,11 @@ private fun AlertRuleDialog(
                 }
             }
         },
-        confirmButton = {
-            MemoTextButton(
+        actions = listOfNotNull(
+            MochiDialogAction(
+                "保存", MochiDialogActionRole.Primary,
                 onClick = {
-                    if (name.isBlank() || drugA.isBlank() || effect.isBlank()) return@MemoTextButton
+                    if (name.isBlank() || drugA.isBlank() || effect.isBlank()) return@MochiDialogAction
                     onConfirm(
                         rule.copy(
                             name = name.trim(),
@@ -484,11 +485,9 @@ private fun AlertRuleDialog(
                 },
                 enabled = name.isNotBlank() && drugA.isNotBlank() && effect.isNotBlank() &&
                     (isProfile || drugB.isNotBlank()),
-            ) { Text("保存") }
-        },
-        dismissButton = {
-            MemoTextButton(onClick = onDismiss) { Text("取消") }
-        },
+            ),
+            MochiDialogAction("取消", MochiDialogActionRole.Cancel, onClick = onDismiss),
+        ),
     )
 }
 
@@ -604,6 +603,7 @@ private fun EffectField(
 private fun CustomInteractionSection() {
     val app = LocalApplication.current as FangShenApplication
     val jsonData by app.contentRepository.state.collectAsState()
+    var deleting by remember { mutableStateOf<CustomInteraction?>(null) }
     val pairs = jsonData.customInteractions
     var editing by remember { mutableStateOf<Pair<String, CustomInteraction>?>(null) }
     
@@ -646,7 +646,7 @@ private fun CustomInteractionSection() {
                             app.contentRepository.saveCustomInteraction(pair.copy(enabled = v))
                         },
                     )
-                    MemoIconButton(onClick = { app.contentRepository.deleteCustomInteraction(pair) }) {
+                    MemoIconButton(onClick = { deleting = pair }) {
                         Icon(Icons.Rounded.Close, contentDescription = "删除配对")
                     }
                 }
@@ -657,6 +657,17 @@ private fun CustomInteractionSection() {
         }
     }
 
+    deleting?.let { pair ->
+        val label = pair.title.ifBlank { pair.matcherA + " × " + pair.matcherB }
+        ConfirmDialog(
+            title = "删除联用配对",
+            message = "确认删除「$label」吗？",
+            confirmText = "删除",
+            destructive = true,
+            onConfirm = { app.contentRepository.deleteCustomInteraction(pair) },
+            onDismiss = { deleting = null },
+        )
+    }
     editing?.let { (_, pair) ->
         CustomInteractionDialog(
             initial = pair,
@@ -682,7 +693,7 @@ private fun CustomInteractionDialog(
     var message by remember { mutableStateOf(initial.message) }
     MemoDialog(
         onDismissRequest = onDismiss,
-        title = { Text("联用配对") },
+        title = "联用配对",
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
@@ -711,14 +722,17 @@ private fun CustomInteractionDialog(
                 )
             }
         },
-        confirmButton = {
-            MemoTextButton(onClick = {
-                if (a.isNotBlank() && b.isNotBlank()) {
-                    onConfirm(CustomInteraction(a.trim(), b.trim(), title.trim(), message.trim(), true))
-                }
-            }) { Text("保存") }
-        },
-        dismissButton = { MemoTextButton(onClick = onDismiss) { Text("取消") } },
+        actions = listOf(
+            MochiDialogAction(
+                "保存", MochiDialogActionRole.Primary,
+                onClick = {
+                    if (a.isNotBlank() && b.isNotBlank()) {
+                        onConfirm(CustomInteraction(a.trim(), b.trim(), title.trim(), message.trim(), true))
+                    }
+                },
+            ),
+            MochiDialogAction("取消", MochiDialogActionRole.Cancel, onClick = onDismiss),
+        ),
     )
 }
 

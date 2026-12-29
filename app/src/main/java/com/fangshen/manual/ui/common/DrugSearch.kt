@@ -1,10 +1,12 @@
 package com.fangshen.manual.ui.common
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import com.fangshen.manual.model.DrugInfo
-import ui.feice.mochi.basic.MochiSearchBar
+import ui.feice.mochi.basic.MochiSearchToolbar
 
 internal fun List<DrugInfo>.matchingDrugs(query: String): List<DrugInfo> {
     val key = query.trim()
@@ -21,12 +23,14 @@ internal fun List<DrugInfo>.matchingDrugs(query: String): List<DrugInfo> {
 @Composable
 internal fun DrugSearch(query: String, onChange: (String) -> Unit, modifier: Modifier = Modifier) {
     val focus = LocalFocusManager.current
-    MochiSearchBar(
+    MochiSearchToolbar(
         query = query,
         onQueryChange = onChange,
         modifier = modifier,
         placeholder = "搜索药名、类别或标签",
-        cancelText = "取消搜索",
+        windowInsets = WindowInsets(0, 0, 0, 0),
+        edgeColor = Color.Transparent,
+        onCancel = { onChange(""); focus.clearFocus() },
         onSearch = { focus.clearFocus() },
     )
 }

@@ -1,17 +1,18 @@
 package com.fangshen.manual.ui.components
 
+import kotlinx.collections.immutable.persistentListOf
+import ui.feice.mochi.basic.MochiConfirmationDialog
+import ui.feice.mochi.basic.MochiDialogAction
+import ui.feice.mochi.basic.MochiDialogActionRole
 import com.fangshen.manual.ui.theme.LocalDarkMode
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,19 +31,20 @@ fun ConfirmDialog(
     message: String,
     confirmText: String = "确认",
     dismissText: String = "取消",
+    destructive: Boolean = false,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    MemoDialog(
+    val role = if (destructive) MochiDialogActionRole.Destructive else MochiDialogActionRole.Primary
+    MochiConfirmationDialog(
+        visible = true,
+        title = title,
+        message = message,
         onDismissRequest = onDismiss,
-        title = { Text(text = title) },
-        text = { Text(text = message) },
-        confirmButton = {
-            MemoButton(onClick = onConfirm, primary = true) { Text(text = confirmText) }
-        },
-        dismissButton = {
-            MemoButton(onClick = onDismiss) { Text(text = dismissText) }
-        },
+        actions = persistentListOf(
+            MochiDialogAction(confirmText, role, onClick = onConfirm),
+            MochiDialogAction(dismissText, MochiDialogActionRole.Cancel),
+        ),
     )
 }
 
