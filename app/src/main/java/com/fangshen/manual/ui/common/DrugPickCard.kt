@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import ui.feice.mochi.list.LocalMochiSegmentedLists
+import ui.feice.mochi.list.MochiListLeadingStyle
 import ui.feice.mochi.list.MochiListRow
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -48,7 +50,8 @@ fun DrugPickCard(
         modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)
             .clip(RoundedCornerShape(16.dp))
             .pressableCard(onClick, onLongClick),
-        leadingSize = 6.dp,
+        // 分段列表会给 Symbol 自动加圆底，分类色条直接使用自绘内容。
+        leadingStyle = if (LocalMochiSegmentedLists.current) MochiListLeadingStyle.Tile else MochiListLeadingStyle.Symbol,
         leading = {
             Box(
                 Modifier.width(6.dp).height(36.dp).clip(RoundedCornerShape(3.dp))

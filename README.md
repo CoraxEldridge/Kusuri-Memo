@@ -6,7 +6,11 @@ Kusuri Memo（くすりメモ，药笔记）基于 [Function-Manual](https://git
 
 > 本软件为科普辅助工具，所有浓度曲线与效应推演均为**示意性估算**，不构成任何医疗建议。用药请遵医嘱。
 
-[下载 Kusuri Memo 2.1.1](https://github.com/CoraxEldridge/Kusuri-Memo/releases/download/v2.1.1/Kusuri-Memo-com.kusuri.memo-20-2.1.1-release.apk)
+[下载 Kusuri Memo 2.1.2](https://github.com/CoraxEldridge/Kusuri-Memo/releases/download/v2.1.2/Kusuri-Memo-com.kusuri.memo-21-2.1.2-release.apk)
+
+## 2.1.2 · 修复经典风格下的药物分类标记
+
+移除服药、处方选药和药物管理列表中分类竖线周围的淡紫色圆底，保留原有分类颜色。
 
 ## 2.1.1 · 新增芳沈手册经典风格
 

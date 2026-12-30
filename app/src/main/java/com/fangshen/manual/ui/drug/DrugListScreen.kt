@@ -12,6 +12,8 @@ import com.fangshen.manual.ui.components.MemoBackButton
 import ui.feice.mochi.basic.MochiDialogAction
 import ui.feice.mochi.basic.MochiDialogActionRole
 import com.fangshen.manual.ui.components.ConfirmDialog
+import ui.feice.mochi.list.LocalMochiSegmentedLists
+import ui.feice.mochi.list.MochiListLeadingStyle
 import ui.feice.mochi.list.MochiListRow
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -297,7 +299,8 @@ private fun DrugRow(drug: DrugInfo, onClick: () -> Unit, onLongClick: () -> Unit
             MochiListRow(
                 title = drug.name,
                 value = drug.managementClass.label,
-                leadingSize = 6.dp,
+                // 分段列表会给 Symbol 自动加圆底，分类色条直接使用自绘内容。
+                leadingStyle = if (LocalMochiSegmentedLists.current) MochiListLeadingStyle.Tile else MochiListLeadingStyle.Symbol,
                 leading = {
                     Box(Modifier.width(4.dp).height(18.dp).clip(RoundedCornerShape(2.dp))
                         .background(drugMarkerColor(Color(SubjectiveTagColors.colorOf(drug)))))
