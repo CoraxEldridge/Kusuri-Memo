@@ -1,5 +1,7 @@
 package com.fangshen.manual.ui.drawer
 
+import androidx.compose.foundation.clickable
+import com.fangshen.manual.ui.theme.LocalClassic
 import ui.feice.mochi.icons.MochiLucideIcon
 import com.fangshen.manual.ui.theme.Text
 import ui.feice.mochi.theme.MochiTheme
@@ -81,7 +83,20 @@ fun AppDrawer(
                 Text("没有匹配的菜单", Modifier.padding(16.dp), color = descriptionColor)
             }
             matches.forEach { item ->
-                MochiSidebarItem(
+                if (LocalClassic.current) {
+                    Row(
+                        Modifier.fillMaxWidth().clickable { onNavigate(item.route) }
+                            .padding(horizontal = 20.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        MochiLucideIcon(item.icon, tint = foreground)
+                        Column {
+                            Text(item.label, color = foreground, style = MochiTheme.textStyles.titleSmall)
+                            Text(item.description, color = descriptionColor, style = MochiTheme.textStyles.bodySmall)
+                        }
+                    }
+                } else MochiSidebarItem(
                     title = item.label,
                     colors = itemColors,
                     onClick = { onNavigate(item.route) },

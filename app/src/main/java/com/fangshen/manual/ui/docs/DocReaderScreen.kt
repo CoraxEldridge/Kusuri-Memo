@@ -6,8 +6,8 @@ import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.basic.MochiToastHost
 import ui.feice.mochi.basic.rememberMochiToastState
 import com.fangshen.manual.ui.components.MemoPage
-import ui.feice.mochi.navigation.MochiTitleBar
-import ui.feice.mochi.navigation.MochiBackButton
+import com.fangshen.manual.ui.components.MemoTitleBar
+import com.fangshen.manual.ui.components.MemoBackButton
 import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
@@ -52,9 +52,9 @@ fun DocReaderScreen(
 
     MemoPage(
         topBar = {
-            MochiTitleBar(
+            MemoTitleBar(
                 title = doc?.title ?: "文档",
-                navigationIcon = { MochiBackButton(onClick = onBack) },
+                navigationIcon = { MemoBackButton(onClick = onBack) },
                 actions = {
                     MemoIconButton(onClick = {
                         scope.launch {

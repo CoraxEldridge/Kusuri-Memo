@@ -6,8 +6,8 @@ import com.fangshen.manual.ui.theme.Text
 import ui.feice.mochi.theme.MochiTheme
 import com.fangshen.manual.ui.components.MemoPage
 import com.fangshen.manual.ui.components.MemoDateDialog
-import ui.feice.mochi.navigation.MochiTitleBar
-import ui.feice.mochi.navigation.MochiBackButton
+import com.fangshen.manual.ui.components.MemoTitleBar
+import com.fangshen.manual.ui.components.MemoBackButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -82,9 +82,9 @@ fun StatsScreen(
 
     MemoPage(
         topBar = {
-            MochiTitleBar(
+            MemoTitleBar(
                 title = "统计",
-                navigationIcon = { MochiBackButton(onClick = onBack) },
+                navigationIcon = { MemoBackButton(onClick = onBack) },
             )
         },
         floatingActionButton = {

@@ -2,10 +2,11 @@ package com.fangshen.manual.ui.settings
 
 import com.fangshen.manual.ui.theme.Text
 import ui.feice.mochi.theme.MochiTheme
-import ui.feice.mochi.navigation.MochiLazyLargeTitleScaffold
+import com.fangshen.manual.ui.components.MemoLazyTitleScaffold
 import ui.feice.mochi.navigation.MochiTitleBar
-import ui.feice.mochi.navigation.MochiBackButton
+import com.fangshen.manual.ui.components.MemoBackButton
 import com.fangshen.manual.model.VisualMode
+import com.fangshen.manual.model.InterfaceStyle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -48,12 +49,27 @@ fun SettingsScreen(
     val settings = jsonData.settings
     val light = settings.visualMode == VisualMode.LIGHTWEIGHT
 
-    MochiLazyLargeTitleScaffold(
+    MemoLazyTitleScaffold(
         title = "设置",
-        navigationIcon = { MochiBackButton(onClick = onBack) },
+        navigationIcon = { MemoBackButton(onClick = onBack) },
         contentSpacing = 10.dp,
     ) {
         item { SectionTitle("显示") }
+        item {
+            MochiListSection(animateHeight = !mochiReduceMotion()) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("界面风格", style = MochiTheme.textStyles.titleMedium, fontWeight = FontWeight.SemiBold)
+                    MochiSegmentedControl(
+                        selectedIndex = settings.interfaceStyle.ordinal,
+                        items = InterfaceStyle.entries.map { it.label }.toImmutableList(),
+                        modifier = Modifier.fillMaxWidth(),
+                        onSelect = { index ->
+                            app.contentRepository.updateSettings { it.copy(interfaceStyle = InterfaceStyle.entries[index]) }
+                        },
+                    )
+                }
+            }
+        }
         item {
             MochiListSection(animateHeight = !mochiReduceMotion()) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -90,11 +106,12 @@ fun SettingsScreen(
                         selectedIndex = settings.effectiveFinish(MochiGraphics.shaders).ordinal,
                         items = ButtonFinish.entries.map { it.label }.toImmutableList(),
                         modifier = Modifier.fillMaxWidth(),
-                        enabled = !light && MochiGraphics.shaders,
+                        enabled = settings.interfaceStyle == InterfaceStyle.IOS && !light && MochiGraphics.shaders,
                         onSelect = { index -> app.contentRepository.updateSettings { it.copy(buttonFinish = ButtonFinish.entries[index]) } },
                     )
                     Text(
                         when {
+                            settings.interfaceStyle == InterfaceStyle.CLASSIC -> "芳沈手册使用纯色按钮，切回 iOS 后恢复原选择。"
                             !MochiGraphics.shaders -> "此设备暂不支持玻璃效果，使用纯色。"
                             light -> "轻量模式暂用纯色，切换档位后恢复${settings.buttonFinish.label}。"
                             else -> settings.buttonFinish.description

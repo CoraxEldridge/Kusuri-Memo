@@ -8,7 +8,7 @@ import ui.feice.mochi.basic.rememberMochiToastState
 import com.fangshen.manual.ui.components.MemoPage
 import ui.feice.mochi.navigation.MochiSidebarLayout
 import ui.feice.mochi.navigation.rememberMochiSidebarState
-import ui.feice.mochi.navigation.MochiTitleBar
+import com.fangshen.manual.ui.components.MemoTitleBar
 import ui.feice.mochi.anim.mochiReduceMotion
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -64,7 +64,7 @@ import com.fangshen.manual.ui.prescription.PrescriptionListViewModel
 import com.fangshen.manual.ui.prescription.PrescriptionRepeatDialog
 import ui.feice.mochi.basic.MochiButton
 import ui.feice.mochi.basic.MochiButtonDefaults
-import ui.feice.mochi.basic.MochiFloatingActionButton
+import com.fangshen.manual.ui.components.MemoFloatingActionButton
 import ui.feice.mochi.effect.glass.LocalMochiBackdrop
 import ui.feice.mochi.effect.glass.mochiBackdropSource
 import ui.feice.mochi.effect.glass.rememberMochiBackdrop
@@ -157,6 +157,8 @@ fun HomeScreen(
 
     MochiSidebarLayout(
         state = drawer,
+        style = if (com.fangshen.manual.ui.theme.LocalClassic.current)
+            ui.feice.mochi.navigation.MochiSidebarStyle.Floating else ui.feice.mochi.navigation.MochiSidebarStyle.Push,
         hideNavigationBar = false,
         sidebar = {
             AppDrawer(
@@ -171,8 +173,9 @@ fun HomeScreen(
         MemoPage(
             containerColor = MochiTheme.colorScheme.background,
             topBar = {
-                MochiTitleBar(
+                MemoTitleBar(
                     title = "Kusuri Memo",
+                    home = true,
                     navigationIcon = {
                         MemoIconButton(onClick = { drawer.open() }) {
                             MochiLucideIcon("menu", contentDescription = "菜单")
@@ -182,7 +185,7 @@ fun HomeScreen(
                         val updates = com.fangshen.manual.ui.settings.LocalUpdates.current
                         if (updates.auto && updates.update != null && !updates.checking) {
                             MemoTextButton(onClick = { updates.visible = true }) {
-                                Text("有更新")
+                                Text("有更新", color = if (com.fangshen.manual.ui.theme.LocalClassic.current) androidx.compose.ui.graphics.Color.White else MochiTheme.colorScheme.primary)
                             }
                         }
                     },
@@ -198,7 +201,7 @@ fun HomeScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        MochiFloatingActionButton(
+                        MemoFloatingActionButton(
                             size = 56.dp,
                             onClick = {
                                 prescriptionViewModel.refresh(quick = true)
@@ -211,7 +214,7 @@ fun HomeScreen(
                         ) {
                             MochiLucideIcon("receipt-text", contentDescription = "按处方服药", tint = MochiTheme.colorScheme.onSecondaryContainer)
                         }
-                        MochiFloatingActionButton(
+                        MemoFloatingActionButton(
                             size = 56.dp,
                             onClick = { showDosingSheet = true },
                             colors = MochiButtonDefaults.colors().copy(

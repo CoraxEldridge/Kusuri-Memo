@@ -7,8 +7,8 @@ import com.fangshen.manual.ui.components.MemoPage
 import ui.feice.mochi.basic.MochiRemovableChip
 import com.fangshen.manual.ui.components.MemoField
 import ui.feice.mochi.basic.MochiPopoverBox
-import ui.feice.mochi.navigation.MochiTitleBar
-import ui.feice.mochi.navigation.MochiBackButton
+import com.fangshen.manual.ui.components.MemoTitleBar
+import com.fangshen.manual.ui.components.MemoBackButton
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -59,9 +59,9 @@ fun DrugEditScreen(
     MemoPage(
         containerColor = MochiTheme.colorScheme.background,
         topBar = {
-            MochiTitleBar(
+            MemoTitleBar(
                 title = if (form.id == 0L) "添加药物" else "编辑药物",
-                navigationIcon = { MochiBackButton(onClick = onBack) },
+                navigationIcon = { MemoBackButton(onClick = onBack) },
             )
         },
     ) { innerPadding ->

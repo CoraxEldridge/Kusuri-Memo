@@ -7,6 +7,7 @@ import com.fangshen.manual.ui.components.MemoIconButton
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -106,7 +107,20 @@ fun ConcentrationChart(
                 color = MochiTheme.colorScheme.onSurfaceVariant,
             )
             ChartWindow.entries.forEach { option ->
-                MochiChip(
+                if (com.fangshen.manual.ui.theme.LocalClassic.current) {
+                    val selected = option == window
+                    val colors = MochiTheme.colorScheme
+                    Text(
+                        option.label,
+                        modifier = Modifier.clip(RoundedCornerShape(20.dp))
+                            .background(if (selected) colors.secondaryContainer else Color.Transparent)
+                            .selectable(selected, role = androidx.compose.ui.semantics.Role.Tab) {
+                                if (!selected) onWindowChange(option)
+                            }.padding(horizontal = 10.dp, vertical = 8.dp),
+                        style = MochiTheme.textStyles.labelLarge,
+                        color = if (selected) colors.onSecondaryContainer else colors.onSurface,
+                    )
+                } else MochiChip(
                     label = option.label,
                     selected = option == window,
                     onClick = { if (window != option) onWindowChange(option) },

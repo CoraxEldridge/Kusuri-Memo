@@ -6,8 +6,8 @@ import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.list.MochiListDefaults
 import com.fangshen.manual.ui.components.MemoPage
 import ui.feice.mochi.basic.MochiSurface
-import ui.feice.mochi.navigation.MochiTitleBar
-import ui.feice.mochi.navigation.MochiBackButton
+import com.fangshen.manual.ui.components.MemoTitleBar
+import com.fangshen.manual.ui.components.MemoBackButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -57,9 +57,9 @@ fun DrugDetailScreen(
     MemoPage(
         containerColor = MochiTheme.colorScheme.background,
         topBar = {
-            MochiTitleBar(
+            MemoTitleBar(
                 title = drug?.name ?: "药物详情",
-                navigationIcon = { MochiBackButton(onClick = onBack) },
+                navigationIcon = { MemoBackButton(onClick = onBack) },
                 actions = {
                     Box(
                             modifier = Modifier

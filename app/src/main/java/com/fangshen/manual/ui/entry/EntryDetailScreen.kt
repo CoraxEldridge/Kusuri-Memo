@@ -6,8 +6,8 @@ import ui.feice.mochi.theme.MochiTheme
 import com.fangshen.manual.ui.components.MemoPage
 import ui.feice.mochi.basic.MochiPopoverBox
 import com.fangshen.manual.ui.components.MemoTextButton
-import ui.feice.mochi.navigation.MochiTitleBar
-import ui.feice.mochi.navigation.MochiBackButton
+import com.fangshen.manual.ui.components.MemoTitleBar
+import com.fangshen.manual.ui.components.MemoBackButton
 import android.content.Context
 import android.media.MediaPlayer
 import android.net.Uri
@@ -59,9 +59,9 @@ fun EntryDetailScreen(
     MemoPage(
         containerColor = MochiTheme.colorScheme.background,
         topBar = {
-            MochiTitleBar(
+            MemoTitleBar(
                 title = EntryType.fromName(entry?.type).label,
-                navigationIcon = { MochiBackButton(onClick = onBack) },
+                navigationIcon = { MemoBackButton(onClick = onBack) },
                 actions = {
                     var expanded by remember { mutableStateOf(false) }
                     MochiPopoverBox(

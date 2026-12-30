@@ -3,6 +3,10 @@ package com.fangshen.manual.model
 import org.json.JSONArray
 import org.json.JSONObject
 
+enum class InterfaceStyle(val label: String) {
+    IOS("iOS"), CLASSIC("芳沈手册"),
+}
+
 enum class VisualMode(val label: String, val description: String) {
     LIGHTWEIGHT("轻量", "使用纯色首页按钮，关闭页面转场和曲线动画，减少控件动效。"),
     BALANCED("均衡", "页面轻滑淡入，按钮按压反馈适中。"),
@@ -56,10 +60,11 @@ data class AppSettings(
     val chartWindow: ChartWindow = ChartWindow.TWO_DAYS,
     val hiddenCurveIds: Set<String> = emptySet(),
     val buttonFinish: ButtonFinish = ButtonFinish.SOLID,
+    val interfaceStyle: InterfaceStyle = InterfaceStyle.IOS,
     val visualMode: VisualMode = VisualMode.BALANCED,
 ) {
     fun effectiveFinish(shaders: Boolean) =
-        if (shaders && visualMode != VisualMode.LIGHTWEIGHT) buttonFinish else ButtonFinish.SOLID
+        if (interfaceStyle == InterfaceStyle.IOS && shaders && visualMode != VisualMode.LIGHTWEIGHT) buttonFinish else ButtonFinish.SOLID
 
     fun animateChart(reduceMotion: Boolean) =
         chartAnimation && visualMode != VisualMode.LIGHTWEIGHT && !reduceMotion
@@ -166,6 +171,7 @@ fun AppSettings.toJson(): JSONObject = JSONObject().apply {
     put("pinnedPrescriptions", JSONArray(pinnedPrescriptions.toList()))
     put("showAddictionCursor", showAddictionCursor)
     put("chartAnimation", chartAnimation)
+    put("interfaceStyle", interfaceStyle.name)
     put("visualMode", visualMode.name)
     put("themeMode", themeMode.name)
     put("chartMode", chartMode.name)
@@ -187,6 +193,7 @@ fun parseSettings(o: JSONObject): AppSettings = AppSettings(
     pinnedPrescriptions = o.stringSet("pinnedPrescriptions"),
     showAddictionCursor = o.optBoolean("showAddictionCursor", false),
     chartAnimation = o.optBoolean("chartAnimation", true),
+    interfaceStyle = InterfaceStyle.entries.find { it.name == o.optString("interfaceStyle") } ?: InterfaceStyle.IOS,
     visualMode = VisualMode.entries.find { it.name == o.optString("visualMode") } ?: VisualMode.BALANCED,
     themeMode = ThemeMode.entries.find { it.name == o.optString("themeMode") } ?: ThemeMode.SYSTEM,
     buttonFinish = ButtonFinish.entries.find { it.name == o.optString("buttonFinish") } ?: ButtonFinish.SOLID,

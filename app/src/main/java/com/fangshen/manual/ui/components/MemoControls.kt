@@ -28,7 +28,6 @@ import ui.feice.mochi.basic.MochiDialog
 import ui.feice.mochi.basic.MochiButton
 import ui.feice.mochi.basic.MochiButtonDefaults
 import ui.feice.mochi.basic.MochiButtonStyle
-import ui.feice.mochi.basic.MochiFloatingActionButton
 import ui.feice.mochi.basic.MochiSurface
 import ui.feice.mochi.basic.MochiSwitch
 
@@ -134,7 +133,7 @@ internal fun MemoCard(
 @Composable
 internal fun MemoFab(onClick: () -> Unit, content: @Composable () -> Unit) {
     val scheme = MochiTheme.colorScheme
-    MochiFloatingActionButton(
+    MemoFloatingActionButton(
         size = 56.dp,
         onClick = onClick,
         colors = MochiButtonDefaults.colors().copy(

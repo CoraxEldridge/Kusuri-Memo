@@ -72,7 +72,11 @@ class MainActivity : ComponentActivity() {
                 val repo = app.contentRepository
                 repo.visualMode.collectAsStateWithLifecycle(initialValue = repo.settings.visualMode).value
             } else com.fangshen.manual.model.VisualMode.BALANCED
-            FangShenTheme(mode, visuals) {
+            val style = if (startup == FangShenApplication.Startup.READY) {
+                val repo = app.contentRepository
+                repo.interfaceStyle.collectAsStateWithLifecycle(initialValue = repo.settings.interfaceStyle).value
+            } else com.fangshen.manual.model.InterfaceStyle.IOS
+            FangShenTheme(mode, visuals, style) {
                 MochiSurface(Modifier.fillMaxSize(), shape = RectangleShape, color = MochiTheme.colorScheme.background) {
                     when (startup) {
                         FangShenApplication.Startup.READY -> {

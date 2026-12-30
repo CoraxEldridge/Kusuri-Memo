@@ -6,7 +6,11 @@ Kusuri Memo（くすりメモ，药笔记）基于 [Function-Manual](https://git
 
 > 本软件为科普辅助工具，所有浓度曲线与效应推演均为**示意性估算**，不构成任何医疗建议。用药请遵医嘱。
 
-[下载 Kusuri Memo 2.1.0](https://github.com/CoraxEldridge/Kusuri-Memo/releases/download/v2.1.0/Kusuri-Memo-com.kusuri.memo-19-2.1.0-release.apk)
+[下载 Kusuri Memo 2.1.1](https://github.com/CoraxEldridge/Kusuri-Memo/releases/download/v2.1.1/Kusuri-Memo-com.kusuri.memo-20-2.1.1-release.apk)
+
+## 2.1.1 · 新增芳沈手册经典风格
+
+在「设置 → 显示 → 界面风格」中切换默认的 iOS 风格和「芳沈手册」。经典风格使用墨青色首页顶栏、左对齐标题、带说明的侧栏和纯色圆角方形按钮。两种风格共用记录与处方，深浅色可独立选择。切回 iOS 时会恢复之前设置的按钮材质。
 
 ## 2.1.0 · Mochi 界面与交互更新
 

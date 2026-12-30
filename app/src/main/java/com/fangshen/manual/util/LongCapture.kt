@@ -51,7 +51,7 @@ object LongCapture {
             setLayerType(View.LAYER_TYPE_SOFTWARE, null)
             val settings = (activity.application as FangShenApplication).contentRepository.settings
             setContent {
-                FangShenTheme(settings.themeMode, settings.visualMode) {
+                FangShenTheme(settings.themeMode, settings.visualMode, settings.interfaceStyle) {
                     MochiSurface(shape = RectangleShape, color = MochiTheme.colorScheme.surface) { content() }
                 }
             }

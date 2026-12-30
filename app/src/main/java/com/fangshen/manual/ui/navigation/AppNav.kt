@@ -84,11 +84,12 @@ fun AppNav(application: Application) {
         if (destination != null) refresh.interact()
     }
     val dark = LocalDarkMode.current
+    val classicHome = com.fangshen.manual.ui.theme.LocalClassic.current && destination?.destination?.route == Routes.HOME
     val view = LocalView.current
     SideEffect {
         val window = (view.context as? android.app.Activity)?.window ?: return@SideEffect
         val bars = WindowCompat.getInsetsController(window, view)
-        bars.isAppearanceLightStatusBars = !dark
+        bars.isAppearanceLightStatusBars = !dark && !classicHome
         bars.isAppearanceLightNavigationBars = !dark
         if (android.os.Build.VERSION.SDK_INT < 29) {
             window.navigationBarColor = if (dark || android.os.Build.VERSION.SDK_INT < 26) {

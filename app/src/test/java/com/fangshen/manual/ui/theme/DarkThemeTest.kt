@@ -1,6 +1,7 @@
 package com.fangshen.manual.ui.theme
 
 import com.fangshen.manual.model.VisualMode
+import com.fangshen.manual.model.InterfaceStyle
 import com.fangshen.manual.model.ButtonFinish
 import com.fangshen.manual.model.toJson
 import androidx.compose.ui.graphics.Color
@@ -25,6 +26,27 @@ import ui.feice.mochi.ios.IosPalette
 
 class DarkThemeTest {
     @get:Rule val temp = TemporaryFolder()
+
+    @Test fun classicStyleRoundTripsAndRestoresButtonChoice() {
+        val classic = AppSettings(interfaceStyle = InterfaceStyle.CLASSIC, buttonFinish = ButtonFinish.GLASS)
+        val store = JsonDataStore(temp.root)
+        store.importData(JsonData(settings = classic))
+        assertEquals(classic, JsonDataStore(temp.root).snapshot().settings)
+        assertEquals(classic, decodeImportJson(store.exportJsonString()).settings)
+        assertEquals(ButtonFinish.SOLID, classic.effectiveFinish(true))
+        assertEquals(ButtonFinish.GLASS, classic.copy(interfaceStyle = InterfaceStyle.IOS).effectiveFinish(true))
+        for (data in listOf(JSONObject(), JSONObject().put("interfaceStyle", "unknown"))) {
+            assertEquals(InterfaceStyle.IOS, parseSettings(data).interfaceStyle)
+        }
+    }
+
+    @Test fun classicColorsKeepReadableLabels() {
+        assertTrue(contrast(ClassicTopBar, Color.White) >= 4.5f)
+        for (scheme in listOf(ClassicLightColors, ClassicDarkColors)) {
+            assertTrue(contrast(scheme.background, scheme.onBackground) >= 4.5f)
+            assertTrue(contrast(scheme.primaryContainer, scheme.onPrimaryContainer) >= 4.5f)
+        }
+    }
 
     @Test fun oldAppearanceIsIgnoredWithoutChangingOtherPreferences() {
         val settings = AppSettings(

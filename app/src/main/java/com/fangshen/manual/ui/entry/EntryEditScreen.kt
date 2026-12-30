@@ -7,8 +7,8 @@ import com.fangshen.manual.ui.components.MemoPage
 import com.fangshen.manual.ui.components.MemoField
 import com.fangshen.manual.ui.components.MemoTimeDialog
 import com.fangshen.manual.ui.components.MemoDateDialog
-import ui.feice.mochi.navigation.MochiTitleBar
-import ui.feice.mochi.navigation.MochiBackButton
+import com.fangshen.manual.ui.components.MemoTitleBar
+import com.fangshen.manual.ui.components.MemoBackButton
 import android.Manifest
 import android.app.Application
 import android.content.Context
@@ -409,9 +409,9 @@ private fun EntryScaffold(
     MemoPage(
         containerColor = MochiTheme.colorScheme.background,
         topBar = {
-            MochiTitleBar(
+            MemoTitleBar(
                 title = title,
-                navigationIcon = { MochiBackButton(onClick = onBack) },
+                navigationIcon = { MemoBackButton(onClick = onBack) },
             )
         },
     ) { innerPadding -> content(innerPadding) }

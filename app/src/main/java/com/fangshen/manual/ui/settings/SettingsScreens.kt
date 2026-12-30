@@ -11,10 +11,9 @@ import ui.feice.mochi.list.MochiListDefaults
 import com.fangshen.manual.ui.components.MemoPage
 import androidx.compose.foundation.border
 import com.fangshen.manual.ui.components.MemoField
-import ui.feice.mochi.navigation.MochiLargeTitleScaffold
-import ui.feice.mochi.navigation.MochiCompactTitleScaffold
-import ui.feice.mochi.navigation.MochiTitleBar
-import ui.feice.mochi.navigation.MochiBackButton
+import com.fangshen.manual.ui.components.MemoTitleScaffold
+import com.fangshen.manual.ui.components.MemoTitleBar
+import com.fangshen.manual.ui.components.MemoBackButton
 import ui.feice.mochi.basic.MochiDialogAction
 import ui.feice.mochi.basic.MochiDialogActionRole
 import ui.feice.mochi.list.MochiListSection
@@ -132,9 +131,9 @@ fun ScheduleListScreen(
         toastHost = { MochiToastHost(toast) },
         containerColor = MochiTheme.colorScheme.background,
         topBar = {
-            MochiTitleBar(
+            MemoTitleBar(
                 title = "日程",
-                navigationIcon = { MochiBackButton(onClick = onBack) },
+                navigationIcon = { MemoBackButton(onClick = onBack) },
             )
         },
         floatingActionButton = {
@@ -255,9 +254,9 @@ fun ProfileScreen(
     var pendingDelete by remember { mutableStateOf<Pair<String, DisorderRecord>?>(null) }
     var infoFor by remember { mutableStateOf<String?>(null) }
 
-    MochiLargeTitleScaffold(
+    MemoTitleScaffold(
         title = "个人画像",
-        navigationIcon = { MochiBackButton(onClick = onBack) },
+        navigationIcon = { MemoBackButton(onClick = onBack) },
         scrollState = rememberScrollState(),
         contentSpacing = 8.dp,
     ) {
@@ -837,9 +836,10 @@ fun DataManagementScreen(
         )
     }
 
-    MochiCompactTitleScaffold(
+    MemoTitleScaffold(
+        compact = true,
         title = "数据管理",
-        navigationIcon = { MochiBackButton(onClick = onBack) },
+        navigationIcon = { MemoBackButton(onClick = onBack) },
         scrollState = scroll,
         contentSpacing = 12.dp,
     ) {
@@ -1064,9 +1064,9 @@ fun AboutScreen(onBack: () -> Unit) {
             taps = 0
         }
     }
-    MochiLargeTitleScaffold(
+    MemoTitleScaffold(
         title = "关于",
-        navigationIcon = { MochiBackButton(onClick = onBack) },
+        navigationIcon = { MemoBackButton(onClick = onBack) },
         scrollState = rememberScrollState(),
         contentSpacing = 12.dp,
     ) {
@@ -1122,9 +1122,10 @@ fun AboutScreen(onBack: () -> Unit) {
 
 @Composable
 fun DisclaimerScreen(onBack: () -> Unit) {
-    MochiCompactTitleScaffold(
+    MemoTitleScaffold(
+        compact = true,
         title = "免责声明",
-        navigationIcon = { MochiBackButton(onClick = onBack) },
+        navigationIcon = { MemoBackButton(onClick = onBack) },
         scrollState = rememberScrollState(),
         contentSpacing = 12.dp,
     ) {

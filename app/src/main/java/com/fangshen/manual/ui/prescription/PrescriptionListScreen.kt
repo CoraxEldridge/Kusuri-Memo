@@ -7,8 +7,8 @@ import ui.feice.mochi.basic.MochiToastHost
 import ui.feice.mochi.basic.rememberMochiToastState
 import com.fangshen.manual.ui.components.MemoPage
 import com.fangshen.manual.ui.components.MemoField
-import ui.feice.mochi.navigation.MochiTitleBar
-import ui.feice.mochi.navigation.MochiBackButton
+import com.fangshen.manual.ui.components.MemoTitleBar
+import com.fangshen.manual.ui.components.MemoBackButton
 import ui.feice.mochi.basic.MochiDialogAction
 import ui.feice.mochi.basic.MochiDialogActionRole
 import com.fangshen.manual.ui.components.ConfirmDialog
@@ -78,9 +78,9 @@ fun PrescriptionListScreen(
         containerColor = MochiTheme.colorScheme.background,
         toastHost = { MochiToastHost(toast) },
         topBar = {
-            MochiTitleBar(
+            MemoTitleBar(
                 title = "处方",
-                navigationIcon = { MochiBackButton(onClick = onBack) },
+                navigationIcon = { MemoBackButton(onClick = onBack) },
             )
         },
         floatingActionButton = {

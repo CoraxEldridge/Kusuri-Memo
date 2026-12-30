@@ -66,7 +66,8 @@ fun EntryCard(
     }
     MochiSurface(
         shape = RoundedCornerShape(16.dp),
-        color = MochiDefaults.groupedContainer(),
+        color = if (com.fangshen.manual.ui.theme.LocalClassic.current) MochiTheme.colorScheme.surfaceVariant
+            else MochiDefaults.groupedContainer(),
         contentColor = MochiTheme.colorScheme.onSurface,
         modifier = modifier
             .fillMaxWidth()

@@ -5,8 +5,8 @@ import com.fangshen.manual.ui.theme.Text
 import ui.feice.mochi.theme.MochiTheme
 import com.fangshen.manual.ui.components.MemoPage
 import com.fangshen.manual.ui.components.MemoField
-import ui.feice.mochi.navigation.MochiTitleBar
-import ui.feice.mochi.navigation.MochiBackButton
+import com.fangshen.manual.ui.components.MemoTitleBar
+import com.fangshen.manual.ui.components.MemoBackButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -43,9 +43,9 @@ fun ReportEditScreen(
     MemoPage(
         containerColor = MochiTheme.colorScheme.background,
         topBar = {
-            MochiTitleBar(
+            MemoTitleBar(
                 title = "编辑：${form.name.ifEmpty { fileName }}",
-                navigationIcon = { MochiBackButton(onClick = onBack) },
+                navigationIcon = { MemoBackButton(onClick = onBack) },
             )
         },
     ) { innerPadding ->

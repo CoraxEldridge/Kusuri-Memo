@@ -8,8 +8,8 @@ import ui.feice.mochi.basic.MochiToastHost
 import com.fangshen.manual.ui.components.MemoPage
 import ui.feice.mochi.basic.MochiRemovableChip
 import com.fangshen.manual.ui.components.MemoField
-import ui.feice.mochi.navigation.MochiTitleBar
-import ui.feice.mochi.navigation.MochiBackButton
+import com.fangshen.manual.ui.components.MemoTitleBar
+import com.fangshen.manual.ui.components.MemoBackButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -69,10 +69,10 @@ fun PrescriptionEditScreen(
         toastHost = { MochiToastHost(toast) },
         containerColor = MochiTheme.colorScheme.background,
         topBar = {
-            MochiTitleBar(
+            MemoTitleBar(
                 title = if (form.name.isEmpty() && form.displayName.isEmpty()) "新处方"
                         else form.name.ifEmpty { displayName },
-                navigationIcon = { MochiBackButton(onClick = onBack) },
+                navigationIcon = { MemoBackButton(onClick = onBack) },
                 actions = {
                     MemoIconButton(onClick = {
                         captureScope.launch {

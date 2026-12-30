@@ -7,8 +7,8 @@ import com.fangshen.manual.ui.components.MemoPage
 import com.fangshen.manual.ui.components.MemoField
 import ui.feice.mochi.basic.MochiSuggestionField
 import kotlinx.collections.immutable.toImmutableList
-import ui.feice.mochi.navigation.MochiTitleBar
-import ui.feice.mochi.navigation.MochiBackButton
+import com.fangshen.manual.ui.components.MemoTitleBar
+import com.fangshen.manual.ui.components.MemoBackButton
 import ui.feice.mochi.basic.MochiDialogAction
 import ui.feice.mochi.basic.MochiDialogActionRole
 import com.fangshen.manual.ui.components.ConfirmDialog
@@ -68,9 +68,9 @@ fun DocsScreen(
 
     MemoPage(
         topBar = {
-            MochiTitleBar(
+            MemoTitleBar(
                 title = "文档",
-                navigationIcon = { MochiBackButton(onClick = onBack) },
+                navigationIcon = { MemoBackButton(onClick = onBack) },
             )
         },
         floatingActionButton = {

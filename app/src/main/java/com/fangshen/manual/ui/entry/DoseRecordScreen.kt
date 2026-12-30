@@ -10,8 +10,8 @@ import ui.feice.mochi.basic.MochiPopoverBox
 import androidx.compose.foundation.clickable
 import com.fangshen.manual.ui.components.MemoTimeDialog
 import com.fangshen.manual.ui.components.MemoDateDialog
-import ui.feice.mochi.navigation.MochiTitleBar
-import ui.feice.mochi.navigation.MochiBackButton
+import com.fangshen.manual.ui.components.MemoTitleBar
+import com.fangshen.manual.ui.components.MemoBackButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -226,9 +226,9 @@ private fun ScaffoldContainer(
     MemoPage(
         containerColor = MochiTheme.colorScheme.background,
         topBar = {
-            MochiTitleBar(
+            MemoTitleBar(
                 title = title,
-                navigationIcon = { MochiBackButton(onClick = onBack) },
+                navigationIcon = { MemoBackButton(onClick = onBack) },
             )
         },
     ) { innerPadding -> content(innerPadding) }

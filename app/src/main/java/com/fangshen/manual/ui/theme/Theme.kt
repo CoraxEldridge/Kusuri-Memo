@@ -5,6 +5,11 @@ import ui.feice.mochi.theme.MochiLookColors
 import ui.feice.mochi.theme.ProvideMochiIcons
 import ui.feice.mochi.icons.MochiLucide
 import com.fangshen.manual.model.VisualMode
+import com.fangshen.manual.model.InterfaceStyle
+import ui.feice.mochi.m3.Material
+import ui.feice.mochi.theme.lightColorScheme
+import ui.feice.mochi.theme.darkColorScheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import ui.feice.mochi.anim.LocalMochiReduceMotion
 import ui.feice.mochi.anim.mochiReduceMotion
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -24,6 +29,55 @@ import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.theme.MochiGraphics
 import ui.feice.mochi.theme.MochiLooks
 import ui.feice.mochi.theme.MochiTheme
+
+internal val LocalClassic = staticCompositionLocalOf { false }
+internal val ClassicTopBar = Color(0xFF00695C)
+
+private val ClassicShapes = MochiShapes(
+    extraSmall = RoundedCornerShape(4.dp),
+    small = RoundedCornerShape(8.dp),
+    medium = RoundedCornerShape(12.dp),
+    large = RoundedCornerShape(16.dp),
+    extraLarge = RoundedCornerShape(28.dp),
+)
+
+internal val ClassicLightColors by lazy {
+    lightColorScheme(Color(0xFF6750A4)).copy(
+        primary = Color(0xFF6750A4),
+        onPrimary = Color(0xFFFFFFFF),
+        primaryContainer = Color(0xFFEADDFF),
+        onPrimaryContainer = Color(0xFF21005D),
+        secondary = Color(0xFF625B71),
+        onSecondary = Color(0xFFFFFFFF),
+        secondaryContainer = Color(0xFFE8DEF8),
+        onSecondaryContainer = Color(0xFF1D192B),
+        tertiary = Color(0xFF7D5260),
+        onTertiary = Color(0xFFFFFFFF),
+        tertiaryContainer = Color(0xFFFFD8E4),
+        onTertiaryContainer = Color(0xFF31111D),
+        error = Color(0xFFB3261E),
+        onError = Color(0xFFFFFFFF),
+        errorContainer = Color(0xFFF9DEDC),
+        onErrorContainer = Color(0xFF410E0B),
+        background = Color(0xFFFEF7FF),
+        onBackground = Color(0xFF1D1B20),
+        surface = Color(0xFFFEF7FF),
+        onSurface = Color(0xFF1D1B20),
+        surfaceVariant = Color(0xFFE7E0EC),
+        onSurfaceVariant = Color(0xFF49454F),
+        outline = Color(0xFF79747E),
+        outlineVariant = Color(0xFFCAC4D0),
+        surfaceTint = Color(0xFF6750A4),
+        inverseSurface = Color(0xFF322F35),
+        inverseOnSurface = Color(0xFFF5EFF7),
+        inversePrimary = Color(0xFFD0BCFF),
+        surfaceContainerLow = Color(0xFFF7F2FA),
+        surfaceContainer = Color(0xFFF3EDF7),
+        surfaceContainerHigh = Color(0xFFECE6F0),
+        surfaceContainerHighest = Color(0xFFE6E0E9),
+    )
+}
+internal val ClassicDarkColors by lazy { darkColorScheme(Color(0xFF6750A4)) }
 
 internal val LocalVisualMode = staticCompositionLocalOf { VisualMode.BALANCED }
 internal val LocalDarkMode = staticCompositionLocalOf { false }
@@ -102,24 +156,30 @@ private object MemoColors : MochiLookColors by MochiLooks.Ios.colors {
 fun FangShenTheme(
     mode: ThemeMode,
     visuals: VisualMode = VisualMode.BALANCED,
+    style: InterfaceStyle = InterfaceStyle.IOS,
     content: @Composable () -> Unit,
 ) {
+    val classic = style == InterfaceStyle.CLASSIC
     val dark = mode.isDark(isSystemInDarkTheme())
     val reduceMotion = mochiReduceMotion() || visuals == VisualMode.LIGHTWEIGHT
     CompositionLocalProvider(
         LocalDarkMode provides dark,
+        LocalClassic provides classic,
         LocalVisualMode provides visuals,
         LocalMochiReduceMotion provides reduceMotion,
     ) {
         val glassSupported = MochiGraphics.shaders
-        val look = remember(glassSupported, visuals) {
-            MochiLooks.Ios.customize {
+        val look = remember(glassSupported, visuals, classic) {
+            if (classic) MochiLooks.Material.customize {
+                colors = MochiLookColors.custom(ClassicLightColors, ClassicDarkColors)
+                glass = null
+            } else MochiLooks.Ios.customize {
                 colors = MemoColors
                 if (!glassSupported || visuals == VisualMode.LIGHTWEIGHT) glass = null
                 if (visuals == VisualMode.LIGHTWEIGHT) topBar = null
             }
         }
-        MochiTheme(look = look, isDark = dark, shapes = MemoShapes, systemBarAppearance = false) {
+        MochiTheme(look = look, isDark = dark, shapes = if (classic) ClassicShapes else MemoShapes, systemBarAppearance = false) {
             ProvideMochiIcons(MochiLucide.Provider, content)
         }
     }
