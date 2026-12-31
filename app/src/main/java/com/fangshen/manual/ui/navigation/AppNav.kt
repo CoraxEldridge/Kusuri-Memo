@@ -84,7 +84,8 @@ fun AppNav(application: Application) {
         if (destination != null) refresh.interact()
     }
     val dark = LocalDarkMode.current
-    val classicHome = com.fangshen.manual.ui.theme.LocalClassic.current && destination?.destination?.route == Routes.HOME
+    val classic = com.fangshen.manual.ui.theme.LocalClassic.current
+    val classicHome = classic && destination?.destination?.route == Routes.HOME
     val view = LocalView.current
     SideEffect {
         val window = (view.context as? android.app.Activity)?.window ?: return@SideEffect
@@ -129,7 +130,10 @@ fun AppNav(application: Application) {
                     factory = HomeViewModel.provideFactory(application),
                 )
                 com.fangshen.manual.ui.settings.LegacyMigration(firstLaunch = true)
-                HomeScreen(
+                if (classic) com.fangshen.manual.classic.home.HomeScreen(
+                    onNavigate = { route -> navController.navigate(route) },
+                    viewModel = vm,
+                ) else HomeScreen(
                     onNavigate = { route -> navController.navigate(route) },
                     viewModel = vm,
                     prescriptionViewModel = viewModel(
@@ -141,7 +145,11 @@ fun AppNav(application: Application) {
                 val vm: DrugListViewModel = viewModel(
                     factory = DrugListViewModel.provideFactory(application),
                 )
-                DrugListScreen(
+                if (classic) com.fangshen.manual.classic.drug.DrugListScreen(
+                    onNavigate = { route -> navController.navigate(route) },
+                    onBack = { navController.popBackStack() },
+                    viewModel = vm,
+                ) else DrugListScreen(
                     onNavigate = { route -> navController.navigate(route) },
                     onBack = { navController.popBackStack() },
                     viewModel = vm,
@@ -157,7 +165,11 @@ fun AppNav(application: Application) {
                 val vm: DrugDetailViewModel = viewModel(
                     factory = DrugDetailViewModel.provideFactory(application, drugId),
                 )
-                DrugDetailScreen(
+                if (classic) com.fangshen.manual.classic.drug.DrugDetailScreen(
+                    onNavigate = { route -> navController.navigate(route) },
+                    onBack = { navController.popBackStack() },
+                    viewModel = vm,
+                ) else DrugDetailScreen(
                     onNavigate = { route -> navController.navigate(route) },
                     onBack = { navController.popBackStack() },
                     viewModel = vm,
@@ -171,7 +183,10 @@ fun AppNav(application: Application) {
                 val vm: DrugEditViewModel = viewModel(
                     factory = DrugEditViewModel.provideFactory(application, drugId),
                 )
-                DrugEditScreen(
+                if (classic) com.fangshen.manual.classic.drug.DrugEditScreen(
+                    onBack = { navController.popBackStack() },
+                    viewModel = vm,
+                ) else DrugEditScreen(
                     onBack = { navController.popBackStack() },
                     viewModel = vm,
                 )
@@ -202,7 +217,10 @@ fun AppNav(application: Application) {
                                 application, drugId?.takeIf { it.isNotBlank() },
                             ),
                         )
-                        DoseRecordScreen(
+                        if (classic) com.fangshen.manual.classic.entry.DoseRecordScreen(
+                            onBack = { navController.popBackStack() },
+                            viewModel = vm,
+                        ) else DoseRecordScreen(
                             onBack = { navController.popBackStack() },
                             viewModel = vm,
                         )
@@ -213,7 +231,10 @@ fun AppNav(application: Application) {
                                 application, type, uri?.takeIf { it.isNotBlank() }, 0L,
                             ),
                         )
-                        EntryEditScreen(
+                        if (classic) com.fangshen.manual.classic.entry.EntryEditScreen(
+                            onBack = { navController.popBackStack() },
+                            viewModel = vm,
+                        ) else EntryEditScreen(
                             onBack = { navController.popBackStack() },
                             viewModel = vm,
                         )
@@ -228,7 +249,11 @@ fun AppNav(application: Application) {
                 val vm: EntryDetailViewModel = viewModel(
                     factory = EntryDetailViewModel.provideFactory(application, entryId),
                 )
-                EntryDetailScreen(
+                if (classic) com.fangshen.manual.classic.entry.EntryDetailScreen(
+                    onNavigate = { route -> navController.navigate(route) },
+                    onBack = { navController.popBackStack() },
+                    viewModel = vm,
+                ) else EntryDetailScreen(
                     onNavigate = { route -> navController.navigate(route) },
                     onBack = { navController.popBackStack() },
                     viewModel = vm,
@@ -243,7 +268,10 @@ fun AppNav(application: Application) {
                 val vm: EntryEditViewModel = viewModel(
                     factory = EntryEditViewModel.provideFactory(application, "", null, entryId),
                 )
-                EntryEditScreen(
+                if (classic) com.fangshen.manual.classic.entry.EntryEditScreen(
+                    onBack = { navController.popBackStack() },
+                    viewModel = vm,
+                ) else EntryEditScreen(
                     onBack = { navController.popBackStack() },
                     viewModel = vm,
                 )
@@ -252,7 +280,11 @@ fun AppNav(application: Application) {
                 val vm: ScheduleListViewModel = viewModel(
                     factory = ScheduleListViewModel.provideFactory(application),
                 )
-                ScheduleListScreen(
+                if (classic) com.fangshen.manual.classic.settings.ScheduleListScreen(
+                    onNavigate = { route -> navController.navigate(route) },
+                    onBack = { navController.popBackStack() },
+                    viewModel = vm,
+                ) else ScheduleListScreen(
                     onNavigate = { route -> navController.navigate(route) },
                     onBack = { navController.popBackStack() },
                     viewModel = vm,
@@ -262,7 +294,12 @@ fun AppNav(application: Application) {
                 val vm: ReportListViewModel = viewModel(
                     factory = ReportListViewModel.provideFactory(application),
                 )
-                ReportListScreen(
+                if (classic) com.fangshen.manual.classic.report.ReportListScreen(
+                    onOpenReport = { fileName -> navController.navigate(Routes.reportReader(fileName)) },
+                    onEditReport = { fileName -> navController.navigate(Routes.reportEdit(fileName)) },
+                    onBack = { navController.popBackStack() },
+                    viewModel = vm,
+                ) else ReportListScreen(
                     onOpenReport = { fileName -> navController.navigate(Routes.reportReader(fileName)) },
                     onEditReport = { fileName -> navController.navigate(Routes.reportEdit(fileName)) },
                     onBack = { navController.popBackStack() },
@@ -281,7 +318,11 @@ fun AppNav(application: Application) {
                         application, fileName,
                     ),
                 )
-                ReportReaderScreen(
+                if (classic) com.fangshen.manual.classic.report.ReportReaderScreen(
+                    fileName = fileName,
+                    onBack = { navController.popBackStack() },
+                    viewModel = vm,
+                ) else ReportReaderScreen(
                     fileName = fileName,
                     onBack = { navController.popBackStack() },
                     viewModel = vm,
@@ -291,7 +332,13 @@ fun AppNav(application: Application) {
                 val vm: PrescriptionListViewModel = viewModel(
                     factory = PrescriptionListViewModel.provideFactory(application),
                 )
-                PrescriptionListScreen(
+                if (classic) com.fangshen.manual.classic.prescription.PrescriptionListScreen(
+                    onBack = { navController.popBackStack() },
+                    onEdit = { displayName ->
+                        navController.navigate(Routes.prescriptionEdit(displayName))
+                    },
+                    viewModel = vm,
+                ) else PrescriptionListScreen(
                     onBack = { navController.popBackStack() },
                     onEdit = { displayName ->
                         navController.navigate(Routes.prescriptionEdit(displayName))
@@ -311,7 +358,11 @@ fun AppNav(application: Application) {
                         application, displayName,
                     ),
                 )
-                PrescriptionEditScreen(
+                if (classic) com.fangshen.manual.classic.prescription.PrescriptionEditScreen(
+                    displayName = displayName,
+                    onBack = { navController.popBackStack() },
+                    viewModel = vm,
+                ) else PrescriptionEditScreen(
                     displayName = displayName,
                     onBack = { navController.popBackStack() },
                     viewModel = vm,
@@ -327,7 +378,11 @@ fun AppNav(application: Application) {
                         application, fileName,
                     ),
                 )
-                ReportEditScreen(
+                if (classic) com.fangshen.manual.classic.report.ReportEditScreen(
+                    fileName = fileName,
+                    onBack = { navController.popBackStack() },
+                    viewModel = vm,
+                ) else ReportEditScreen(
                     fileName = fileName,
                     onBack = { navController.popBackStack() },
                     viewModel = vm,
@@ -337,7 +392,10 @@ fun AppNav(application: Application) {
                 val vm: AlertViewModel = viewModel(
                     factory = AlertViewModel.provideFactory(application),
                 )
-                AlertScreen(
+                if (classic) com.fangshen.manual.classic.alert.AlertScreen(
+                    onBack = { navController.popBackStack() },
+                    viewModel = vm,
+                ) else AlertScreen(
                     onBack = { navController.popBackStack() },
                     viewModel = vm,
                 )
@@ -346,7 +404,10 @@ fun AppNav(application: Application) {
                 val vm: ProfileViewModel = viewModel(
                     factory = ProfileViewModel.provideFactory(application),
                 )
-                ProfileScreen(
+                if (classic) com.fangshen.manual.classic.settings.ProfileScreen(
+                    onBack = { navController.popBackStack() },
+                    viewModel = vm,
+                ) else ProfileScreen(
                     onBack = { navController.popBackStack() },
                     viewModel = vm,
                 )
@@ -361,22 +422,31 @@ fun AppNav(application: Application) {
                 )
             }
             composable(Routes.HANDBOOK) {
-                HandbookScreen(onBack = { navController.popBackStack() })
+                if (classic) com.fangshen.manual.classic.handbook.HandbookScreen(onBack = { navController.popBackStack() }) else HandbookScreen(onBack = { navController.popBackStack() })
             }
             composable(Routes.STATS) {
-                StatsScreen(
+                if (classic) com.fangshen.manual.classic.stats.StatsScreen(
+                    onBack = { navController.popBackStack() },
+                    onNavigate = { route -> navController.navigate(route) },
+                ) else StatsScreen(
                     onBack = { navController.popBackStack() },
                     onNavigate = { route -> navController.navigate(route) },
                 )
             }
             composable(Routes.SETTINGS) {
-                SettingsScreen(
+                if (classic) com.fangshen.manual.classic.settings.SettingsScreen(
+                    onBack = { navController.popBackStack() },
+                    onNavigate = { route -> navController.navigate(route) },
+                ) else SettingsScreen(
                     onBack = { navController.popBackStack() },
                     onNavigate = { route -> navController.navigate(route) },
                 )
             }
             composable(Routes.DOCUMENTS) {
-                DocsScreen(
+                if (classic) com.fangshen.manual.classic.docs.DocsScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenDoc = { id -> navController.navigate(Routes.docReader(id)) },
+                ) else DocsScreen(
                     onBack = { navController.popBackStack() },
                     onOpenDoc = { id -> navController.navigate(Routes.docReader(id)) },
                 )
@@ -386,14 +456,18 @@ fun AppNav(application: Application) {
                 arguments = listOf(navArgument("docId") { type = NavType.StringType }),
             ) { backStackEntry ->
                 val docId = backStackEntry.arguments?.getString("docId").orEmpty()
-                DocReaderScreen(
+                if (classic) com.fangshen.manual.classic.docs.DocReaderScreen(
+                    docId = docId,
+                    onBack = { navController.popBackStack() },
+                    onOpenDoc = { id -> navController.navigate(Routes.docReader(id)) },
+                ) else DocReaderScreen(
                     docId = docId,
                     onBack = { navController.popBackStack() },
                     onOpenDoc = { id -> navController.navigate(Routes.docReader(id)) },
                 )
             }
-            composable(Routes.ABOUT) { AboutScreen(onBack = { navController.popBackStack() }) }
-            composable(Routes.DISCLAIMER) { DisclaimerScreen(onBack = { navController.popBackStack() }) }
+            composable(Routes.ABOUT) { if (classic) com.fangshen.manual.classic.settings.AboutScreen(onBack = { navController.popBackStack() }) else AboutScreen(onBack = { navController.popBackStack() }) }
+            composable(Routes.DISCLAIMER) { if (classic) com.fangshen.manual.classic.settings.DisclaimerScreen(onBack = { navController.popBackStack() }) else DisclaimerScreen(onBack = { navController.popBackStack() }) }
         }
     }
 }

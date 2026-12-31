@@ -41,6 +41,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import com.fangshen.manual.ui.theme.LocalClassic
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import com.fangshen.manual.ui.components.MemoIconButton
@@ -805,13 +807,48 @@ class DataManagementViewModel(
 }
 
 @Composable
+private fun BackupPage(onBack: () -> Unit, scroll: androidx.compose.foundation.ScrollState, content: @Composable () -> Unit) {
+    if (LocalClassic.current) {
+        com.fangshen.manual.classic.settings.SimpleScaffold("数据管理", onBack) { padding ->
+            Column(Modifier.padding(padding).verticalScroll(scroll).padding(16.dp)) { content() }
+        }
+    } else {
+        MemoTitleScaffold(
+            compact = true,
+            title = "数据管理",
+            navigationIcon = { MemoBackButton(onClick = onBack) },
+            scrollState = scroll,
+            contentSpacing = 12.dp,
+        ) { content() }
+    }
+}
+
+@Composable
+private fun BackupSection(content: @Composable () -> Unit) {
+    if (LocalClassic.current) {
+        androidx.compose.material3.Card(Modifier.fillMaxWidth(), shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp)) { content() }
+    } else {
+        MochiListSection(animateHeight = false) { content() }
+    }
+}
+
+@Composable
+private fun BackupAction(onClick: () -> Unit, label: String) {
+    if (LocalClassic.current) {
+        androidx.compose.material3.TextButton(onClick = onClick) { androidx.compose.material3.Text(label) }
+    } else {
+        MemoTextButton(onClick = onClick) { Text(label) }
+    }
+}
+
+@Composable
 fun DataManagementScreen(
     onBack: () -> Unit,
     viewModel: DataManagementViewModel,
 ) {
     var pendingClear by remember { mutableStateOf<ClearScope?>(null) }
-    val dataMessage = viewModel.message
     val scroll = rememberScrollState()
+    val dataMessage = viewModel.message
     androidx.compose.runtime.LaunchedEffect(dataMessage) {
         if (dataMessage != null) scroll.animateScrollTo(0)
     }
@@ -836,19 +873,13 @@ fun DataManagementScreen(
         )
     }
 
-    MemoTitleScaffold(
-        compact = true,
-        title = "数据管理",
-        navigationIcon = { MemoBackButton(onClick = onBack) },
-        scrollState = scroll,
-        contentSpacing = 12.dp,
-    ) {
+    BackupPage(onBack, scroll) {
         Column(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (dataMessage != null) {
-                MochiListSection(animateHeight = false) {
+                BackupSection {
                     Text(
                         text = dataMessage,
                         style = MochiTheme.textStyles.bodyMedium,
@@ -857,18 +888,16 @@ fun DataManagementScreen(
                 }
             }
             LegacyMigration(firstLaunch = false)
-            MochiListSection(animateHeight = false) {
+            BackupSection {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("自动备份", style = MochiTheme.textStyles.titleMedium)
                     Text("选择手机中的专用文件夹后，数据变更会自动保存为完整 ZIP，保留最近两份。备份未加密，关闭同步后已保存的文件仍会保留。可通过「导入备份」恢复。",
                         style = MochiTheme.textStyles.bodyMedium)
                     Text(syncStatus, style = MochiTheme.textStyles.bodySmall)
-                    MemoTextButton(onClick = { folderPicker.launch(null) }) {
-                        Text(if (syncing) "更换目录" else "选择目录并开启同步")
-                    }
+                    BackupAction({ folderPicker.launch(null) }, if (syncing) "更换目录" else "选择目录并开启同步")
                     if (syncing) {
-                        MemoTextButton(onClick = sync::request) { Text("立即同步") }
-                        MemoTextButton(onClick = { sync.configure(null) }) { Text("关闭同步") }
+                        BackupAction(sync::request, "立即同步")
+                        BackupAction({ sync.configure(null) }, "关闭同步")
                     }
                 }
             }
@@ -1030,6 +1059,10 @@ private fun DataCard(
     buttonText: String,
     onClick: () -> Unit,
 ) {
+    if (com.fangshen.manual.ui.theme.LocalClassic.current) {
+        com.fangshen.manual.classic.settings.DataCard(title, description, buttonText, onClick)
+        return
+    }
     MochiListSection(animateHeight = false) {
         Column(
             modifier = Modifier.padding(16.dp),

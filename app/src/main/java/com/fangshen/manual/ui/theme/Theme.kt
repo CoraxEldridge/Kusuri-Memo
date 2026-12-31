@@ -6,7 +6,6 @@ import ui.feice.mochi.theme.ProvideMochiIcons
 import ui.feice.mochi.icons.MochiLucide
 import com.fangshen.manual.model.VisualMode
 import com.fangshen.manual.model.InterfaceStyle
-import ui.feice.mochi.m3.Material
 import ui.feice.mochi.theme.lightColorScheme
 import ui.feice.mochi.theme.darkColorScheme
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -170,7 +169,7 @@ fun FangShenTheme(
     ) {
         val glassSupported = MochiGraphics.shaders
         val look = remember(glassSupported, visuals, classic) {
-            if (classic) MochiLooks.Material.customize {
+            if (classic) MochiLooks.Mochi.customize {
                 colors = MochiLookColors.custom(ClassicLightColors, ClassicDarkColors)
                 glass = null
             } else MochiLooks.Ios.customize {
@@ -180,7 +179,9 @@ fun FangShenTheme(
             }
         }
         MochiTheme(look = look, isDark = dark, shapes = if (classic) ClassicShapes else MemoShapes, systemBarAppearance = false) {
-            ProvideMochiIcons(MochiLucide.Provider, content)
+            ProvideMochiIcons(MochiLucide.Provider) {
+                com.fangshen.manual.classic.theme.FangShenTheme(content)
+            }
         }
     }
 }

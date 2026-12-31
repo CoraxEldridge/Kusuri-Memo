@@ -37,15 +37,6 @@ internal fun MemoField(
     supportingText: (@Composable () -> Unit)? = null,
 ) {
     val scheme = MochiTheme.colorScheme
-    if (com.fangshen.manual.ui.theme.LocalClassic.current && !readOnly) {
-        ui.feice.mochi.m3.M3OutlinedTextField(
-            value, onValueChange, modifier, singleLine = singleLine,
-            minLines = minLines, maxLines = maxLines, keyboardOptions = keyboardOptions,
-            label = { Text(label) }, placeholder = { Text(placeholder) },
-            trailingIcon = trailingIcon, supportingText = supportingText, isError = isError,
-        )
-        return
-    }
     val hint = if (isError) scheme.error else scheme.onSurfaceVariant
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(label, color = hint, style = MochiTheme.textStyles.labelMedium)

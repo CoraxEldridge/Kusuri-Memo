@@ -6,7 +6,15 @@ Kusuri Memo（くすりメモ，药笔记）基于 [Function-Manual](https://git
 
 > 本软件为科普辅助工具，所有浓度曲线与效应推演均为**示意性估算**，不构成任何医疗建议。用药请遵医嘱。
 
-[下载 Kusuri Memo 2.1.2](https://github.com/CoraxEldridge/Kusuri-Memo/releases/download/v2.1.2/Kusuri-Memo-com.kusuri.memo-21-2.1.2-release.apk)
+[下载 Kusuri Memo 2.1.3](https://github.com/CoraxEldridge/Kusuri-Memo/releases/download/v2.1.3/Kusuri-Memo-com.kusuri.memo-22-2.1.3-release.apk)
+
+## 2.1.3 · 恢复芳沈手册原版界面
+
+- 「芳沈手册」经典模式采用原项目的界面源码，恢复 Material 3 Expressive 控件、Vico 曲线图、侧栏和服药面板。
+- 经典首页保留单个加号。点击图表可切换剂量单位，长按记录可打开删除确认。曲线固定显示 48 小时，沿用五个半衰期的筛选规则。
+- 默认仍为 iOS 风格。两种模式共用服药记录、处方、药代计算和备份，无需迁移数据。
+
+在「设置 → 显示 → 界面风格」选择「芳沈手册」。关闭经典界面开关即可切回 iOS 风格。
 
 ## 2.1.2 · 修复经典风格下的药物分类标记
 
